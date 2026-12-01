@@ -5,7 +5,7 @@
 
 ; ROM chunk $04  file offset $04010-$0500F  mapped at $C000-$CFFF
 ; fixed engine bank (4K slot $C000 is never switched)
-; coverage: 3149 code bytes (2675 seen executing), 309 data bytes read, 0 gfx, 635 never touched
+; coverage: 3149 code bytes (2688 seen executing), 309 data bytes read, 0 gfx, 635 never touched
 
 
 RunModule:  ; load module $44 (gfx lists, palette), then call its init and main
@@ -175,11 +175,11 @@ loc_C152:
 	jsr sub_D25F                ; $C159
 	lda $099D                   ; $C15C
 	beq loc_C16E                ; $C15F
-	lda cur_player              ; $C161  ; (not seen executing)
-	cmp #$00                    ; $C164  ; (not seen executing)
-	bne loc_C16E                ; $C166  ; (not seen executing)
-	inc cur_player              ; $C168  ; (not seen executing)
-	jmp loc_C0B7                ; $C16B  ; (not seen executing)
+	lda cur_player              ; $C161
+	cmp #$00                    ; $C164
+	bne loc_C16E                ; $C166
+	inc cur_player              ; $C168
+	jmp loc_C0B7                ; $C16B
 loc_C16E:
 	jsr ClearScores             ; $C16E
 	lda #$00                    ; $C171
@@ -1155,8 +1155,8 @@ ScriptOpTable:  ; 49 handlers: $00-$1F spawn enemy types, $20-$30 control
 	.word loc_C98B, loc_C9A3, loc_C9BB, loc_C9D3, loc_C9EB, loc_CA03, loc_CA6C, loc_CA94
 	.word loc_CABC, loc_CAE4, loc_C8E3, loc_C8FB, loc_C92B, loc_C943, loc_C8CB, loc_C8CB
 	.word loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB
-	.word loc_D0C7, loc_D0D2, loc_D0DC, loc_D0E5, loc_D104, loc_CCDA, loc_CCF5, loc_CD10
-	.word loc_CD2D, loc_CD3F, loc_CD45, loc_CE20, loc_D105, loc_D12B, ScriptSkip1, loc_D0FC
+	.word loc_D0C7, loc_D0D2, loc_D0DC, loc_D0E5, loc_D104, loc_CCDA, ScriptOpChangeStage, ScriptOpQueueGfx
+	.word ScriptOpApplyPalette, loc_CD3F, loc_CD45, loc_CE20, loc_D105, loc_D12B, ScriptSkip1, loc_D0FC
 	.word loc_D0F2
 loc_C8CB:
 	lda #$C8                    ; $C8CB
@@ -1460,7 +1460,8 @@ loc_CCE6:
 	ora #$20                    ; $CCEE
 	sta player_flags            ; $CCF0
 	jmp ScriptSkip1             ; $CCF2
-loc_CCF5:
+
+ScriptOpChangeStage:  ; opcode $26: stage = arg, reload header/map/palette/scroll
 	lda (script_ptr),y          ; $CCF5
 	sta stage                   ; $CCF7
 	jsr SelectBank0             ; $CCF9
@@ -1471,7 +1472,8 @@ loc_CCF5:
 	jsr InitStatusPalette       ; $CD08
 	lda #$02                    ; $CD0B
 	jmp ScriptSkipA             ; $CD0D
-loc_CD10:
+
+ScriptOpQueueGfx:  ; opcode $27: queue DMA list arg from the stage's table
 	jsr SelectStageBank         ; $CD10
 	lda (script_ptr),y          ; $CD13
 	asl a                       ; $CD15
@@ -1486,7 +1488,8 @@ loc_CD10:
 	sta dma_queued              ; $CD25
 	lda #$02                    ; $CD28
 	jmp ScriptSkipA             ; $CD2A
-loc_CD2D:
+
+ScriptOpApplyPalette:  ; opcode $28: palette_src -> palette_buf
 	lda #$8A                    ; $CD2D
 	sta player_flags            ; $CD2F
 	ldx #$40                    ; $CD31
@@ -3279,7 +3282,7 @@ dat_DD0A:
 
 ; ROM chunk $06  file offset $06010-$0700F  mapped at $E000-$EFFF
 ; fixed engine bank (4K slot $E000 is never switched)
-; coverage: 2642 code bytes (2488 seen executing), 319 data bytes read, 947 gfx, 191 never touched
+; coverage: 2642 code bytes (2588 seen executing), 319 data bytes read, 947 gfx, 191 never touched
 
 
 UpdateStatusBar:  ; alternates the score line and the lives line each frame
@@ -3342,8 +3345,8 @@ BuildScore:
 	jsr BuildScoreP1            ; $E05B
 	rts                         ; $E05E
 loc_E05F:
-	jsr BuildScoreP2            ; $E05F  ; (not seen executing)
-	rts                         ; $E062  ; (not seen executing)
+	jsr BuildScoreP2            ; $E05F
+	rts                         ; $E062
 
 BuildScoreP1:
 	ldx #$00                    ; $E063
@@ -3368,24 +3371,24 @@ loc_E065:
 	rts                         ; $E086
 
 BuildScoreP2:  ; (two-player only)
-	ldx #$00                    ; $E087  ; (not seen executing)
+	ldx #$00                    ; $E087
 loc_E089:
-	txa                         ; $E089  ; (not seen executing)
-	pha                         ; $E08A  ; (not seen executing)
-	lda score_p2,x              ; $E08B  ; (not seen executing)
-	asl a                       ; $E08E  ; (not seen executing)
-	tay                         ; $E08F  ; (not seen executing)
-	jsr DigitToTiles            ; $E090  ; (not seen executing)
-	pla                         ; $E093  ; (not seen executing)
-	tax                         ; $E094  ; (not seen executing)
-	inx                         ; $E095  ; (not seen executing)
-	cpx #$08                    ; $E096  ; (not seen executing)
-	bne loc_E089                ; $E098  ; (not seen executing)
-	jsr sub_E0C6                ; $E09A  ; (not seen executing)
-	lda #$68                    ; $E09D  ; (not seen executing)
-	sta $1313                   ; $E09F  ; (not seen executing)
-	lda #$10                    ; $E0A2  ; (not seen executing)
-	sta $1314                   ; $E0A4  ; (not seen executing)
+	txa                         ; $E089
+	pha                         ; $E08A
+	lda score_p2,x              ; $E08B
+	asl a                       ; $E08E
+	tay                         ; $E08F
+	jsr DigitToTiles            ; $E090
+	pla                         ; $E093
+	tax                         ; $E094
+	inx                         ; $E095
+	cpx #$08                    ; $E096
+	bne loc_E089                ; $E098
+	jsr sub_E0C6                ; $E09A
+	lda #$68                    ; $E09D
+	sta $1313                   ; $E09F
+	lda #$10                    ; $E0A2
+	sta $1314                   ; $E0A4
 
 sub_E0A7:
 	lda #$00                    ; $E0A7
@@ -3524,8 +3527,8 @@ BuildPlayerLabel:  ; "1P" / "2P"
 	lda cur_player              ; $E192
 	cmp #$01                    ; $E195
 	bne loc_E19D                ; $E197
-	jsr BuildPlayer2Label       ; $E199  ; (not seen executing)
-	rts                         ; $E19C  ; (not seen executing)
+	jsr BuildPlayer2Label       ; $E199
+	rts                         ; $E19C
 loc_E19D:
 	lda #$00                    ; $E19D
 	sta $1120                   ; $E19F
@@ -3546,23 +3549,23 @@ loc_E19D:
 	rts                         ; $E1C5
 
 BuildPlayer2Label:
-	lda #$00                    ; $E1C6  ; (not seen executing)
-	sta $1120                   ; $E1C8  ; (not seen executing)
-	lda #$01                    ; $E1CB  ; (not seen executing)
-	sta $1121                   ; $E1CD  ; (not seen executing)
-	lda #$11                    ; $E1D0  ; (not seen executing)
-	sta $1122                   ; $E1D2  ; (not seen executing)
-	lda #$2E                    ; $E1D5  ; (not seen executing)
-	sta $1123                   ; $E1D7  ; (not seen executing)
-	lda #$10                    ; $E1DA  ; (not seen executing)
-	sta $1124                   ; $E1DC  ; (not seen executing)
-	lda #$0C                    ; $E1DF  ; (not seen executing)
-	sta $1125                   ; $E1E1  ; (not seen executing)
-	lda #$00                    ; $E1E4  ; (not seen executing)
-	sta $1126                   ; $E1E6  ; (not seen executing)
-	lda #$FF                    ; $E1E9  ; (not seen executing)
-	sta $1127                   ; $E1EB  ; (not seen executing)
-	rts                         ; $E1EE  ; (not seen executing)
+	lda #$00                    ; $E1C6
+	sta $1120                   ; $E1C8
+	lda #$01                    ; $E1CB
+	sta $1121                   ; $E1CD
+	lda #$11                    ; $E1D0
+	sta $1122                   ; $E1D2
+	lda #$2E                    ; $E1D5
+	sta $1123                   ; $E1D7
+	lda #$10                    ; $E1DA
+	sta $1124                   ; $E1DC
+	lda #$0C                    ; $E1DF
+	sta $1125                   ; $E1E1
+	lda #$00                    ; $E1E4
+	sta $1126                   ; $E1E6
+	lda #$FF                    ; $E1E9
+	sta $1127                   ; $E1EB
+	rts                         ; $E1EE
 
 LoadHUDGfx:
 	jsr LoadHUDGfxFor1Or2P      ; $E1EF
@@ -4050,8 +4053,8 @@ sub_E83F:
 	sta $1350,y                 ; $E84D
 	lda cur_player              ; $E850
 	beq loc_E859                ; $E853
-	jsr sub_E868                ; $E855  ; (not seen executing)
-	rts                         ; $E858  ; (not seen executing)
+	jsr sub_E868                ; $E855
+	rts                         ; $E858
 loc_E859:
 	ldx #$06                    ; $E859
 	ldy #$3F                    ; $E85B
@@ -4064,15 +4067,15 @@ loc_E85D:
 	rts                         ; $E867
 
 sub_E868:
-	ldx #$06                    ; $E868  ; (not seen executing)
-	ldy #$3F                    ; $E86A  ; (not seen executing)
+	ldx #$06                    ; $E868
+	ldy #$3F                    ; $E86A
 loc_E86C:
-	lda score_p2,x              ; $E86C  ; (not seen executing)
-	sta $1350,y                 ; $E86F  ; (not seen executing)
-	iny                         ; $E872  ; (not seen executing)
-	dex                         ; $E873  ; (not seen executing)
-	bne loc_E86C                ; $E874  ; (not seen executing)
-	rts                         ; $E876  ; (not seen executing)
+	lda score_p2,x              ; $E86C
+	sta $1350,y                 ; $E86F
+	iny                         ; $E872
+	dex                         ; $E873
+	bne loc_E86C                ; $E874
+	rts                         ; $E876
 
 sub_E877:
 	lda $1345                   ; $E877
@@ -5242,8 +5245,6 @@ loc_F896:
 HideRemainingSprites:
 	lda spr_count               ; $F897
 	cmp #$40                    ; $F899
-
-ms_F89B:
 	bcs loc_F896                ; $F89B
 	ldx oam_index               ; $F89D
 	lda #$F8                    ; $F89F

@@ -1,0 +1,48 @@
+{{Main|Star Ally}}
+'''''[[Star Ally]]''''' contains a number of finished but unused elements. They were found by
+recording which parts of the ROM run or are read during complete play-throughs of both versions
+and then examining everything that was never touched.
+
+== Unused enemy formations ==
+Enemy waves are spawned by commands in each stage's script. Each spawn command names an enemy
+type and the three colours of its sprite palette. Two spawn commands are complete but are not
+used by any stage:
+
+{| class="wikitable"
+! Command !! Enemy !! Colours !! Used counterpart
+|-
+| <code>$05</code> || the same enemy as command <code>$04</code> || purple, dark blue, pale violet (<code>$13 $02 $33</code>) || red version (<code>$16 $06 $36</code>)
+|-
+| <code>$0A</code> || the same enemy as command <code>$09</code> || orange, grey, white (<code>$17 $00 $30</code>) || light-blue version (<code>$17 $21 $30</code>)
+|}
+
+== Unused script commands ==
+* Three control commands of the stage-script interpreter (<code>$20</code>, <code>$22</code>, <code>$24</code>) are never used.
+* Two further spawn routines that place enemies according to a 16-bit position mask are present
+  in both versions but are not connected to the interpreter at all; the script cannot reach them.
+
+== Reserved enemy types ==
+Of the 42 slots in the game's enemy-type table, 21 are never spawned. They point at a generic
+default routine or at an empty one, so no unique behaviour or graphics are attached to them.
+
+== Horizontal scrolling ==
+The background engine contains complete routines for scrolling left and right and for drawing
+new columns of scenery, but all four stages scroll only vertically, so this code never runs.
+
+== Leftover routines ==
+A handful of routines in the object code, the sound driver and the engine are never called
+from anywhere, among them a generic "position plus velocity" helper and several sound-driver
+command handlers. They exist in both versions.
+
+== Graphics ==
+* '''UM6578:''' 33 tiles near the end of the engine bank are never copied to video memory.
+  The ranking screen's template in ROM lists "ZXH" six times with 80,000 points; the game
+  writes the real names and scores over it, so the template is never seen as stored.
+* '''VT03:''' the larger ROM keeps around 230 tiles that never appear, including unused
+  font characters.
+
+== See also ==
+* [[Star Ally]]
+* [[Star Ally version differences]]
+
+[[Category:Unused content]]

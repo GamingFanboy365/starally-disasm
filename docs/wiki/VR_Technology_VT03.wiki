@@ -1,0 +1,30 @@
+The '''VT03''' is an NES-compatible system-on-a-chip by V.R. Technology, used in many
+plug-and-play consoles. Its defining feature is the '''One Bus''' design: the processor and the
+video chip share a single external memory bus, so graphics are read straight from the program
+ROM and there is no separate character ROM. It is emulated as NES 2.0 mapper 256.
+
+== Features ==
+* 6502 CPU, 2 KiB internal RAM, 2 KiB video RAM; up to 32 MB of external memory through bank
+  registers (<code>$4100-$410B</code> for program, <code>$2012-$201A</code> for video).
+* '''16-colour backgrounds and sprites''' in addition to the NES's 4-colour modes, plus a mode
+  with 16-pixel-wide sprites.
+* An optional 12-bit colour model (saturation / luminance / phase) instead of NES colour numbers.
+* '''DMA to video memory''' as well as to sprite memory (<code>$4034</code> + <code>$4014</code>).
+* A scanline timer interrupt, extra sound channels with PCM/"DWS" sample playback, and a
+  built-in serial port.
+
+== Opcode encryption ==
+Some developers shipped VT03 games with scrambled program code; the console's CPU unscrambles
+each instruction as it fetches it. In emulation these are distinguished by submapper number.
+JungleTac's scheme (submapper 15), used by the VT03 version of ''[[Star Ally]]'', swaps bits 5
+and 6 of every instruction's first byte. The scrambling is not described in V.R. Technology's
+VT03 datasheet.
+
+== Games ==
+* ''[[Star Ally]]'' (VT03 version)
+
+== See also ==
+* [[UMC UM6578]]
+* <code>docs/hardware/vt03.md</code> and <code>docs/hardware/vt03_datasheet.md</code> in the Star Ally disassembly
+
+[[Category:NES-on-a-chip]]

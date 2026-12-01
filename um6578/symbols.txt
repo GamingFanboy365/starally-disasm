@@ -325,3 +325,6 @@ ram 18CD sound_request              ; $FF none, $FE stop all, else a sound id (c
 lab D2D6 ComputeVelocity
 lab D395 SetObjectVelocity
 lab DA9A FindFreeEnemySlotY
+lab CCF5 ScriptOpChangeStage      ; opcode $26: stage = arg, reload header/map/palette/scroll
+lab CD10 ScriptOpQueueGfx         ; opcode $27: queue DMA list arg from the stage's table
+lab CD2D ScriptOpApplyPalette     ; opcode $28: palette_src -> palette_buf

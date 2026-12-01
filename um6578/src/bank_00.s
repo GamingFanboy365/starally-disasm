@@ -2047,7 +2047,7 @@ loc_00_8FF5:
 
 ; ROM chunk $01  file offset $01010-$0200F  mapped at $9000-$9FFF
 ; switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)
-; coverage: 1394 code bytes (1325 seen executing), 2098 data bytes read, 0 gfx, 604 never touched
+; coverage: 1394 code bytes (1325 seen executing), 2129 data bytes read, 0 gfx, 573 never touched
 
 	jmp loc_01_9006             ; $9000
 loc_01_9003:
@@ -2778,8 +2778,7 @@ dat_01_96C1:
 	.word ms_01_9A6A, ms_01_9A73, ms_01_9A7C, ms_01_9A85, ms_01_97D5, ms_01_97DE, ms_01_97E7, ms_01_97F0
 	.word ms_01_97F9, ms_01_986A, ms_01_98EB, ms_01_9964
 dat_01_96D9:
-	.word ms_01_9A8E, ms_01_9AA7, ms_01_9AC0, ms_01_9AD9, ms_01_9AF2
-	.byte $0F, $9B                                                ; $96E3 unread
+	.word ms_01_9A8E, ms_01_9AA7, ms_01_9AC0, ms_01_9AD9, ms_01_9AF2, ms_01_9B0F
 dat_01_96E5:
 	.word ms_01_9BEA, ms_01_9C03, ms_01_9C1C, ms_01_9C35, ms_01_9C4E, ms_01_9C67, ms_01_9C80, ms_01_9C99
 	.word ms_01_9CB2, ms_01_9CBF, ms_01_9CCC, ms_01_9CD9
@@ -3093,8 +3092,16 @@ ms_01_9AF2:
 	.byte $F8, $1A, $00, $10                                      ; $9B06 dy tile attr dx
 	.byte $F8, $3C, $00, $18                                      ; $9B0A dy tile attr dx
 	.byte $80                                                      ; end
-	.byte $F8, $04, $00, $E0, $F8, $2E, $00, $E8, $F8, $30, $00, $F8, $F8, $1C, $00, $00; $9B0F unread
-	.byte $F8, $14, $00, $08, $F8, $1A, $00, $10, $F8, $3C, $00, $18, $80; $9B1F unread
+ms_01_9B0F:
+	.byte $F8, $04, $00, $E0                                      ; $9B0F dy tile attr dx
+	.byte $F8, $2E, $00, $E8                                      ; $9B13 dy tile attr dx
+	.byte $F8, $30, $00, $F8                                      ; $9B17 dy tile attr dx
+	.byte $F8, $1C, $00, $00                                      ; $9B1B dy tile attr dx
+	.byte $F8, $14, $00, $08                                      ; $9B1F dy tile attr dx
+	.byte $F8, $1A, $00, $10                                      ; $9B23 dy tile attr dx
+	.byte $F8, $3C, $00, $18                                      ; $9B27 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B2C:
 	.byte $F8, $20, $00, $E0                                      ; $9B2C dy tile attr dx
 	.byte $F8, $14, $00, $E8                                      ; $9B30 dy tile attr dx
 	.byte $F8, $2A, $00, $F0                                      ; $9B34 dy tile attr dx
@@ -3255,10 +3262,10 @@ dat_01_9CFA:
 dat_01_9D02:
 	.byte $29, $9D                                                ; $9D02 read
 dat_01_9D04:
-	.byte $2E, $9D, $33, $9D, $3C, $9D, $45, $9D, $4A, $9D, $2C   ; $9D04 read
-dat_01_9D0F:
-	.word ms_F89B
-	.byte $2A, $00, $FC, $80                                      ; $9D11 read
+	.byte $2E, $9D, $33, $9D, $3C, $9D, $45, $9D, $4A, $9D        ; $9D04 read
+dat_01_9D0E:
+	.word ms_01_9B2C
+	.byte $F8, $2A, $00, $FC, $80                                 ; $9D10 read
 ms_01_9D15:
 	.byte $F8, $32, $00, $FC                                      ; $9D15 dy tile attr dx
 	.byte $80                                                      ; end

@@ -74,10 +74,10 @@ Completion is measured by `tools/progress.py` (`make progress` refreshes this ta
 <!-- PROGRESS:BEGIN -->
 | Version | Bytes identified | Code verified running | Labels named | Routines named | **Overall** |
 |---------|-----------------|-----------------------|--------------|----------------|-------------|
-| um6578 | 95.3% | 86.0% | 14.6% | 61.2% | **64.3%** `█████████████░░░░░░░` |
+| um6578 | 95.3% | 86.7% | 14.8% | 61.2% | **64.5%** `█████████████░░░░░░░` |
 | vt03 | 82.9% | 87.6% | 8.7% | 35.8% | **53.8%** `███████████░░░░░░░░░` |
 
-<sub>um6578: 87132/91427 bytes, 195/1334 labels, 169/276 subroutines</sub>  
+<sub>um6578: 87163/91427 bytes, 198/1335 labels, 169/276 subroutines</sub>  
 <sub>vt03: 112295/135392 bytes, 104/1198 labels, 96/268 subroutines</sub>  
 <!-- PROGRESS:END -->
 

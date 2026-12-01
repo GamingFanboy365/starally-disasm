@@ -1,0 +1,28 @@
+{{Main|Star Ally}}
+'''''[[Star Ally]]''''' exists in two versions built from the same source code: one for the
+[[UMC UM6578]] and one for the [[VR Technology VT03]]. Gameplay, stages, enemies and the ending
+are the same; the differences are in how each chip is driven.
+
+{| class="wikitable"
+! !! UM6578 version !! VT03 version
+|-
+| ROM size || 128 KiB || 256 KiB
+|-
+| Background colours || 4 per tile, with any of 16 palettes per tile || 16 per tile
+|-
+| Graphics || copied into video RAM by the chip's DMA unit || read by the video chip directly from ROM
+|-
+| Program protection || none || every instruction's first byte is scrambled (two bits swapped)
+|-
+| Work RAM || 8 KiB built into the chip || 2 KiB plus 8 KiB on the cartridge
+|}
+
+Because of the scrambled instructions, the two ROMs look almost entirely different when
+compared byte by byte, even though most of the program is identical.
+
+== See also ==
+* [[Star Ally]]
+* [[UMC UM6578]]
+* [[VR Technology VT03]]
+
+[[Category:Star Ally]]

@@ -1,0 +1,34 @@
+{{Main|Star Ally}}
+'''''[[Star Ally]]''''' has four stages, played in order. Each stage scrolls vertically and is
+driven by a ''stage script'': a list of commands that spawn enemy formations, wait, change
+the scroll speed and palette, stream in new graphics and, at the end, switch to the next stage.
+
+== Stage 1 ==
+Open space with planets, a ringed sun, purple nebulae and blue lattice girders. The game starts
+with the player's fighter docked in a launch station. Enemies include spinning striped mines,
+red fighters and blue swooping craft. The boss is a gold mechanical walker that appears among
+the lattice structures.
+
+== Stage 2 ==
+Space crossed by blue tendril-like growths. Midway, segmented white mechanical towers move
+down the screen; the stage ends with a large pink star-shaped boss.
+
+== Stage 3 ==
+A nebula field filled with bursting cyan explosions leads into a corridor between red organic
+walls, where the boss — a pair of white mechs — fires vertical laser beams.
+
+== Stage 4 ==
+A network of purple veins dotted with green growths. A girder fortress has to be passed before
+the final boss, a cyan mech with pincer arms. Defeating it leads to the ending.
+
+== Ending ==
+A portrait of the pilots, followed by the ranking screen.
+
+== Technical notes ==
+* The stage number lives at <code>$30</code>; stages 1-2 share one ROM bank of map data and
+  stages 3-4 another.
+* Only stage 1 is loaded by the game's start-up code; every later stage is entered by a command
+  in the previous stage's script, which reloads the map, palette and scroll position.
+* Backgrounds are built from 16×16 metatiles streamed one row at a time as the screen scrolls.
+
+[[Category:Star Ally]]

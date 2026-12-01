@@ -1,0 +1,26 @@
+The '''UMC UM6578''' is a single-chip clone of the Nintendo Entertainment System made by United
+Microelectronics Corporation, combining a 6502-compatible CPU, a picture processor and sound in
+one package, with several extensions over the original console. It is emulated as NES 2.0
+mapper 405.
+
+== Extensions over the NES ==
+* '''8 KiB of work RAM''' at <code>$0000-$1FFF</code> (the NES has 2 KiB, mirrored), plus 2 KiB more at <code>$5000</code>.
+* '''4 KiB program banking''': eight registers (<code>$4040-$4047</code>), one per 4 KiB of the
+  <code>$8000-$FFFF</code> window.
+* A '''DMA controller''' (<code>$4048-$404F</code>) that copies from ROM or RAM to video memory or to
+  CPU addresses, used for graphics, nametables and palette uploads.
+* '''Two-byte nametable entries''': every background tile carries its own palette number and the
+  top bits of its pattern address, so a screen can use 16 palettes and the whole 64 KiB video
+  space without attribute tables.
+* A '''64-entry palette''' directly in CPU address space (<code>$2040-$207F</code>).
+* An optional '''16-colour background mode'''.
+* A programmable '''timer interrupt''', an 8-bit PCM output and keyboard support.
+
+== Games ==
+* ''[[Star Ally]]'' (UM6578 version)
+
+== See also ==
+* [[VR Technology VT03]]
+* <code>docs/hardware/um6578.md</code> in the Star Ally disassembly
+
+[[Category:NES-on-a-chip]]
