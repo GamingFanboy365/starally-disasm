@@ -32,6 +32,22 @@ carries routine names across: about 60 routines matched their UM6578 counterpart
 instruction-for-instruction; the rest differ by relocated RAM or by the video code and are
 named by hand.
 
+## Stage scripts
+
+The scripts are ~93% identical (`docs/game/script.md`, `docs/game/script_vt03.md`). Structural
+differences:
+
+* **UM6578** runs the whole game as one chained script: each stage ends with `change_stage`
+  (opcode `$26`), which reloads map, palette and scroll in place, and graphics for later parts
+  of a stage are streamed with `load_gfx` (`$27`) because everything must be DMAed into CHR-RAM.
+* **VT03** has one script per stage (`StageScriptTable` entries `$F037/$F1CD/$F360/$F504`) and
+  ends each with its own opcode **`$31`** (stage++, leave the stage loop; the main loop then starts
+  the next stage normally). Its `$26` handler is never used, `$27` is a stub — the PPU reads tiles
+  straight from ROM, so there is nothing to stream — and it never toggles the mid-screen IRQ
+  (`$2B`) or applies a palette (`$28`) from the script.
+* The VT03 launch accelerates: its opening replaces UM6578's steady scroll speed with a ramp
+  `scroll_speed 1, 2, … 8` and back down.
+
 ## Same code, different addresses
 
 Shared routines usually sit at the same or nearby addresses. Examples:

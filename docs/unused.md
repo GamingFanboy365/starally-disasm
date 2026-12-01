@@ -35,6 +35,9 @@ handler — placeholder slots in the table.
   * `Unref_D150` — another mask-driven spawner with its own parameter block at `$D1B7`.
   Both are present in the VT03 build as well (VT03 `$CED8`, …): left over in the shared source.
 
+In the VT03 build, `change_stage` (`$26`, `$CE69`) also never runs — VT03 changes stages with
+its own opcode `$31` instead (see `docs/versions.md`).
+
 ## Unused object types
 
 `ObjectHandlerTable` (bank 0, `$8AA0`) has 42 entries; **21 are never spawned**: types
