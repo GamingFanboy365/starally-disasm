@@ -1218,7 +1218,7 @@ ChangeStage:  ; script op: switch to another stage
 	.byte $04, $8D, $22, $04, $C9, $80, $8D, $23, $04, $60, $C9, $04, $8D, $24, $04, $8D; $C9F2 unread
 	.byte $22, $04, $C9, $00, $8D, $23, $04, $60, $60, $60, $60, $60, $60, $60, $60; $CA02 unread
 
-PlayerSteer4:
+ObjType22_Update:
 	rts                         ; $CA11
 	.byte $40, $90, $CB, $60                                      ; $CA12 unread
 
@@ -1267,11 +1267,11 @@ InitStageScript:
 	lda #$00                    ; $CA5E
 	sta $9A                     ; $CA60
 	lda #$05                    ; $CA62
-	sta $6800                   ; $CA64
+	sta player_bank_frame       ; $CA64
 	lda #$80                    ; $CA67
-	sta $6802                   ; $CA69
+	sta player_x                ; $CA69
 	lda #$B0                    ; $CA6C
-	sta $6804                   ; $CA6E
+	sta player_y                ; $CA6E
 	lda #$00                    ; $CA71
 	sta $6806                   ; $CA73
 	lda #$00                    ; $CA76
@@ -2671,10 +2671,10 @@ RunObjectHitHandler:  ; jmp through the per-type table at $D923
 CollidePlayerWithObjects:
 	lda $9A                     ; $D8E8
 	bne @loc_D945               ; $D8EA
-	lda $6802                   ; $D8EC
+	lda player_x                ; $D8EC
 	lsr a                       ; $D8EF
 	sta $2D                     ; $D8F0
-	lda $6804                   ; $D8F2
+	lda player_y                ; $D8F2
 	lsr a                       ; $D8F5
 	sta $2E                     ; $D8F6
 	lda #$1F                    ; $D8F8
@@ -2748,7 +2748,7 @@ PlayerHit:  ; unless invincible: sound $12, flag the player as hit
 	lda #$01                    ; $D96B
 	sta $9A                     ; $D96D
 	lda #$00                    ; $D96F
-	sta $6800                   ; $D971
+	sta player_bank_frame       ; $D971
 	sta $6806                   ; $D974
 	dey                         ; $D977
 	bpl @loc_D965               ; $D978
@@ -3065,9 +3065,9 @@ CollidePlayerWithShots:  ; = UM6578 $DB1D: enemy shots ($7C00 slots) vs player
 	bmi @loc_DBF1               ; $DBEE
 	rts                         ; $DBF0
 @loc_DBF1:
-	lda $6802                   ; $DBF1
+	lda player_x                ; $DBF1
 	sta $2D                     ; $DBF4
-	lda $6804                   ; $DBF6
+	lda player_y                ; $DBF6
 	sta $2E                     ; $DBF9
 	lda #$08                    ; $DBFB
 	sta $2F                     ; $DBFD
@@ -4901,7 +4901,7 @@ ResetMain:  ; after Reset: hardware init, clear RAM, keep multicart values $01FD
 	sta $6500,x                 ; $ECF3
 	sta $6600,x                 ; $ECF6
 	sta $6700,x                 ; $ECF9
-	sta $6800,x                 ; $ECFC
+	sta player_bank_frame,x     ; $ECFC
 	sta $6900,x                 ; $ECFF
 	sta $6A00,x                 ; $ED02
 	sta $6B00,x                 ; $ED05

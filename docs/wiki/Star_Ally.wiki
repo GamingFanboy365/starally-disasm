@@ -17,8 +17,9 @@ in their graphics and hardware code (see [[Star Ally version differences]]).
 == Gameplay ==
 The player pilots a small blue fighter up through four stages of space and alien
 landscapes, shooting formations of enemy craft that are spawned by a per-stage script.
-Blue diamond capsules marked '''L''', '''V''', '''F''', '''H''' or '''B''' appear during play, as does a
-'''1UP'''; the player's ship has five weapon types with power levels (see [[Star Ally items]]).
+Blue diamond capsules marked '''L''', '''V''', '''F''', '''H''' or '''B''' switch the ship to one of five
+weapons, each with power levels; a '''1UP''' gives an extra life and a winged badge gives points
+(see [[Star Ally items]]).
 Each stage ends with a boss, and the stage only continues once it is destroyed.
 
 The status line at the bottom of the screen shows the player number, the remaining lives
@@ -32,7 +33,7 @@ The title menu offers:
 * '''One Player'''
 * '''Two Players''' — the players take turns with whole games: player 1 plays until game over, then (after the ending if the game was cleared, and the ranking screen) player 2 plays a complete game of their own
 * '''Top Score''' — the "Best Ranking Score" table (six entries)
-* '''Exit''' — presumably hands control back to the host system's menu on multi-game consoles (to be confirmed from the code)
+* '''Exit''' — clears memory and restarts the console through its reset vector with the bank registers set for the host system's menu, returning to the game-selection menu of a multi-game console
 
 There is no attract demo; the title screen waits for input indefinitely.
 

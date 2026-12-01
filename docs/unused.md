@@ -105,6 +105,8 @@ of the ROM are filler: about 124 KiB of the 256 KiB image is untouched runs of a
 
 ## Text
 
-The title menu has an **EXIT** item. What it does is still being traced (`HandleTitleChoice`,
-`$ED2A`, entry 3); in the scripted run that pressed Down three times and Start, a game started,
-but it is not yet confirmed that the cursor was on EXIT at that moment.
+The title menu's **EXIT** item (`TitleChoice3`) clears all RAM, copies `ExitToMenuStub` to `$0002`
+and runs it: the stub sets the bank registers (`$4026`, `$4040-$4047` on UM6578; `$4100`,
+`$410A/$410B`, `$4107-$4109`, `$201A`, `$2018` on VT03) for the host multicart menu and jumps through
+the reset vector. On a single-game dump it simply reboots. (The scripted "exit" coverage run never
+had the cursor on EXIT, so this path is known from the code only.)

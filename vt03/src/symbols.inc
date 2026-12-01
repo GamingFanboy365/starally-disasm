@@ -70,6 +70,9 @@ VT_PRG3                  = $410A
 VT_PRGSIZE               = $410B
 VT_ENCRYPT               = $4169  ; Jungletac: b0=1 disables opcode scrambling (never written)
 ranking_table            = $6400  ; 7 entries of 10 bytes (3 letters, 7 digits)
+player_bank_frame        = $6800
+player_x                 = $6802  ; per player
+player_y                 = $6804  ; per player
 lives                    = $6810  ; indexed by player
 split_irq_enabled        = $6812
 frame_ready              = $6816  ; main loop sets 1, NMI does the frame work and clears it

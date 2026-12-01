@@ -5218,6 +5218,7 @@ GameScriptEnd:  ; first code after the script: shutdown used on EXIT
 	cmp #$AA                    ; $F75C
 	bne @loc_F752               ; $F75E
 	jmp a:$0002                 ; $F760
+ExitToMenuStub:  ; copied to RAM $0002 and run: sets $4026/$4040-$4047 for the host menu, then jmp ($FFFC)
 	.byte $8A, $29, $E0, $8D, $26, $40, $8A, $0A, $0A, $0A, $18, $69, $00, $8D, $40, $40; $F763 read
 	.byte $18, $69, $01, $8D, $41, $40, $18, $69, $01, $8D, $42, $40, $18, $69, $01, $8D; $F773 read
 	.byte $43, $40, $18, $69, $01, $8D, $44, $40, $18, $69, $01, $8D, $45, $40, $18, $69; $F783 read

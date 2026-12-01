@@ -143,6 +143,24 @@ animations). Hardware sprite slots are handed out starting at `oam_index`, stepp
 every frame this spreads flicker evenly when more than 8 sprites share a line.
 `HideRemainingSprites` parks the unused slots at Y=`$F8`.
 
+## Weapons and items
+
+`FirePlayerWeapon` dispatches on `weapon` (0-4) and `weapon_level`:
+
+| Weapon | Capsule | Player-shot type | Behaviour |
+|--------|---------|------------------|-----------|
+| 0 | L | 1 | straight shot, three-way spread when powered up |
+| 1 | V | 2 | shots launch after a delay; at level 2 they veer towards enemies |
+| 2 | F | 4 | shots in a fixed formation around the ship |
+| 3 | H | 5 | angled shots, backward shots at levels 1-2 |
+| 4 | B | 3 | homing |
+
+Player-shot type 0 is the hit spark and type 7 the puffs around the ship while it explodes.
+Items are object types `$25` (points), `$26` (extra life) and `$27` (weapon capsule; its
+animation frame is the weapon number). Object types `$0D-$10` are the four bosses, `$20/$21`
+explosions, `$28` the title cursor and `$29` the name-entry cursor. Bit 6 of `obj_active` makes
+an object immune to player shots; bit 6 of a player shot makes it pierce.
+
 ## Lives and status bar
 
 `lives` (`$0992`) starts at 4 (`InitGame`). The player-death code in bank 0

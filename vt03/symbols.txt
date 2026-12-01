@@ -440,3 +440,187 @@ ram 6F14 joy_prev                      ; per player
 ram 77CD sound_request
 ram 7F04 name_entry_active
 ram 7F15 ranking_initialized
+
+# carried over from um6578 by tools/match.py
+lab 1D:8012  SilenceApu            ; SND_CHN off/on, TRI_LINEAR 0, SQ1/SQ2/NOISE vol $30, sweeps $7F (tail of StopChannels, also used for stop-all)
+lab 1D:8111  RestoreSq1_Muted      ; channel resting/sfx-format: write vol $30 instead of envelope volume, then period
+lab 1D:811B  RestoreSq1Registers   ; rewrite SQ1 vol/period from channel 0's shadows (after the SQ1 sfx channel 4 ends)
+lab 1D:812D  RestoreSq1_WritePeriod; SQ1_LO,y = $18A9,x ; SQ1_HI,y = $1855,x | 8
+lab 1D:8181  TickChannel           ; one channel per frame: count down note, parse next event, run envelope/decay
+lab 1D:8248  EnvelopeStep          ; phase 0: pointer from EnvelopePtrTable[$1897,x], read next envelope byte
+lab 1D:8258  EnvelopeReadByte      ; byte at $189B,x: >= $FB control, hi nibble = hold frames, lo nibble = volume
+lab 1D:8282  SetChannelVolume      ; A -> $185B,x (current volume), then write it (falls into ApplyPitchSlide)
+lab 1D:830F  CheckNoteRelease      ; once remaining note time < $18A1,x switch envelope phase to 6 (release)
+lab 1D:8332  ReleaseDutySwitch     ; $18B9,x bit1: enable alternate duty ($1872,x bit5) at release
+lab 1D:8342  EnvelopeEnd           ; envelope $FF: phase bits -> 4 (sustain)
+lab 1D:834D  SetReleaseVolumeFixed ; release volume = ($18B9,x & $0C) >> 2
+lab 1D:8359  EnvelopeReleasePhase  ; phase 6: echo replay, then fade by release rate $18A5,x
+lab 1D:8423  MulByVibratoDepth     ; $E2 *= $18AF,x (vibrato depth)
+lab 1D:8438  AddToNotePeriod       ; ($EC,$ED) = base period ($1891/$1894,x) + A
+lab 1D:844E  SubFromNotePeriod     ; ($EC,$ED) = base period - $E2
+lab 1D:84AB  ParseMusicData        ; music format: $00-$BF note, $Cn rest, $Dn instrument, $En octave/ext, $Fn control
+lab 1D:84D8  ParseDrumData         ; channel 3 (drum track) format
+lab 1D:8534  DrumCmdSelectKit      ; drum $En: use DMC kit, $1884 = 3/$0F/$1B by n
+lab 1D:855F  PlayDrumKitSample     ; DMC sample = drum number + $1884
+lab 1D:8566  PlayDmcSound          ; sound numbers >= $37: DMC sample (A - $35)
+lab 1D:856F  PlayDmcSample         ; A = sample index: DMC registers from DmcSample* (4 bytes per sample)
+lab 1D:868A  TriangleNoteStart     ; TRI_LINEAR = $1863 scaled by note length, then pitch
+lab 1D:86D0  NoteStartNoEnvelope   ; $1897 bit7: fixed volume $1861,x, envelope phase 2 (linear decay)
+lab 1D:86F8  ResetNoteDuty         ; alternate duty ($1872,x bit5) on only if $18B9,x bit0
+lab 1D:870F  LookupPeriodNegTranspose; negative transpose: index into NotePeriodTableLowOctave
+lab 1D:8768  ComputeNotePeriod     ; pitch*2 (+ transpose $188E,x) -> period, shifted by octave
+lab 1D:8781  LookupNotePeriodIndexed; tax, then NotePeriodTable lookup
+lab 1D:8782  LookupNotePeriod      ; ($EC,$ED) = NotePeriodTable[x]
+lab 1D:878D  ShiftPeriodForOctave  ; period >>= (5 - $188B,x), store base period $1891/$1894,x
+lab 1D:8806  WritePeriodHi_A       ; A -> $1855,x shadow and SQ1_HI,x (| 8)
+lab 1D:8816  WritePeriodLo         ; $EC -> $18A9,x shadow (squares) and SQ1_LO,x
+lab 1D:8877  ApplyDetune           ; ($EC,$ED) +/- $1886,x (bit7 set = add low 7 bits, else subtract)
+lab 1D:88A3  SetNoteLength         ; length multiplier = low nibble of data byte
+lab 1D:88A7  SetNoteLengthA        ; $1801,x = $180D,x * A (0 = 1x); reset vibrato, compute release point
+lab 1D:88F4  ComputeReleasePoint   ; A = (note length * (A & $0F)) / 16
+lab 1D:8B23  CmdLoop               ; $FE nn: repeat from $FB mark nn times; $FE $FF lo hi: jump
+lab 1D:8B4C  LoopCountCheck        ; ++$1819,x vs count
+lab 1D:8B56  ReloadChannelDataPtr  ; ($E0) = $1825/$182B,x, y = 0, ResumeParse
+lab 1D:8B64  LoopDone              ; clear loop counter and flag bit3, continue after the count byte
+lab 1D:8C8D  SaveChannelDataPtr    ; $1825/$182B,x = ($E0) + y + 1
+lab 1D:8CF6  PlayDrumSound         ; drum mapped to a sound number < $37: PlaySound it (noise sounds 1-5)
+lab 1D:8D08  SoundIdCheckStub      ; y = $31 (A = $32/$36) or $3D, A = 7; results unused by its callers
+lab 1C:8172  Weapon0ShotVelocity   ; -> $25 dx, $26 dy for shot x: level 0 straight up (0,-10), else spread tables
+lab 1C:81DC  Weapon1ShotFrame      ; pshot frame: level 2 -> $95 & 1 (seeking shot), else 4
+lab 1C:81EA  Weapon1ShotOffsetX    ; x offset from the ship: level 0 -> 0, else -7/+7 alternating with $95 per volley
+lab 1C:8284  Weapon2ShotOffset     ; -> $27 x / $29 y offset of shot x in the formation (level 1 has its own tables)
+lab 1C:82E0  Weapon3ShotSetup      ; sets pshot dx/dy for shot x, returns its frame (separate tables for level 1)
+lab 1C:8570  CalcShotTileAddress   ; ($25 x, $26 y) -> nametable-buffer address in $25/$26 when $3A != 0; never taken in play
+lab 1C:85B2  NextObjectSlotY       ; y = (y + 1) & $1F
+lab 1C:85BA  Weapon1ShotWaitLaunch ; counts $05A0 down, then gives the shot dy = -8
+lab 1C:8692  HomingTurnDirection   ; homing shot at ($2D,$2E) angle $2F vs object y: returns 0 / +1 / -1 turn (step 2)
+lab 1C:8B39  AnimateObject         ; A = $NM: frames 0..N, M+1 ticks each ($0710 timer, $05F0 frame); Z set on reaching frame N
+lab 1C:8E55  ObjType0B_ExitSideways; dx = -2 if on the left half, +2 if on the right half
+lab 1C:8E66  ObjType0B_AimAtPlayer ; every 8 frames turn $0790 towards the player (step $10), frame = 8-way direction
+lab 1C:8EEA  ObjType0D_UpdateSidePart; boss 1 side parts (frame != 4): stick to the body, flap frame +-1 every 16 frames
+lab 1C:8F0A  ObjType0D_FollowBody  ; part position = body (slot $1F) +-$18 x, +$18 y (frames 0-1 left, 2-3 right)
+lab 1C:8F5A  ObjType0D_StopAndNextPhase; make shootable again, next phase, dy = 0
+lab 1C:8F8D  ObjType0D_SweepX      ; 1 px/frame between x=$20 and $E0, $0770 = direction
+lab 1C:91D9  SetShotVelocityDown   ; dx = 0, dy = $0200
+lab 1C:926C  StopObject            ; obj_dx/obj_dy (both bytes) = 0
+lab 1C:9373  TurnObjectTowardsPlayer; A = step: $0790 += -step/0/+step; carry set when no turn
+lab 1C:9394  ChooseTurnTowardsPlayer; ($2D,$2E) angle $2F step $34 -> A = -step / 0 / +step, whichever gets closer to the player
+lab 1C:9446  SquareHalf            ; $25/$26 = A*A/2
+lab 1C:838F  PlayerMoveUp          ; player_y -= speed, clamped to $30
+
+# merged from vt03_positional_names.txt
+lab 1C:806A UpdatePlayer ; same as UM6578
+lab 1C:86DC DistSqToObjectAtAngle ; same as UM6578
+lab 1C:872D DrawPlayerShotsSkip ; same as UM6578
+lab 1C:8894 RunObjectHandler ; same as UM6578
+lab 1C:88A6 DrawObject ; same as UM6578
+lab 1C:88C9 MoveObject ; same as UM6578
+lab 1C:895B UpdateEnemyShot ; same as UM6578
+lab 1C:898D DrawEnemyShot ; same as UM6578
+lab 1C:8D00 DeactivateObject ; same as UM6578
+lab 1C:8E90 ObjType0C_PhaseTable ; same as UM6578
+lab 1C:8EA4 ObjType0C_NextPhase ; same as UM6578
+lab 1C:8EBE ObjType0C_Return ; same as UM6578
+lab 1C:8EE2 ObjType0D_PhaseTable ; same as UM6578
+lab 1C:8F69 ObjType0D_AccelUp ; same as UM6578
+lab 1C:8F83 ObjType0D_FireEvery32 ; same as UM6578
+lab 1C:9031 ObjType0E_FireSixWayRing ; same as UM6578
+lab 1C:90AD ObjType0E_GunPosition ; same as UM6578
+lab 1C:90CA ObjType0E_GunOffsets ; same as UM6578
+lab 1C:90CB ObjType0E_GunOffsetsY ; same as UM6578
+lab 1C:90D6 SpawnShotAtPoint ; same as UM6578
+lab 1C:90F9 ObjType0F_PhaseTable ; same as UM6578
+lab 1C:911C FireAimedFiveWaySpread ; same as UM6578
+lab 1C:91C8 SpawnFallingShotAtPoint ; same as UM6578
+lab 1C:91EA ObjType0F_GunPosition ; same as UM6578
+lab 1C:920D InitFallingShot ; same as UM6578
+lab 1C:923D ObjType10_PhaseTable ; same as UM6578
+lab 1C:927B ObjType10_RiseFiring ; same as UM6578
+lab 1C:92E3 FireEightWayRing ; same as UM6578
+lab 1C:93E6 DistSqToPlayerAtAngle ; same as UM6578
+lab 1C:94BF PlayerShotFrameLists ; same as UM6578
+lab 1D:8044 PlaySound ; same as UM6578
+lab 1D:8180 TickChannels_Rts ; same as UM6578
+lab 1D:82BD EnvelopeControlByte ; same as UM6578
+lab 1D:834C Envelope_Rts ; same as UM6578
+lab 1D:83DC Unref_02_83DC ; same as UM6578
+lab 1D:8468 VibratoControlByte ; same as UM6578
+lab 1D:84A5 ParseChannelData ; same as UM6578
+lab 1D:850C Unref_02_850C ; same as UM6578
+lab 1D:8597 ParseSfxData ; same as UM6578
+lab 1D:872B MusicNote ; same as UM6578
+lab 1D:8831 Unref_02_8831 ; same as UM6578
+lab 1D:889C DrumNote ; same as UM6578
+lab 1D:89F2 MusicCmdEx_Handlers ; same as UM6578
+lab 1D:8B40 ResumeParse ; same as UM6578
+lab 1D:8B93 ControlCmd ; same as UM6578
+lab 1D:8CEC StartRequestedSound ; same as UM6578
+lab 1D:8D17 DrumSoundTable ; same as UM6578
+lab 1D:8D23 ChannelRegOffsetTable ; same as UM6578
+lab 1D:8D29 EnvelopePhaseHandlers ; same as UM6578
+lab 1D:8D31 ChannelEndHandlers ; same as UM6578
+lab 1D:8D3D MusicCmdHandlers ; same as UM6578
+lab 1D:8D45 NotePeriodTableLowOctave ; same as UM6578
+lab 1D:8D5D NotePeriodTable ; same as UM6578
+lab 1D:8DA1 EnvelopePtrTable ; same as UM6578
+lab 1D:8F6B DmcSampleFreq ; same as UM6578
+lab 1D:8F6C DmcSampleRaw ; same as UM6578
+lab 1D:8F6D DmcSampleStart ; same as UM6578
+lab 1D:8F6E DmcSampleLength ; same as UM6578
+lab 1D:8FF8 SoundRequestTable ; same as UM6578
+lab 1D:9028 SoundHeaderTable ; same as UM6578
+
+# merged from vt03_shifted_names.txt
+lab 1C:810B FirePlayerWeapon ; same as UM6578 (shifted +5)
+lab 1C:8189 Weapon0SpreadDX ; same as UM6578 (shifted +5)
+lab 1C:829F Weapon2OffsetX ; same as UM6578 (shifted +5)
+lab 1C:8305 Weapon3ShotFrames ; same as UM6578 (shifted +5)
+lab 1C:830A Weapon3ShotDX ; same as UM6578 (shifted +5)
+lab 1C:830F Weapon3ShotDY ; same as UM6578 (shifted +5)
+lab 1C:8314 Weapon3Lv1ShotFrames ; same as UM6578 (shifted +5)
+lab 1C:84BA DrawPlayerSkip ; same as UM6578 (shifted +4)
+lab 1C:8522 UpdatePlayerShots ; same as UM6578 (shifted +4)
+lab 1C:89C9 MoveEnemyShot ; same as UM6578 (shifted -5)
+lab 1C:8A44 SpriteAttrAddByFlags ; same as UM6578 (shifted +16)
+lab 1C:8A54 AddObjectDX ; same as UM6578 (shifted +16)
+lab 1C:8A61 SubtractObjectDX ; same as UM6578 (shifted +16)
+lab 1C:8A72 AddObjectDY ; same as UM6578 (shifted +16)
+lab 1C:8A7F SubtractObjectDY ; same as UM6578 (shifted +16)
+lab 1C:8BCA EnemyFireAtPlayerDone ; same as UM6578 (shifted +16)
+
+# merged from vt03_manual_names.txt
+lab 1C:805E DrawPlayerIfActive       ; player_flags,x bit 7 set -> DrawPlayer
+lab 1C:8069 UpdatePlayers_Done
+lab 1C:816A Weapon0ShotCount         ; = UM6578 $816F
+lab 1C:816C Weapon0ShotFrameIndex
+lab 1C:818E Weapon0SpreadDY
+lab 1C:81D9 Weapon1ShotCount
+lab 1C:8281 Weapon2ShotCount
+lab 1C:82A3 Weapon2OffsetY
+lab 1C:82A4 Weapon2Lv1OffsetY
+lab 1C:82A7 Weapon2Lv1OffsetX
+lab 1C:82DD Weapon3ShotCount
+lab 1C:8318 Weapon3Lv1ShotDX
+lab 1C:831C Weapon3Lv1ShotDY
+lab 1C:8329 PlayerSteerTableUpDown   ; second half of PlayerSteerTable: up / down movers
+lab 1C:835D PlayerMoveSpeeds
+lab 1C:842C InitPlayers
+lab 1C:8479 RandomOffsetPair
+lab 1C:85C5 Weapon1SeekDX
+lab 1C:868F HomingTurnRateExtra
+lab 1C:8A30 DrawObjectSprite         ; = UM6578 $8A2B (VT03: palette from the low 2 bits only)
+lab 1C:8F08 ObjType0D_SidePartFrameStep
+lab 1C:8FD2 ObjType0E_PhaseTable
+lab 1C:9207 ObjType0F_GunOffsetX
+lab 1C:9208 ObjType0F_GunOffsetY
+lab 1C:94C0 PlayerShotFrameListsB      ; continuation of the shot frame-list table
+lab 1C:9E98 SetObjectVelocityFrom25  ; $25-$28 -> the object's 16-bit dx/dy
+lab 1C:9EAD ReturnNoOpB
+lab 1C:9EAF SetObjectShotImmune      ; obj_active |= $40
+lab 1C:9EB6 ClearObjectShotImmune    ; obj_active &= ~$40
+
+# merged from vt03_last.txt
+lab 1C:837E PlayerMoveDown           ; player_y += speed, clamped to $C0 (UM6578: $C7)
+ram 6802 player_x                    ; per player
+ram 6804 player_y                    ; per player
+ram 6800 player_bank_frame

@@ -838,3 +838,4 @@ ram 0097 homing_search_slot               ; rotating start of the homing shots' 
 lab C6DC ReturnNoOp               ; a bare rts used as the empty entry of several jump tables
 lab 00:8383 PlayerMoveDown        ; player_y += speed, clamped to $C7
 lab 00:8394 PlayerMoveUp          ; player_y -= speed, clamped to $30
+lab F763 ExitToMenuStub          ; copied to RAM $0002 and run: sets $4026/$4040-$4047 for the host menu, then jmp ($FFFC)
