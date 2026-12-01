@@ -5,10 +5,9 @@
 
 ; ROM chunk $18  file offset $30010-$3200F  mapped at $8000-$9FFF
 ; switchable 8K bank ($8000-$9FFF through $4107)
-; coverage: 0 code bytes (0 seen executing), 1296 data bytes read, 0 gfx, 6896 never touched
+; coverage: 0 code bytes (0 seen executing), 1302 data bytes read, 0 gfx, 6890 never touched
 
-	.byte $B8, $84, $BD, $84, $C2, $84, $C7, $84, $CC, $84        ; $8000 read
-	.byte $E1, $84, $FA, $84, $0F, $85                            ; $800A unread
+	.byte $B8, $84, $BD, $84, $C2, $84, $C7, $84, $CC, $84, $E1, $84, $FA, $84, $0F, $85; $8000 read
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $02, $03, $00, $00, $00, $00, $00, $00; $8010 read
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $04, $00, $00, $00; $8020 read
 	.byte $00, $00, $00, $00, $00, $01, $00, $00, $04, $00, $00, $05, $00, $00, $00, $01; $8030 read

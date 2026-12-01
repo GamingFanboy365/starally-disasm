@@ -16,9 +16,12 @@ oam_rotation             = $005F
 scroll_x                 = $0060
 scroll_y                 = $0062
 script_ptr               = $0084  ; 16-bit
+obj_start                = $0091  ; rotating first slot for UpdateObjects
+obj_active               = $00B0  ; 32 slots, bit 7 = active
 ppuctrl_shadow           = $00DF
 palette_src              = $0300  ; 64 bytes
 palette_buf              = $0340  ; 64 bytes, DMAed to UM_PALETTE each NMI
+obj_type                 = $05D0  ; 32 slots
 brightness               = $0991  ; added to every palette byte on copy (fades)
 lives                    = $0992
 dma_queued               = $0996

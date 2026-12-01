@@ -1,0 +1,73 @@
+{{Infobox video game
+| title      = Star Ally
+| image      = [[File:Star Ally title (UM6578).png|256px]]
+| developer  = [[JungleTac]]
+| released   = 2003 (copyright date on title screen)
+| genre      = Vertical-scrolling shooter
+| modes      = Single-player, two-player
+| platforms  = [[UMC UM6578]] plug-and-play / famiclone systems; [[VR Technology VT03]] systems
+}}
+
+'''''Star Ally''''' is a vertically scrolling shoot-'em-up developed by [[JungleTac]] and
+copyrighted 2003. It was built for "NES-on-a-chip" hardware rather than the original
+Famicom/NES, and exists in two versions: one for the [[UMC UM6578]] and one for the
+[[VR Technology VT03]]. The two share one game design and engine but differ substantially
+in their graphics and hardware code (see [[Star Ally version differences]]).
+
+== Gameplay ==
+The player pilots a small blue fighter up through four stages of space and alien
+landscapes, shooting formations of enemy craft that are spawned by a per-stage script.
+Capsules marked with a letter (for example '''H''') appear during play; what each
+one does is documented in [[Star Ally items]] as the disassembly progresses.
+
+The status line at the bottom of the screen shows the player number, the remaining lives
+as ship icons, and an eight-digit score.
+
+Each game starts with the fighter on a launch pad (a docking station showing a two-digit
+number) from which it lifts off into stage 1.
+
+=== Modes ===
+The title menu offers:
+* '''One Player'''
+* '''Two Players'''
+* '''Top Score''' — the "Best Ranking Score" table (six entries)
+* '''Exit''' — presumably hands control back to the host system's menu on multi-game consoles (to be confirmed from the code)
+
+There is no attract demo; the title screen waits for input indefinitely.
+
+== Stages ==
+{| class="wikitable"
+! # !! Setting !! Notable enemies / boss
+|-
+| 1 || Open space with planets, a ringed sun and blue lattice structures || gold mechanical walker
+|-
+| 2 || Space with blue tendril-like growths || mechanical tower ships (mid-boss), pink star-shaped boss
+|-
+| 3 || Nebula field with cyan explosions, then a corridor between red organic walls || twin white mechs firing vertical lasers
+|-
+| 4 || Purple vein network with green growths || a girder fortress, then a cyan pincer-armed mech
+|}
+After the last boss the ending shows a portrait of the pilots.
+
+See [[Star Ally stages]] for details, including the stage script that drives each level.
+
+== Development and technology ==
+''Star Ally'' targets two very different chips:
+* On the '''UM6578''' all graphics are copied by the chip's DMA unit into 32 KiB of
+  CHR-RAM, nametable entries are two bytes wide (giving every tile its own palette) and the
+  64-entry palette sits in CPU address space.
+* On the '''VT03''' the tiles are fetched directly from ROM in 16-colour (4bpp) mode, and the
+  program code is protected by JungleTac's opcode encryption (bits 5 and 6 of every opcode
+  byte are swapped).
+
+The engine is organised around ''modules'' (self-contained screens: title, ranking, ending)
+and a bytecode ''stage script'' interpreter with 49 commands. See the disassembly's
+<code>docs/game/engine.md</code>.
+
+== Unused content ==
+See [[Star Ally unused content]].
+
+[[Category:2003 video games]]
+[[Category:JungleTac games]]
+[[Category:Vertical-scrolling shooters]]
+[[Category:Plug-and-play games]]

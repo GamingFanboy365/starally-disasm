@@ -1,7 +1,7 @@
 # Star Ally — disassembly
 
-A buildable, byte-identical disassembly of **Star Ally** (JungleTac, 2003; title screen
-credits Nexoft), a vertical shoot-'em-up released for two NES-on-a-chip consoles:
+A buildable, byte-identical disassembly of **Star Ally** (© JungleTac 2003, per the
+title screen), a vertical shoot-'em-up released for two NES-on-a-chip consoles:
 
 | Version | Hardware | Image | SHA-1 |
 |---------|----------|-------|-------|

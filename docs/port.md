@@ -1,0 +1,91 @@
+# Porting Star Ally to a standard NES cartridge
+
+Status: **planning** — the port starts once the disassembly is complete enough that every
+routine touching UM6578/VT03-only hardware is identified. This document records the
+target, the reference we are borrowing techniques from, and every hardware difference that
+has to be bridged.
+
+## Target: MMC3 (TxROM), like Gun Nac
+
+*Gun Nac* (Compile/Tonkin House, 1991; `baserom/gunnac_usa.nes`, mapper 4, TLROM,
+128 KiB PRG + 128 KiB CHR-ROM) is the reference: a fast vertical shooter on a stock NES
+that keeps a busy screen smooth with three techniques, all of which Star Ally needs.
+
+What a trace of Gun Nac in play shows, per frame:
+
+* **CHR banking instead of VRAM uploads.** Graphics never travel through `$2007` during
+  play; MMC3 bank registers (`$8000/$8001`) are rewritten from three places each frame
+  (main loop at `$EFD7-$F01F`, and both IRQ handlers), switching 1 KiB/2 KiB CHR banks.
+  Animation, palette-cycling-like effects and per-stage tiles are all bank swaps.
+* **Two scanline IRQs per frame** (`$C000/$E001` armed twice; handlers at `$8FB1` and
+  `$F20B`). Each one swaps CHR banks mid-screen, giving different tile sets to different
+  screen regions (playfield vs. status area) — effectively more than 256 BG tiles on screen.
+* **Fixed code bank + paged data.** `$E000-$FFFF` fixed, the other windows paged as needed.
+
+Star Ally's own engine already looks like this at the CPU level — a fixed engine bank,
+data paged into one 8 KiB window (`SetPrgBank`), all graphics moved in bulk at scene start
+and streamed by list during stages — so MMC3 is a natural fit.
+
+Proposed cartridge: **TKROM/TLROM-class MMC3, 256 KiB PRG, 256 KiB CHR-ROM, 8 KiB PRG-RAM**
+(the VT03 build already keeps its game state in `$6000-$7FFF`, and UM6578 needs 8 KiB of
+work RAM — see below).
+
+## Which version to port from
+
+| | UM6578 | VT03 |
+|-|--------|------|
+| Colour depth | 2bpp (NES-compatible tiles) | 4bpp (16-colour tiles) |
+| Opcodes | plain | encrypted (trivial to undo — the build already does) |
+| Graphics path | DMA from ROM to CHR-RAM | fetched from ROM by the PPU |
+| Per-tile palette | yes (2-byte nametable entries) | no (attribute-based, like NES) |
+| Work RAM | 8 KiB at `$0000-$1FFF` | 2 KiB + 8 KiB PRG-RAM |
+
+**Graphics come from UM6578** (already 2bpp NES-format tiles; VT03's 4bpp art would have to
+be re-drawn). **Memory layout ideas come from VT03**, which already relocated the game state
+from UM6578's extended RAM into `$6000-$7FFF` — the same move the port needs.
+
+## Differences to bridge (UM6578 → MMC3)
+
+1. **8 KiB work RAM → 2 KiB + 8 KiB PRG-RAM.** Everything at `$0800-$1FFF` moves to
+   `$6000-$77FF`. Because the disassembly is relocatable, this is a matter of changing
+   `ram` symbols — once every access goes through a symbol. (`tools/disasm.py` reports
+   unnamed absolute RAM accesses; the port can't start until there are none in that range.)
+2. **DMA (`$4048-$404F`).** Three uses:
+   * palette upload `$0340` → `$2040` every NMI → a normal 32-byte `$3F00` upload;
+   * bulk CHR/nametable loads at scene start → CHR becomes bank switching (no copy at all);
+     nametable loads become a decompress/copy loop during forced blank;
+   * the per-frame nametable row (`$C49E`, 64 bytes) and status bar (`$E03D`) → a
+   `$2007` loop in vblank (32 + ~29 bytes fits comfortably; Gun Nac moves more).
+3. **Two-byte nametable entries with per-tile palette and per-tile CHR page.** The biggest
+   change. NES nametables have one byte per tile, the CHR page is global (per MMC3 bank) and
+   palettes are chosen per 16×16 area by the attribute table. Plan:
+   * the extractor (`tools/extract_assets.py`) already produces each stage's tile set and
+     map; a converter re-indexes each screen's tiles into ≤ 256 tiles per bank set,
+     grouping by the CHR page nibble into MMC3 banks;
+   * per-tile palettes are reduced to per-16×16 attributes; the stage art (space, lattice,
+     tendrils, flesh walls, veins) is largely made of 16×16 metatiles already, and where a
+     metatile mixes palettes the converter reports it for hand-fixing;
+   * the map streamer writes one byte per tile plus an attribute byte every 4 tiles.
+4. **64-entry palette (16 BG palettes).** The NES has 4 BG + 4 sprite palettes. Each stage
+   uses a subset; the converter picks the 4 most-used per stage and remaps the rest.
+   Rewriting palettes mid-frame is impractical on the NES, so the HUD must share the
+   playfield's palettes.
+5. **Sprite pattern page via `$2008` bits 2-3.** Becomes MMC3 sprite CHR banks (`R2-R5`).
+6. **Timer IRQ (`$4034`)** → MMC3 scanline IRQ (`$C000/$C001/$E000/$E001`), used the
+   same way Gun Nac uses it.
+7. **Boot handshake (`$4031`, `$4020`) and PCM (`$4027`)** — removed. Sound effects that use
+   the PCM DAC become DPCM samples or square/noise effects.
+8. **Multicart base (`prg_base`)** — becomes 0.
+
+## Work plan
+
+1. Finish naming every access to `$2008`, `$2040-$207F`, `$4020-$404F` (UM6578) — the
+   complete list of hardware touch points is generated by
+   `grep -n "UM_" um6578/src/*.s`.
+2. Name all RAM above `$07FF`; add a relocation layer in `symbols.txt` (a second symbol set
+   for the port).
+3. Asset pipeline: extractor → MMC3 CHR banks + 1-byte nametables + attribute tables.
+4. Replace the platform layer (`SetPrgBank`, `RunDMAList`, `UploadPalette`, NMI status bar,
+   IRQ) with MMC3 versions in a new `port/` tree that includes the shared game code.
+5. Test in a standard emulator (Mesen/FCEUX) and against Gun Nac's timing as a sanity
+   reference for sprite counts and IRQ placement.

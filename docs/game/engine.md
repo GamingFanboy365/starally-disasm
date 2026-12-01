@@ -36,14 +36,16 @@ tables live at the start of 8 KiB bank 0 (paged in with `SelectBank0`):
 (`$0300`), runs both DMA lists, then calls init and main through `jmp (ptr16)` with a return
 address pushed by hand. There are three modules, all in bank 9:
 
-| m | Nametable (ROM) | Patterns | Used for |
-|---|-----------------|----------|----------|
-| 0 | `$12000` | `$10000` (4 KiB) + `$06B60` | boot / logo / story |
-| 1 | `$127DE` | `$11000-$11E80` | title |
-| 2 | `$12FBC` | `$0F000-$0FFFF` + `$138E1` | ranking / ending |
+| m | Screen | Nametable (ROM) | Patterns (ROM) |
+|---|--------|-----------------|----------------|
+| 0 | title menu | `$12000` | `$10000` (4 KiB) + `$06B60` (128 B) + sprites `$137A1` |
+| 1 | best ranking | `$127DE` | `$11000-$11E80` + sprites `$137A1` |
+| 2 | ending (pilot portrait) | `$12FBC` | `$0F000-$0FFFF` + `$138E1` + sprites `$137A1` |
 
-(the last column is provisional — it comes from comparing the loaded nametables with
-screenshots and still has to be confirmed against the code)
+Confirmed by `tools/extract_assets.py`, which rebuilds the three screens from these tables
+alone. The ranking template in ROM has six "ZXH 80000" lines; the names and scores shown in
+the game are written over it from RAM. There is no logo or story screen: power-on goes
+straight to the title, which idles indefinitely (no attract demo).
 
 ## DMA lists
 

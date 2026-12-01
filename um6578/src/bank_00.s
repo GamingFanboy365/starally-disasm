@@ -7,6 +7,7 @@
 ; switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)
 ; coverage: 3428 code bytes (3227 seen executing), 262 data bytes read, 0 gfx, 406 never touched
 
+MasterTables:  ; module/stage tables, see docs/game/engine.md
 	.byte $09, $09, $09, $02, $E6, $02, $E6, $02, $E6, $D3, $E6, $D3, $E6, $D3, $E6, $80; $8000 read
 	.byte $87, $5E, $8F, $3C, $97, $88, $87, $66, $8F, $44, $97, $9E, $87, $7C, $8F, $61; $8010 read
 	.byte $97, $04, $04, $05, $05, $97, $8E, $09, $9C, $B8, $8F, $A4, $9E, $00, $80, $B1; $8020 read
@@ -649,7 +650,7 @@ loc_00_84CA:
 	asl a                       ; $84E5
 	tay                         ; $84E6
 	lda $98,x                   ; $84E7
-	jmp loc_00_8A2B             ; $84E9
+	jmp DrawObjectSprite        ; $84E9
 	lda $8F                     ; $84EC
 	clc                         ; $84EE
 	adc #$02                    ; $84EF
@@ -795,7 +796,7 @@ loc_00_85C8:
 	sta $D1                     ; $85D9  ; (not seen executing)
 	ldy #$1F                    ; $85DB  ; (not seen executing)
 loc_00_85DD:
-	lda a:$00B0,y               ; $85DD  ; (not seen executing)
+	lda a:obj_active,y          ; $85DD  ; (not seen executing)
 	bpl loc_00_8611             ; $85E0  ; (not seen executing)
 	lda $0730,y                 ; $85E2  ; (not seen executing)
 	bmi loc_00_8611             ; $85E5  ; (not seen executing)
@@ -838,12 +839,12 @@ loc_00_862A:
 	jsr sub_00_855B             ; $862A
 	ldy $05A0,x                 ; $862D
 	bmi loc_00_8637             ; $8630
-	lda a:$00B0,y               ; $8632
+	lda a:obj_active,y          ; $8632
 	bmi loc_00_8657             ; $8635
 loc_00_8637:
 	ldy $97                     ; $8637
 loc_00_8639:
-	lda a:$00B0,y               ; $8639
+	lda a:obj_active,y          ; $8639
 	bpl loc_00_8645             ; $863C
 	lda $0730,y                 ; $863E
 	bmi loc_00_8645             ; $8641
@@ -1008,7 +1009,7 @@ sub_00_872E:
 	asl a                       ; $8750
 	tay                         ; $8751
 	lda $A0,x                   ; $8752
-	jmp loc_00_8A2B             ; $8754
+	jmp DrawObjectSprite        ; $8754
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $8757 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $8767 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $8777 unread
@@ -1068,11 +1069,11 @@ loc_00_8852:
 	lda $32                     ; $8855
 	bne loc_00_886F             ; $8857
 loc_00_8859:
-	lda $B0,x                   ; $8859
+	lda obj_active,x            ; $8859
 	bpl loc_00_886A             ; $885B
 	txa                         ; $885D
 	pha                         ; $885E
-	jsr sub_00_8894             ; $885F
+	jsr RunObjectHandler        ; $885F
 	pla                         ; $8862
 	tax                         ; $8863
 	pha                         ; $8864
@@ -1084,17 +1085,18 @@ loc_00_886A:
 	cpx #$20                    ; $886B
 	bne loc_00_8859             ; $886D
 loc_00_886F:
-	lda $91                     ; $886F
+	lda obj_start               ; $886F
 	clc                         ; $8871
 	adc #$04                    ; $8872
 	cmp #$20                    ; $8874
-	bcc loc_00_887A             ; $8876
+	bcc UpdateObjects           ; $8876
 	sbc #$20                    ; $8878
-loc_00_887A:
-	sta $91                     ; $887A
+
+UpdateObjects:  ; walk the 32 object slots, starting at $91, run each active one
+	sta obj_start               ; $887A
 	tax                         ; $887C
 loc_00_887D:
-	lda $B0,x                   ; $887D
+	lda obj_active,x            ; $887D
 	bpl loc_00_8888             ; $887F
 	txa                         ; $8881
 	pha                         ; $8882
@@ -1107,17 +1109,17 @@ loc_00_8888:
 	bne loc_00_888F             ; $888B
 	ldx #$00                    ; $888D
 loc_00_888F:
-	cpx $91                     ; $888F
+	cpx obj_start               ; $888F
 	bne loc_00_887D             ; $8891
 	rts                         ; $8893
 
-sub_00_8894:
-	lda $05D0,x                 ; $8894
+RunObjectHandler:  ; jmp through ObjectHandlerTable[obj_type,x]
+	lda obj_type,x              ; $8894
 	asl a                       ; $8897
 	tay                         ; $8898
-	lda dat_00_8AA0,y           ; $8899
+	lda ObjectHandlerTable,y    ; $8899
 	sta $25                     ; $889C
-	lda dat_00_8AA0+1,y         ; $889E
+	lda ObjectHandlerTable+1,y  ; $889E
 	sta $26                     ; $88A1
 	jmp ($0025)                 ; $88A3
 
@@ -1126,7 +1128,7 @@ sub_00_88A6:
 	sta $53                     ; $88A9
 	lda $0630,x                 ; $88AB
 	sta $51                     ; $88AE
-	lda $05D0,x                 ; $88B0
+	lda obj_type,x              ; $88B0
 	asl a                       ; $88B3
 	tay                         ; $88B4
 	lda dat_01_95EB,y           ; $88B5
@@ -1136,11 +1138,11 @@ sub_00_88A6:
 	lda $05F0,x                 ; $88BF
 	asl a                       ; $88C2
 	tay                         ; $88C3
-	lda $B0,x                   ; $88C4
-	jmp loc_00_8A2B             ; $88C6
+	lda obj_active,x            ; $88C4
+	jmp DrawObjectSprite        ; $88C6
 
 sub_00_88C9:
-	lda $B0,x                   ; $88C9
+	lda obj_active,x            ; $88C9
 	asl a                       ; $88CB
 	asl a                       ; $88CC
 	bpl loc_00_88D2             ; $88CD
@@ -1181,7 +1183,7 @@ loc_00_8915:
 	cmp #$D8                    ; $8918
 	bcc loc_00_891E             ; $891A
 loc_00_891C:
-	lsr $B0,x                   ; $891C
+	lsr obj_active,x            ; $891C
 loc_00_891E:
 	rts                         ; $891E
 	lda $92                     ; $891F
@@ -1262,7 +1264,7 @@ sub_00_898D:
 	asl a                       ; $89A9
 	tay                         ; $89AA
 	lda $07D0,x                 ; $89AB
-	jmp loc_00_8A2B             ; $89AE
+	jmp DrawObjectSprite        ; $89AE
 loc_00_89B1:
 	rts                         ; $89B1
 loc_00_89B2:
@@ -1322,7 +1324,8 @@ loc_00_8A18:
 loc_00_8A1B:
 	rts                         ; $8A1B
 	.byte $18, $7D, $90, $07, $9D, $90, $07, $29, $03, $D0, $03, $4C, $89, $DC, $60; $8A1C unread
-loc_00_8A2B:
+
+DrawObjectSprite:  ; tile/attr offsets from per-palette tables, metasprite ptr from ($25),y
 	and #$0F                    ; $8A2B
 	tax                         ; $8A2D
 	lda dat_00_8A44,x           ; $8A2E
@@ -1333,7 +1336,7 @@ loc_00_8A2B:
 	sta ptr16                   ; $8A3A
 	iny                         ; $8A3C
 	lda ($25),y                 ; $8A3D
-	sta $17                     ; $8A3F
+	sta ptr16+1                 ; $8A3F
 	jmp DrawMetasprite          ; $8A41
 dat_00_8A44:
 	.byte $00, $00, $00                                           ; $8A44 read
@@ -1388,7 +1391,7 @@ sub_00_8A8F:
 	dec $06F0,x                 ; $8A9C
 loc_00_8A9F:
 	rts                         ; $8A9F
-dat_00_8AA0:
+ObjectHandlerTable:  ; 42 object types; several share loc_00_8AF4 or are a bare rts
 	.word loc_00_8AF4, loc_00_8B77, loc_00_8B9F, loc_00_8BAA, loc_00_8D76, loc_00_8DA9, loc_00_8DB6, loc_00_8DEF
 	.word loc_00_8AF4, loc_00_8AF4, loc_00_8AF4, loc_00_8DF7, loc_00_8E7E, loc_00_8EC5, loc_00_8FC0, loc_01_90E7
 	.word loc_01_922B, loc_00_8AF4, loc_00_8AF4, loc_00_8AF4, loc_00_8AF4, loc_00_8AF4, loc_00_8AF4, loc_00_8AF4
@@ -1637,7 +1640,7 @@ loc_00_8CB4:
 	lda #$41                    ; $8CB4
 	jsr sub_00_8B49             ; $8CB6
 	bne loc_00_8CC0             ; $8CB9
-	lsr $B0,x                   ; $8CBB
+	lsr obj_active,x            ; $8CBB
 	jmp loc_DC77                ; $8CBD
 loc_00_8CC0:
 	rts                         ; $8CC0
@@ -1646,7 +1649,7 @@ loc_00_8CC0:
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $8CE1 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $8CF1 unread
 loc_00_8D00:
-	lsr $B0,x                   ; $8D00
+	lsr obj_active,x            ; $8D00
 	rts                         ; $8D02
 loc_00_8D03:
 	dec $0710,x                 ; $8D03
@@ -1659,11 +1662,11 @@ loc_00_8D03:
 	jsr sub_D392                ; $8D14
 	jsr sub_DA9A                ; $8D17
 	bmi loc_00_8D00             ; $8D1A
-	lda $B0,x                   ; $8D1C
+	lda obj_active,x            ; $8D1C
 	ora #$20                    ; $8D1E
-	sta a:$00B0,y               ; $8D20
+	sta a:obj_active,y          ; $8D20
 	lda $07B0,x                 ; $8D23
-	sta $05D0,y                 ; $8D26
+	sta obj_type,y              ; $8D26
 	lda #$00                    ; $8D29
 	sta $05F0,y                 ; $8D2B
 	sta $0710,y                 ; $8D2E
@@ -1679,7 +1682,7 @@ loc_00_8D41:
 	bcc loc_00_8D66             ; $8D46
 	lda #$00                    ; $8D48
 	sta $0990                   ; $8D4A
-	sta $B0,x                   ; $8D4D
+	sta obj_active,x            ; $8D4D
 	rts                         ; $8D4F
 loc_00_8D50:
 	lda $39                     ; $8D50
@@ -1759,7 +1762,7 @@ loc_00_8DEA:
 loc_00_8DEF:
 	dec $0770,x                 ; $8DEF
 	bne loc_00_8DF6             ; $8DF2
-	lsr $B0,x                   ; $8DF4
+	lsr obj_active,x            ; $8DF4
 loc_00_8DF6:
 	rts                         ; $8DF6
 loc_00_8DF7:
@@ -2044,7 +2047,7 @@ loc_00_8FF5:
 
 ; ROM chunk $01  file offset $01010-$0200F  mapped at $9000-$9FFF
 ; switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)
-; coverage: 1345 code bytes (1322 seen executing), 2070 data bytes read, 0 gfx, 681 never touched
+; coverage: 1345 code bytes (1325 seen executing), 2098 data bytes read, 0 gfx, 653 never touched
 
 	jmp loc_01_9006             ; $9000
 loc_01_9003:
@@ -2611,41 +2614,94 @@ dat_01_94A5:
 	.word dat_01_94A9
 	.byte $D7, $94                                                ; $94A7 read
 dat_01_94A9:
-	.byte $B9, $9B, $C2, $9B, $C2, $9B, $C2, $9B, $C2, $9B, $DD, $9B, $CB, $9B, $CB, $9B; $94A9 read
-	.byte $CB, $9B, $CB, $9B, $D4, $9B                            ; $94B9 read
+	.word ms_01_9BB9, ms_01_9BC2, ms_01_9BC2, ms_01_9BC2, ms_01_9BC2, ms_01_9BDD, ms_01_9BCB, ms_01_9BCB
+	.word ms_01_9BCB, ms_01_9BCB, ms_01_9BD4
 dat_01_94BF:
 	.word dat_01_9503
 	.byte $E1, $94, $F9, $94, $D7, $94, $EB, $94, $ED, $94        ; $94C1 read
 	.byte $DC, $C6                                                ; $94CB unread
-	.byte $CF, $94, $2B, $95, $22, $95, $10, $95, $19, $95, $0B, $95, $10, $95, $19, $95; $94CD read
-	.byte $22, $95                                                ; $94DD read
+	.byte $CF, $94                                                ; $94CD read
+dat_01_94CF:
+	.word ms_01_952B, ms_01_9522, ms_01_9510, ms_01_9519, ms_01_950B, ms_01_9510, ms_01_9519, ms_01_9522
 	.byte $2B, $95                                                ; $94DF unread
-	.byte $73, $95, $78, $95, $6A, $95                            ; $94E1 read
+dat_01_94E1:
+	.word ms_01_9573, ms_01_9578, ms_01_956A
 	.byte $81, $95, $65, $95                                      ; $94E7 unread
-	.byte $86, $95, $94, $95, $99, $95, $8B, $95, $9E, $95        ; $94EB read
+dat_01_94EB:
+	.word ms_01_9586, ms_01_9594, ms_01_9599, ms_01_958B, ms_01_959E
 	.byte $A7, $95, $B0, $95, $B9, $95, $B9, $95, $C7, $95, $BE, $95; $94F5 unread
 	.byte $B9, $95                                                ; $9501 read
 dat_01_9503:
-	.byte $D0, $95, $D9, $95, $E2, $95, $D9, $95, $F8, $00, $00, $FC, $80, $F8, $02, $00; $9503 read
-	.byte $F8, $F8, $02, $40, $00, $80, $F8, $04, $00, $F8, $F8, $04, $40, $00, $80, $F8; $9513 read
-	.byte $06, $00, $F8, $F8, $06, $40, $00, $80, $F4, $08, $00, $F4, $F4, $0A, $00, $FC; $9523 read
-	.byte $F4, $08, $40, $04, $80, $F8, $00, $00, $FC, $80, $F8, $02; $9533 read
+	.byte $D0, $95                                                ; $9503 read
+dat_01_9505:
+	.word ms_01_95D9, ms_01_95E2, ms_01_95D9
+ms_01_950B:
+	.byte $F8, $00, $00, $FC                                      ; $950B dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9510:
+	.byte $F8, $02, $00, $F8                                      ; $9510 dy tile attr dx
+	.byte $F8, $02, $40, $00                                      ; $9514 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9519:
+	.byte $F8, $04, $00, $F8                                      ; $9519 dy tile attr dx
+	.byte $F8, $04, $40, $00                                      ; $951D dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9522:
+	.byte $F8, $06, $00, $F8                                      ; $9522 dy tile attr dx
+	.byte $F8, $06, $40, $00                                      ; $9526 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_952B:
+	.byte $F4, $08, $00, $F4                                      ; $952B dy tile attr dx
+	.byte $F4, $0A, $00, $FC                                      ; $952F dy tile attr dx
+	.byte $F4, $08, $40, $04                                      ; $9533 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $00, $00, $FC, $80, $F8, $02                       ; $9538 read
 	.byte $00, $F8, $F8, $02, $40, $00, $80, $F8, $04, $00, $F8, $F8, $04, $40, $00, $80; $953F unread
 	.byte $F8, $06, $00, $F8, $F8, $06, $40, $00, $80, $F4, $08, $00, $F4, $F4, $0A, $00; $954F unread
 	.byte $FC, $F4, $08, $40, $04, $80, $F8, $0C, $00, $FC, $80   ; $955F unread
-	.byte $F8, $0E, $00, $F8, $F8, $10, $00, $00, $80, $F8, $12, $00, $FC, $80, $F8, $10; $956A read
-	.byte $40, $F8, $F8, $0E, $40, $00, $80                       ; $957A read
+ms_01_956A:
+	.byte $F8, $0E, $00, $F8                                      ; $956A dy tile attr dx
+	.byte $F8, $10, $00, $00                                      ; $956E dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9573:
+	.byte $F8, $12, $00, $FC                                      ; $9573 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9578:
+	.byte $F8, $10, $40, $F8                                      ; $9578 dy tile attr dx
+	.byte $F8, $0E, $40, $00                                      ; $957C dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $F8, $0C, $40, $FC, $80                                 ; $9581 unread
-	.byte $F8, $14, $00, $FC, $80, $F8, $16, $00, $F8, $F8, $18, $00, $00, $80, $F8, $1A; $9586 read
-	.byte $00, $FC, $80, $F8, $1A, $80, $FC, $80, $F8, $18, $40, $F8, $F8, $16, $40, $00; $9596 read
-	.byte $80                                                     ; $95A6 read
+ms_01_9586:
+	.byte $F8, $14, $00, $FC                                      ; $9586 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_958B:
+	.byte $F8, $16, $00, $F8                                      ; $958B dy tile attr dx
+	.byte $F8, $18, $00, $00                                      ; $958F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9594:
+	.byte $F8, $1A, $00, $FC                                      ; $9594 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9599:
+	.byte $F8, $1A, $80, $FC                                      ; $9599 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_959E:
+	.byte $F8, $18, $40, $F8                                      ; $959E dy tile attr dx
+	.byte $F8, $16, $40, $00                                      ; $95A2 dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $F8, $1C, $00, $F8, $F8, $1E, $00, $00, $80, $F8, $18, $C0, $F8, $F8, $16, $C0; $95A7 unread
 	.byte $00, $80                                                ; $95B7 unread
-	.byte $F8, $24, $00, $FC, $80                                 ; $95B9 read
+	.byte $F8, $24, $00, $FC                                      ; $95B9 dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $F8, $26, $00, $F8, $F8, $26, $C0, $00, $80, $F8, $28, $40, $F8, $F8, $26, $40; $95BE unread
 	.byte $00, $80, $F8, $2C, $00, $F8, $F8, $2C, $40, $00, $80   ; $95CE unread
-	.byte $F8, $2E, $00, $F8, $F8, $2E, $40, $00, $80, $F8, $30, $00, $F8, $F8, $30, $40; $95D9 read
-	.byte $00, $80                                                ; $95E9 read
+ms_01_95D9:
+	.byte $F8, $2E, $00, $F8                                      ; $95D9 dy tile attr dx
+	.byte $F8, $2E, $40, $00                                      ; $95DD dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_95E2:
+	.byte $F8, $30, $00, $F8                                      ; $95E2 dy tile attr dx
+	.byte $F8, $30, $40, $00                                      ; $95E6 dy tile attr dx
+	.byte $80                                                      ; end
 dat_01_95EB:
 	.word dat_01_96A1, dat_01_96A1, dat_01_96A1, dat_01_96A9, dat_01_96B9, dat_01_96BD, dat_01_96C1, dat_01_96D9
 	.word dat_01_96C1, dat_01_96C1, dat_01_96C1, dat_01_96E5
@@ -2654,133 +2710,513 @@ dat_01_95EB:
 	.byte $C1, $96, $C1, $96, $C1, $96, $C1, $96, $C1, $96, $C1, $96, $C1, $96; $961D unread
 	.byte $D7, $94, $EB, $99                                      ; $962B read
 	.byte $EB, $99, $EB, $99, $EB, $99                            ; $962F unread
-	.byte $DD, $99, $DF, $99, $E1, $99, $3F, $96, $47, $96, $4B, $96, $54, $96, $5D, $96; $9635 read
-	.byte $66, $96, $6F, $96, $74, $96, $F8, $00, $00, $F8, $F8, $02, $00, $00, $80, $F8; $9645 read
-	.byte $04, $00, $F8, $F8, $06, $00, $00, $80, $F8, $08, $00, $F8, $F8, $0A, $00, $00; $9655 read
-	.byte $80, $F8, $0C, $00, $F8, $F8, $0E, $00, $00, $80, $F8, $12, $00, $FC, $80, $F8; $9665 read
-	.byte $10, $00, $FC, $80                                      ; $9675 read
+	.byte $DD, $99, $DF, $99, $E1, $99, $3F, $96, $47, $96        ; $9635 read
+dat_01_963F:
+	.word ms_01_964B, ms_01_9654, ms_01_965D, ms_01_9666, ms_01_966F, ms_01_9674
+ms_01_964B:
+	.byte $F8, $00, $00, $F8                                      ; $964B dy tile attr dx
+	.byte $F8, $02, $00, $00                                      ; $964F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9654:
+	.byte $F8, $04, $00, $F8                                      ; $9654 dy tile attr dx
+	.byte $F8, $06, $00, $00                                      ; $9658 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_965D:
+	.byte $F8, $08, $00, $F8                                      ; $965D dy tile attr dx
+	.byte $F8, $0A, $00, $00                                      ; $9661 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9666:
+	.byte $F8, $0C, $00, $F8                                      ; $9666 dy tile attr dx
+	.byte $F8, $0E, $00, $00                                      ; $966A dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_966F:
+	.byte $F8, $12, $00, $FC                                      ; $966F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9674:
+	.byte $F8, $10, $00, $FC                                      ; $9674 dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $FD, $96, $06, $97, $0F, $97, $18, $97, $21, $97, $2A, $97, $33, $97, $3C, $97; $9679 unread
 	.byte $45, $97, $4E, $97, $57, $97, $60, $97, $69, $97, $72, $97, $7B, $97, $84, $97; $9689 unread
 	.byte $8D, $97, $96, $97, $9F, $97, $A8, $97                  ; $9699 unread
 dat_01_96A1:
-	.byte $B1, $97, $BA, $97, $C3, $97, $CC, $97                  ; $96A1 read
+	.word ms_01_97B1, ms_01_97BA, ms_01_97C3, ms_01_97CC
 dat_01_96A9:
-	.byte $EE, $99, $F7, $99, $00, $9A, $09, $9A, $12, $9A, $1B, $9A, $24, $9A, $2D, $9A; $96A9 read
+	.word ms_01_99EE, ms_01_99F7, ms_01_9A00, ms_01_9A09, ms_01_9A12, ms_01_9A1B, ms_01_9A24, ms_01_9A2D
 dat_01_96B9:
-	.byte $36, $9A, $3F, $9A                                      ; $96B9 read
+	.word ms_01_9A36, ms_01_9A3F
 dat_01_96BD:
-	.byte $48, $9A                                                ; $96BD read
+	.word ms_01_9A48
 	.byte $59, $9A                                                ; $96BF unread
 dat_01_96C1:
-	.byte $6A, $9A, $73, $9A, $7C, $9A, $85, $9A, $D5, $97, $DE, $97, $E7, $97, $F0, $97; $96C1 read
-	.byte $F9, $97, $6A, $98, $EB, $98, $64, $99                  ; $96D1 read
+	.word ms_01_9A6A, ms_01_9A73, ms_01_9A7C, ms_01_9A85, ms_01_97D5, ms_01_97DE, ms_01_97E7, ms_01_97F0
+	.word ms_01_97F9, ms_01_986A, ms_01_98EB, ms_01_9964
 dat_01_96D9:
-	.byte $8E, $9A, $A7, $9A, $C0, $9A, $D9, $9A                  ; $96D9 read
-	.byte $F2, $9A, $0F, $9B                                      ; $96E1 unread
+	.word ms_01_9A8E, ms_01_9AA7, ms_01_9AC0, ms_01_9AD9, ms_01_9AF2
+	.byte $0F, $9B                                                ; $96E3 unread
 dat_01_96E5:
-	.byte $EA, $9B, $03, $9C, $1C, $9C, $35, $9C, $4E, $9C, $67, $9C, $80, $9C, $99, $9C; $96E5 read
-	.byte $B2, $9C, $BF, $9C, $CC, $9C, $D9, $9C                  ; $96F5 read
+	.word ms_01_9BEA, ms_01_9C03, ms_01_9C1C, ms_01_9C35, ms_01_9C4E, ms_01_9C67, ms_01_9C80, ms_01_9C99
+	.word ms_01_9CB2, ms_01_9CBF, ms_01_9CCC, ms_01_9CD9
 	.byte $F8, $00, $00                                           ; $96FD unread
-	.byte $F8, $F8, $02, $00, $00, $80, $F8, $04, $00, $F8, $F8, $06, $00, $00, $80, $F8; $9700 read
-	.byte $08, $00, $F8, $F8, $0A, $00, $00, $80, $F8, $0C, $00, $F8, $F8, $0E, $00, $00; $9710 read
-	.byte $80, $F8, $10, $00, $F8, $F8, $12, $00, $00, $80, $F8, $0C, $80, $F8, $F8, $0E; $9720 read
-	.byte $80, $00, $80, $F8, $08, $80, $F8, $F8, $0A, $80, $00, $80, $F8, $04, $80, $F8; $9730 read
-	.byte $F8, $06, $80, $00, $80, $F8, $02, $C0, $F8, $F8, $00, $C0, $00, $80, $F8, $06; $9740 read
-	.byte $C0, $F8, $F8, $04, $C0, $00, $80, $F8, $0A, $C0, $F8, $F8, $08, $C0, $00, $80; $9750 read
-	.byte $F8, $0E, $C0, $F8, $F8, $0C, $C0, $00, $80, $F8        ; $9760 read
-	.byte $12, $40, $F8, $F8, $10, $40, $00, $80, $F8, $0E, $40, $F8, $F8, $0C, $40, $00; $976A unread
-	.byte $80, $F8, $0A, $40, $F8, $F8, $08, $40, $00, $80, $F8, $06, $40, $F8, $F8, $04; $977A unread
-	.byte $40, $00, $80, $F8, $24, $00, $F8, $F8, $26, $00, $00, $80, $F8, $28, $00, $F8; $978A unread
-	.byte $F8, $2A, $00, $00, $80, $F8, $2C, $00, $F8, $F8, $2E, $00, $00, $80, $F8, $2A; $979A unread
-	.byte $40, $F8, $F8, $28, $40, $00, $80                       ; $97AA unread
-	.byte $F8, $30, $00, $F8, $F8, $32, $00, $00, $80, $F8, $34, $00, $F8, $F8, $36, $00; $97B1 read
-	.byte $00, $80, $F8, $38, $00, $F8, $F8, $3A, $00, $00, $80, $F8, $36, $40, $F9, $F8; $97C1 read
-	.byte $34, $40, $01, $80, $F8, $02, $01, $F8, $F8, $04, $01, $00, $80, $F8, $06, $01; $97D1 read
-	.byte $F8, $F8, $08, $01, $00, $80, $F8, $08, $41, $F8, $F8, $06, $41, $00, $80, $F8; $97E1 read
-	.byte $04, $41, $F8, $F8, $02, $41, $00, $80, $E0, $0A, $00, $E0, $E0, $0C, $00, $E8; $97F1 read
-	.byte $E0, $0E, $00, $F0, $E0, $10, $00, $F8, $E0, $10, $40, $00, $E0, $0E, $20, $08; $9801 read
-	.byte $E0, $0C, $40, $10, $E0, $0A, $40, $18, $F0, $12, $00, $E0, $F0, $14, $00, $E8; $9811 read
-	.byte $F0, $16, $00, $F0, $F0, $18, $00, $F8, $F0, $18, $40, $00, $F0, $16, $20, $08; $9821 read
-	.byte $F0, $14, $40, $10, $F0, $12, $40, $18, $00, $1A, $00, $E0, $00, $1C, $00, $E8; $9831 read
-	.byte $00, $1E, $00, $F0, $00, $20, $00, $F8, $00, $20, $40, $00, $00, $1E, $20, $08; $9841 read
-	.byte $00, $1C, $40, $10, $00, $1A, $40, $18, $10, $22, $00, $F0, $10, $24, $00, $F8; $9851 read
-	.byte $10, $24, $40, $00, $10, $22, $40, $08, $80, $E0, $02, $00, $E0, $E0, $04, $00; $9861 read
-	.byte $E8, $E0, $06, $00, $F0, $E0, $08, $00, $F8, $E0, $08, $40, $00, $E0, $06, $40; $9871 read
-	.byte $08, $E0, $04, $40, $10, $E0, $02, $40, $18, $F0, $0A, $00, $E0, $F0, $0C, $00; $9881 read
-	.byte $E8, $F0, $0E, $01, $F0, $F0, $10, $01, $F8, $F0, $10, $41, $00, $F0, $0E, $41; $9891 read
-	.byte $08, $F0, $0C, $40, $10, $F0, $0A, $40, $18, $00, $12, $00, $E0, $00, $14, $00; $98A1 read
-	.byte $E8, $00, $16, $00, $F0, $00, $18, $00, $F8, $00, $18, $40, $00, $00, $16, $40; $98B1 read
-	.byte $08, $00, $14, $40, $10, $00, $12, $40, $18, $10, $1A, $00, $E0, $10, $1C, $00; $98C1 read
-	.byte $E8, $10, $1E, $00, $F0, $10, $20, $00, $F8, $10, $20, $40, $00, $10, $1E, $40; $98D1 read
-	.byte $08, $10, $1C, $40, $10, $10, $1A, $40, $18, $80, $E0, $02, $00, $E0, $E0, $04; $98E1 read
-	.byte $00, $E8, $E0, $06, $00, $F0, $E0, $08, $00, $F8, $E0, $08, $40, $00, $E0, $06; $98F1 read
-	.byte $40, $08, $E0, $04, $40, $10, $E0, $02, $40, $18, $F0, $0A, $00, $E0, $F0, $0C; $9901 read
-	.byte $00, $E8, $F0, $0E, $00, $F0, $F0, $10, $00, $F8, $F0, $10, $40, $00, $F0, $0E; $9911 read
-	.byte $40, $08, $F0, $0C, $40, $10, $F0, $0A, $40, $18, $00, $12, $00, $E0, $00, $14; $9921 read
-	.byte $00, $E8, $00, $16, $01, $F0, $00, $18, $01, $F8, $00, $18, $41, $00, $00, $16; $9931 read
-	.byte $41, $08, $00, $14, $40, $10, $00, $12, $40, $18, $10, $1A, $00, $E0, $10, $1C; $9941 read
-	.byte $00, $E8, $10, $1E, $00, $F0, $10, $1E, $40, $08, $10, $1C, $40, $10, $10, $1A; $9951 read
-	.byte $40, $18, $80, $E0, $02, $00, $E0, $E0, $04, $00, $E8, $E0, $06, $01, $F0, $E0; $9961 read
-	.byte $08, $01, $F8, $E0, $08, $41, $00, $E0, $06, $41, $08, $E0, $04, $40, $10, $E0; $9971 read
-	.byte $02, $40, $18, $F0, $0A, $00, $E0, $F0, $0C, $00, $E8, $F0, $0E, $01, $F0, $F0; $9981 read
-	.byte $10, $01, $F8, $F0, $10, $41, $00, $F0, $0E, $41, $08, $F0, $0C, $40, $10, $F0; $9991 read
-	.byte $0A, $40, $18, $00, $12, $00, $E0, $00, $14, $00, $E8, $00, $16, $01, $F0, $00; $99A1 read
-	.byte $18, $01, $F8, $00, $1A, $01, $00, $00, $16, $41, $08, $00, $14, $40, $10, $00; $99B1 read
-	.byte $12, $40, $18, $10, $1C, $00, $E0, $10, $1E, $00, $E8, $10, $20, $00, $F8, $10; $99C1 read
-	.byte $22, $00, $00, $10, $1E, $40, $10, $10, $1C, $40, $18, $80, $97, $9B, $8E, $9B; $99D1 read
-	.byte $4D, $9B, $5A, $9B, $67, $9B, $74, $9B, $81, $9B, $ED, $99, $80, $F8, $00, $00; $99E1 read
-	.byte $F8, $F8, $02, $00, $00, $80, $F8, $04, $00, $F8, $F8, $06, $00, $00, $80, $F8; $99F1 read
-	.byte $08, $00, $F8, $F8, $0A, $00, $00, $80, $F8, $0C, $00, $F8, $F8, $0E, $00, $00; $9A01 read
-	.byte $80, $F8, $10, $00, $F8, $F8, $12, $00, $00, $80, $F8, $14, $00, $F8, $F8, $16; $9A11 read
-	.byte $00, $00, $80, $F8, $18, $00, $F8, $F8, $1A, $00, $00, $80, $F8, $1C, $00, $F8; $9A21 read
-	.byte $F8, $1E, $00, $00, $80, $F8, $20, $00, $F8, $F8, $22, $00, $00, $80, $F8, $22; $9A31 read
-	.byte $40, $F8, $F8, $20, $40, $00, $80, $F0, $24, $00, $F8, $F0, $26, $00, $00, $00; $9A41 read
-	.byte $28, $00, $F8, $00, $28, $40, $00, $80                  ; $9A51 read
+	.byte $F8, $F8, $02, $00                                      ; $9700 dy tile attr dx
+	.byte $00, $80, $F8, $04                                      ; $9704 dy tile attr dx
+	.byte $00, $F8, $F8, $06                                      ; $9708 dy tile attr dx
+	.byte $00, $00, $80, $F8                                      ; $970C dy tile attr dx
+	.byte $08, $00, $F8, $F8                                      ; $9710 dy tile attr dx
+	.byte $0A, $00, $00, $80                                      ; $9714 dy tile attr dx
+	.byte $F8, $0C, $00, $F8                                      ; $9718 dy tile attr dx
+	.byte $F8, $0E, $00, $00                                      ; $971C dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $10, $00, $F8                                      ; $9721 dy tile attr dx
+	.byte $F8, $12, $00, $00                                      ; $9725 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $0C, $80, $F8                                      ; $972A dy tile attr dx
+	.byte $F8, $0E, $80, $00                                      ; $972E dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $08, $80, $F8                                      ; $9733 dy tile attr dx
+	.byte $F8, $0A, $80, $00                                      ; $9737 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $04, $80, $F8                                      ; $973C dy tile attr dx
+	.byte $F8, $06, $80, $00                                      ; $9740 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $02, $C0, $F8                                      ; $9745 dy tile attr dx
+	.byte $F8, $00, $C0, $00                                      ; $9749 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $06, $C0, $F8                                      ; $974E dy tile attr dx
+	.byte $F8, $04, $C0, $00                                      ; $9752 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $0A, $C0, $F8                                      ; $9757 dy tile attr dx
+	.byte $F8, $08, $C0, $00                                      ; $975B dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $0E, $C0, $F8                                      ; $9760 dy tile attr dx
+	.byte $F8, $0C, $C0, $00                                      ; $9764 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $12, $40, $F8                                      ; $9769 dy tile attr dx
+	.byte $F8, $10, $40, $00                                      ; $976D dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $0E, $40, $F8, $F8, $0C, $40, $00, $80, $F8, $0A, $40, $F8, $F8, $08, $40; $9772 unread
+	.byte $00, $80, $F8, $06, $40, $F8, $F8, $04, $40, $00, $80, $F8, $24, $00, $F8, $F8; $9782 unread
+	.byte $26, $00, $00, $80, $F8, $28, $00, $F8, $F8, $2A, $00, $00, $80, $F8, $2C, $00; $9792 unread
+	.byte $F8, $F8, $2E, $00, $00, $80, $F8, $2A, $40, $F8, $F8, $28, $40, $00, $80; $97A2 unread
+ms_01_97B1:
+	.byte $F8, $30, $00, $F8                                      ; $97B1 dy tile attr dx
+	.byte $F8, $32, $00, $00                                      ; $97B5 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97BA:
+	.byte $F8, $34, $00, $F8                                      ; $97BA dy tile attr dx
+	.byte $F8, $36, $00, $00                                      ; $97BE dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97C3:
+	.byte $F8, $38, $00, $F8                                      ; $97C3 dy tile attr dx
+	.byte $F8, $3A, $00, $00                                      ; $97C7 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97CC:
+	.byte $F8, $36, $40, $F9                                      ; $97CC dy tile attr dx
+	.byte $F8, $34, $40, $01                                      ; $97D0 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97D5:
+	.byte $F8, $02, $01, $F8                                      ; $97D5 dy tile attr dx
+	.byte $F8, $04, $01, $00                                      ; $97D9 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97DE:
+	.byte $F8, $06, $01, $F8                                      ; $97DE dy tile attr dx
+	.byte $F8, $08, $01, $00                                      ; $97E2 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97E7:
+	.byte $F8, $08, $41, $F8                                      ; $97E7 dy tile attr dx
+	.byte $F8, $06, $41, $00                                      ; $97EB dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97F0:
+	.byte $F8, $04, $41, $F8                                      ; $97F0 dy tile attr dx
+	.byte $F8, $02, $41, $00                                      ; $97F4 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_97F9:
+	.byte $E0, $0A, $00, $E0                                      ; $97F9 dy tile attr dx
+	.byte $E0, $0C, $00, $E8                                      ; $97FD dy tile attr dx
+	.byte $E0, $0E, $00, $F0                                      ; $9801 dy tile attr dx
+	.byte $E0, $10, $00, $F8                                      ; $9805 dy tile attr dx
+	.byte $E0, $10, $40, $00                                      ; $9809 dy tile attr dx
+	.byte $E0, $0E, $20, $08                                      ; $980D dy tile attr dx
+	.byte $E0, $0C, $40, $10                                      ; $9811 dy tile attr dx
+	.byte $E0, $0A, $40, $18                                      ; $9815 dy tile attr dx
+	.byte $F0, $12, $00, $E0                                      ; $9819 dy tile attr dx
+	.byte $F0, $14, $00, $E8                                      ; $981D dy tile attr dx
+	.byte $F0, $16, $00, $F0                                      ; $9821 dy tile attr dx
+	.byte $F0, $18, $00, $F8                                      ; $9825 dy tile attr dx
+	.byte $F0, $18, $40, $00                                      ; $9829 dy tile attr dx
+	.byte $F0, $16, $20, $08                                      ; $982D dy tile attr dx
+	.byte $F0, $14, $40, $10                                      ; $9831 dy tile attr dx
+	.byte $F0, $12, $40, $18                                      ; $9835 dy tile attr dx
+	.byte $00, $1A, $00, $E0                                      ; $9839 dy tile attr dx
+	.byte $00, $1C, $00, $E8                                      ; $983D dy tile attr dx
+	.byte $00, $1E, $00, $F0                                      ; $9841 dy tile attr dx
+	.byte $00, $20, $00, $F8                                      ; $9845 dy tile attr dx
+	.byte $00, $20, $40, $00                                      ; $9849 dy tile attr dx
+	.byte $00, $1E, $20, $08                                      ; $984D dy tile attr dx
+	.byte $00, $1C, $40, $10                                      ; $9851 dy tile attr dx
+	.byte $00, $1A, $40, $18                                      ; $9855 dy tile attr dx
+	.byte $10, $22, $00, $F0                                      ; $9859 dy tile attr dx
+	.byte $10, $24, $00, $F8                                      ; $985D dy tile attr dx
+	.byte $10, $24, $40, $00                                      ; $9861 dy tile attr dx
+	.byte $10, $22, $40, $08                                      ; $9865 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_986A:
+	.byte $E0, $02, $00, $E0                                      ; $986A dy tile attr dx
+	.byte $E0, $04, $00, $E8                                      ; $986E dy tile attr dx
+	.byte $E0, $06, $00, $F0                                      ; $9872 dy tile attr dx
+	.byte $E0, $08, $00, $F8                                      ; $9876 dy tile attr dx
+	.byte $E0, $08, $40, $00                                      ; $987A dy tile attr dx
+	.byte $E0, $06, $40, $08                                      ; $987E dy tile attr dx
+	.byte $E0, $04, $40, $10                                      ; $9882 dy tile attr dx
+	.byte $E0, $02, $40, $18                                      ; $9886 dy tile attr dx
+	.byte $F0, $0A, $00, $E0                                      ; $988A dy tile attr dx
+	.byte $F0, $0C, $00, $E8                                      ; $988E dy tile attr dx
+	.byte $F0, $0E, $01, $F0                                      ; $9892 dy tile attr dx
+	.byte $F0, $10, $01, $F8                                      ; $9896 dy tile attr dx
+	.byte $F0, $10, $41, $00                                      ; $989A dy tile attr dx
+	.byte $F0, $0E, $41, $08                                      ; $989E dy tile attr dx
+	.byte $F0, $0C, $40, $10                                      ; $98A2 dy tile attr dx
+	.byte $F0, $0A, $40, $18                                      ; $98A6 dy tile attr dx
+	.byte $00, $12, $00, $E0                                      ; $98AA dy tile attr dx
+	.byte $00, $14, $00, $E8                                      ; $98AE dy tile attr dx
+	.byte $00, $16, $00, $F0                                      ; $98B2 dy tile attr dx
+	.byte $00, $18, $00, $F8                                      ; $98B6 dy tile attr dx
+	.byte $00, $18, $40, $00                                      ; $98BA dy tile attr dx
+	.byte $00, $16, $40, $08                                      ; $98BE dy tile attr dx
+	.byte $00, $14, $40, $10                                      ; $98C2 dy tile attr dx
+	.byte $00, $12, $40, $18                                      ; $98C6 dy tile attr dx
+	.byte $10, $1A, $00, $E0                                      ; $98CA dy tile attr dx
+	.byte $10, $1C, $00, $E8                                      ; $98CE dy tile attr dx
+	.byte $10, $1E, $00, $F0                                      ; $98D2 dy tile attr dx
+	.byte $10, $20, $00, $F8                                      ; $98D6 dy tile attr dx
+	.byte $10, $20, $40, $00                                      ; $98DA dy tile attr dx
+	.byte $10, $1E, $40, $08                                      ; $98DE dy tile attr dx
+	.byte $10, $1C, $40, $10                                      ; $98E2 dy tile attr dx
+	.byte $10, $1A, $40, $18                                      ; $98E6 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_98EB:
+	.byte $E0, $02, $00, $E0                                      ; $98EB dy tile attr dx
+	.byte $E0, $04, $00, $E8                                      ; $98EF dy tile attr dx
+	.byte $E0, $06, $00, $F0                                      ; $98F3 dy tile attr dx
+	.byte $E0, $08, $00, $F8                                      ; $98F7 dy tile attr dx
+	.byte $E0, $08, $40, $00                                      ; $98FB dy tile attr dx
+	.byte $E0, $06, $40, $08                                      ; $98FF dy tile attr dx
+	.byte $E0, $04, $40, $10                                      ; $9903 dy tile attr dx
+	.byte $E0, $02, $40, $18                                      ; $9907 dy tile attr dx
+	.byte $F0, $0A, $00, $E0                                      ; $990B dy tile attr dx
+	.byte $F0, $0C, $00, $E8                                      ; $990F dy tile attr dx
+	.byte $F0, $0E, $00, $F0                                      ; $9913 dy tile attr dx
+	.byte $F0, $10, $00, $F8                                      ; $9917 dy tile attr dx
+	.byte $F0, $10, $40, $00                                      ; $991B dy tile attr dx
+	.byte $F0, $0E, $40, $08                                      ; $991F dy tile attr dx
+	.byte $F0, $0C, $40, $10                                      ; $9923 dy tile attr dx
+	.byte $F0, $0A, $40, $18                                      ; $9927 dy tile attr dx
+	.byte $00, $12, $00, $E0                                      ; $992B dy tile attr dx
+	.byte $00, $14, $00, $E8                                      ; $992F dy tile attr dx
+	.byte $00, $16, $01, $F0                                      ; $9933 dy tile attr dx
+	.byte $00, $18, $01, $F8                                      ; $9937 dy tile attr dx
+	.byte $00, $18, $41, $00                                      ; $993B dy tile attr dx
+	.byte $00, $16, $41, $08                                      ; $993F dy tile attr dx
+	.byte $00, $14, $40, $10                                      ; $9943 dy tile attr dx
+	.byte $00, $12, $40, $18                                      ; $9947 dy tile attr dx
+	.byte $10, $1A, $00, $E0                                      ; $994B dy tile attr dx
+	.byte $10, $1C, $00, $E8                                      ; $994F dy tile attr dx
+	.byte $10, $1E, $00, $F0                                      ; $9953 dy tile attr dx
+	.byte $10, $1E, $40, $08                                      ; $9957 dy tile attr dx
+	.byte $10, $1C, $40, $10                                      ; $995B dy tile attr dx
+	.byte $10, $1A, $40, $18                                      ; $995F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9964:
+	.byte $E0, $02, $00, $E0                                      ; $9964 dy tile attr dx
+	.byte $E0, $04, $00, $E8                                      ; $9968 dy tile attr dx
+	.byte $E0, $06, $01, $F0                                      ; $996C dy tile attr dx
+	.byte $E0, $08, $01, $F8                                      ; $9970 dy tile attr dx
+	.byte $E0, $08, $41, $00                                      ; $9974 dy tile attr dx
+	.byte $E0, $06, $41, $08                                      ; $9978 dy tile attr dx
+	.byte $E0, $04, $40, $10                                      ; $997C dy tile attr dx
+	.byte $E0, $02, $40, $18                                      ; $9980 dy tile attr dx
+	.byte $F0, $0A, $00, $E0                                      ; $9984 dy tile attr dx
+	.byte $F0, $0C, $00, $E8                                      ; $9988 dy tile attr dx
+	.byte $F0, $0E, $01, $F0                                      ; $998C dy tile attr dx
+	.byte $F0, $10, $01, $F8                                      ; $9990 dy tile attr dx
+	.byte $F0, $10, $41, $00                                      ; $9994 dy tile attr dx
+	.byte $F0, $0E, $41, $08                                      ; $9998 dy tile attr dx
+	.byte $F0, $0C, $40, $10                                      ; $999C dy tile attr dx
+	.byte $F0, $0A, $40, $18                                      ; $99A0 dy tile attr dx
+	.byte $00, $12, $00, $E0                                      ; $99A4 dy tile attr dx
+	.byte $00, $14, $00, $E8                                      ; $99A8 dy tile attr dx
+	.byte $00, $16, $01, $F0                                      ; $99AC dy tile attr dx
+	.byte $00, $18, $01, $F8                                      ; $99B0 dy tile attr dx
+	.byte $00, $1A, $01, $00                                      ; $99B4 dy tile attr dx
+	.byte $00, $16, $41, $08                                      ; $99B8 dy tile attr dx
+	.byte $00, $14, $40, $10                                      ; $99BC dy tile attr dx
+	.byte $00, $12, $40, $18                                      ; $99C0 dy tile attr dx
+	.byte $10, $1C, $00, $E0                                      ; $99C4 dy tile attr dx
+	.byte $10, $1E, $00, $E8                                      ; $99C8 dy tile attr dx
+	.byte $10, $20, $00, $F8                                      ; $99CC dy tile attr dx
+	.byte $10, $22, $00, $00                                      ; $99D0 dy tile attr dx
+	.byte $10, $1E, $40, $10                                      ; $99D4 dy tile attr dx
+	.byte $10, $1C, $40, $18                                      ; $99D8 dy tile attr dx
+	.byte $80                                                      ; end
+dat_01_99DD:
+	.word ms_01_9B97, ms_01_9B8E, ms_01_9B4D, ms_01_9B5A, ms_01_9B67, ms_01_9B74, ms_01_9B81, ms_01_99ED
+ms_01_99ED:
+	.byte $80                                                      ; end
+ms_01_99EE:
+	.byte $F8, $00, $00, $F8                                      ; $99EE dy tile attr dx
+	.byte $F8, $02, $00, $00                                      ; $99F2 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_99F7:
+	.byte $F8, $04, $00, $F8                                      ; $99F7 dy tile attr dx
+	.byte $F8, $06, $00, $00                                      ; $99FB dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A00:
+	.byte $F8, $08, $00, $F8                                      ; $9A00 dy tile attr dx
+	.byte $F8, $0A, $00, $00                                      ; $9A04 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A09:
+	.byte $F8, $0C, $00, $F8                                      ; $9A09 dy tile attr dx
+	.byte $F8, $0E, $00, $00                                      ; $9A0D dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A12:
+	.byte $F8, $10, $00, $F8                                      ; $9A12 dy tile attr dx
+	.byte $F8, $12, $00, $00                                      ; $9A16 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A1B:
+	.byte $F8, $14, $00, $F8                                      ; $9A1B dy tile attr dx
+	.byte $F8, $16, $00, $00                                      ; $9A1F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A24:
+	.byte $F8, $18, $00, $F8                                      ; $9A24 dy tile attr dx
+	.byte $F8, $1A, $00, $00                                      ; $9A28 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A2D:
+	.byte $F8, $1C, $00, $F8                                      ; $9A2D dy tile attr dx
+	.byte $F8, $1E, $00, $00                                      ; $9A31 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A36:
+	.byte $F8, $20, $00, $F8                                      ; $9A36 dy tile attr dx
+	.byte $F8, $22, $00, $00                                      ; $9A3A dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A3F:
+	.byte $F8, $22, $40, $F8                                      ; $9A3F dy tile attr dx
+	.byte $F8, $20, $40, $00                                      ; $9A43 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A48:
+	.byte $F0, $24, $00, $F8                                      ; $9A48 dy tile attr dx
+	.byte $F0, $26, $00, $00                                      ; $9A4C dy tile attr dx
+	.byte $00, $28, $00, $F8                                      ; $9A50 dy tile attr dx
+	.byte $00, $28, $40, $00                                      ; $9A54 dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $F0, $24, $00, $F8, $F0, $26, $00, $00, $00, $28, $00, $F8, $00, $28, $40, $00; $9A59 unread
 	.byte $80                                                     ; $9A69 unread
-	.byte $F8, $2A, $00, $F8, $F8, $2C, $00, $00, $80, $F8, $2E, $00, $F8, $F8, $30, $00; $9A6A read
-	.byte $00, $80, $F8, $32, $00, $F8, $F8, $34, $00, $00, $80, $F8, $36, $00, $F8, $F8; $9A7A read
-	.byte $38, $00, $00, $80, $F8, $32, $00, $E4, $F8, $34, $00, $EC, $F8, $14, $00, $F4; $9A8A read
-	.byte $F8, $20, $00, $FC, $F8, $1C, $00, $04, $F8, $02, $00, $14, $80, $F8, $32, $00; $9A9A read
-	.byte $E4, $F8, $34, $00, $EC, $F8, $14, $00, $F4, $F8, $20, $00, $FC, $F8, $1C, $00; $9AAA read
-	.byte $04, $F8, $04, $00, $14, $80, $F8, $32, $00, $E4, $F8, $34, $00, $EC, $F8, $14; $9ABA read
-	.byte $00, $F4, $F8, $20, $00, $FC, $F8, $1C, $00, $04, $F8, $06, $00, $14, $80, $F8; $9ACA read
-	.byte $32, $00, $E4, $F8, $34, $00, $EC, $F8, $14, $00, $F4, $F8, $20, $00, $FC, $F8; $9ADA read
-	.byte $1C, $00, $04, $F8, $08, $00, $14, $80                  ; $9AEA read
-	.byte $F8, $02, $00, $E0, $F8, $2E, $00, $E8, $F8, $30, $00, $F8, $F8, $1C; $9AF2 unread
-	.byte $00, $00, $F8                                           ; $9B00 read
-	.byte $14, $00, $08, $F8, $1A, $00, $10, $F8, $3C, $00, $18, $80, $F8, $04, $00, $E0; $9B03 unread
-	.byte $F8, $2E, $00, $E8, $F8, $30, $00, $F8, $F8, $1C, $00, $00, $F8, $14, $00, $08; $9B13 unread
-	.byte $F8, $1A, $00, $10, $F8, $3C, $00, $18, $80             ; $9B23 unread
-	.byte $F8, $20, $00, $E0, $F8, $14, $00, $E8, $F8, $2A, $00, $F0, $F8, $1C, $00, $F8; $9B2C read
-	.byte $F8, $00, $00, $10, $F8, $38, $00, $18, $F8, $1C, $00, $20, $F8, $30, $00, $28; $9B3C read
-	.byte $80, $F8, $00, $00, $F4, $F8, $02, $00, $FC, $F8, $04, $00, $04, $80, $F8, $00; $9B4C read
-	.byte $00, $F4, $F8, $06, $00, $FC, $F8, $04, $00, $04, $80, $F8, $00, $00, $F4, $F8; $9B5C read
-	.byte $08, $00, $FC, $F8, $04, $00, $04, $80, $F8, $00, $00, $F4, $F8, $0A, $00, $FC; $9B6C read
-	.byte $F8, $04, $00, $04, $80, $F8, $00, $00, $F4, $F8, $0C, $00, $FC, $F8, $04, $00; $9B7C read
-	.byte $04, $80, $F8, $0E, $00, $F8, $F8, $10, $00, $00, $80, $F8, $12, $00, $F8, $F8; $9B8C read
-	.byte $14, $00, $00, $80                                      ; $9B9C read
+ms_01_9A6A:
+	.byte $F8, $2A, $00, $F8                                      ; $9A6A dy tile attr dx
+	.byte $F8, $2C, $00, $00                                      ; $9A6E dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A73:
+	.byte $F8, $2E, $00, $F8                                      ; $9A73 dy tile attr dx
+	.byte $F8, $30, $00, $00                                      ; $9A77 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A7C:
+	.byte $F8, $32, $00, $F8                                      ; $9A7C dy tile attr dx
+	.byte $F8, $34, $00, $00                                      ; $9A80 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A85:
+	.byte $F8, $36, $00, $F8                                      ; $9A85 dy tile attr dx
+	.byte $F8, $38, $00, $00                                      ; $9A89 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9A8E:
+	.byte $F8, $32, $00, $E4                                      ; $9A8E dy tile attr dx
+	.byte $F8, $34, $00, $EC                                      ; $9A92 dy tile attr dx
+	.byte $F8, $14, $00, $F4                                      ; $9A96 dy tile attr dx
+	.byte $F8, $20, $00, $FC                                      ; $9A9A dy tile attr dx
+	.byte $F8, $1C, $00, $04                                      ; $9A9E dy tile attr dx
+	.byte $F8, $02, $00, $14                                      ; $9AA2 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9AA7:
+	.byte $F8, $32, $00, $E4                                      ; $9AA7 dy tile attr dx
+	.byte $F8, $34, $00, $EC                                      ; $9AAB dy tile attr dx
+	.byte $F8, $14, $00, $F4                                      ; $9AAF dy tile attr dx
+	.byte $F8, $20, $00, $FC                                      ; $9AB3 dy tile attr dx
+	.byte $F8, $1C, $00, $04                                      ; $9AB7 dy tile attr dx
+	.byte $F8, $04, $00, $14                                      ; $9ABB dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9AC0:
+	.byte $F8, $32, $00, $E4                                      ; $9AC0 dy tile attr dx
+	.byte $F8, $34, $00, $EC                                      ; $9AC4 dy tile attr dx
+	.byte $F8, $14, $00, $F4                                      ; $9AC8 dy tile attr dx
+	.byte $F8, $20, $00, $FC                                      ; $9ACC dy tile attr dx
+	.byte $F8, $1C, $00, $04                                      ; $9AD0 dy tile attr dx
+	.byte $F8, $06, $00, $14                                      ; $9AD4 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9AD9:
+	.byte $F8, $32, $00, $E4                                      ; $9AD9 dy tile attr dx
+	.byte $F8, $34, $00, $EC                                      ; $9ADD dy tile attr dx
+	.byte $F8, $14, $00, $F4                                      ; $9AE1 dy tile attr dx
+	.byte $F8, $20, $00, $FC                                      ; $9AE5 dy tile attr dx
+	.byte $F8, $1C, $00, $04                                      ; $9AE9 dy tile attr dx
+	.byte $F8, $08, $00, $14                                      ; $9AED dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9AF2:
+	.byte $F8, $02, $00, $E0                                      ; $9AF2 dy tile attr dx
+	.byte $F8, $2E, $00, $E8                                      ; $9AF6 dy tile attr dx
+	.byte $F8, $30, $00, $F8                                      ; $9AFA dy tile attr dx
+	.byte $F8, $1C, $00, $00                                      ; $9AFE dy tile attr dx
+	.byte $F8, $14, $00, $08                                      ; $9B02 dy tile attr dx
+	.byte $F8, $1A, $00, $10                                      ; $9B06 dy tile attr dx
+	.byte $F8, $3C, $00, $18                                      ; $9B0A dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $04, $00, $E0, $F8, $2E, $00, $E8, $F8, $30, $00, $F8, $F8, $1C, $00, $00; $9B0F unread
+	.byte $F8, $14, $00, $08, $F8, $1A, $00, $10, $F8, $3C, $00, $18, $80; $9B1F unread
+	.byte $F8, $20, $00, $E0                                      ; $9B2C dy tile attr dx
+	.byte $F8, $14, $00, $E8                                      ; $9B30 dy tile attr dx
+	.byte $F8, $2A, $00, $F0                                      ; $9B34 dy tile attr dx
+	.byte $F8, $1C, $00, $F8                                      ; $9B38 dy tile attr dx
+	.byte $F8, $00, $00, $10                                      ; $9B3C dy tile attr dx
+	.byte $F8, $38, $00, $18                                      ; $9B40 dy tile attr dx
+	.byte $F8, $1C, $00, $20                                      ; $9B44 dy tile attr dx
+	.byte $F8, $30, $00, $28                                      ; $9B48 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B4D:
+	.byte $F8, $00, $00, $F4                                      ; $9B4D dy tile attr dx
+	.byte $F8, $02, $00, $FC                                      ; $9B51 dy tile attr dx
+	.byte $F8, $04, $00, $04                                      ; $9B55 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B5A:
+	.byte $F8, $00, $00, $F4                                      ; $9B5A dy tile attr dx
+	.byte $F8, $06, $00, $FC                                      ; $9B5E dy tile attr dx
+	.byte $F8, $04, $00, $04                                      ; $9B62 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B67:
+	.byte $F8, $00, $00, $F4                                      ; $9B67 dy tile attr dx
+	.byte $F8, $08, $00, $FC                                      ; $9B6B dy tile attr dx
+	.byte $F8, $04, $00, $04                                      ; $9B6F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B74:
+	.byte $F8, $00, $00, $F4                                      ; $9B74 dy tile attr dx
+	.byte $F8, $0A, $00, $FC                                      ; $9B78 dy tile attr dx
+	.byte $F8, $04, $00, $04                                      ; $9B7C dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B81:
+	.byte $F8, $00, $00, $F4                                      ; $9B81 dy tile attr dx
+	.byte $F8, $0C, $00, $FC                                      ; $9B85 dy tile attr dx
+	.byte $F8, $04, $00, $04                                      ; $9B89 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B8E:
+	.byte $F8, $0E, $00, $F8                                      ; $9B8E dy tile attr dx
+	.byte $F8, $10, $00, $00                                      ; $9B92 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9B97:
+	.byte $F8, $12, $00, $F8                                      ; $9B97 dy tile attr dx
+	.byte $F8, $14, $00, $00                                      ; $9B9B dy tile attr dx
+	.byte $80                                                      ; end
 	.byte $F8, $16, $00, $E8, $F8, $18, $00, $F0, $F8, $1A, $00, $F8, $F8, $1C, $00, $00; $9BA0 unread
 	.byte $F8, $1E, $00, $08, $F8, $20, $00, $10, $80             ; $9BB0 unread
-	.byte $F8, $22, $00, $F8, $F8, $24, $00, $00, $80, $F8, $26, $00, $F8, $F8, $28, $00; $9BB9 read
-	.byte $00, $80, $F8, $28, $40, $F8, $F8, $26, $40, $00, $80, $F8, $24, $40, $F8, $F8; $9BC9 read
-	.byte $22, $40, $00, $80, $F8, $2A, $00, $F4, $F8, $2C, $00, $FC, $F8, $2A, $40, $04; $9BD9 read
-	.byte $80, $F0, $00, $00, $F4, $F0, $02, $00, $FC, $F0, $00, $40, $04, $00, $04, $00; $9BE9 read
-	.byte $F4, $00, $06, $00, $FC, $00, $04, $40, $04, $80, $F0, $08, $00, $F4, $F0, $0A; $9BF9 read
-	.byte $00, $FC, $F0, $0C, $00, $04, $00, $0E, $00, $F4, $00, $10, $00, $FC, $00, $12; $9C09 read
-	.byte $00, $04, $80, $F0, $14, $00, $F4, $F0, $16, $00, $FC, $F0, $18, $00, $04, $00; $9C19 read
-	.byte $1A, $00, $F4, $00, $1C, $00, $FC, $00, $1E, $00, $04, $80, $F0, $0E, $80, $F4; $9C29 read
-	.byte $F0, $10, $80, $FC, $F0, $12, $80, $04, $00, $08, $80, $F4, $00, $0A, $80, $FC; $9C39 read
-	.byte $00, $0C, $80, $04, $80, $F0, $04, $80, $F4, $F0, $06, $C0, $FC, $F0, $04, $C0; $9C49 read
-	.byte $04, $00, $00, $80, $F4, $00, $02, $C0, $FC, $00, $00, $C0, $04, $80, $F0, $28; $9C59 read
-	.byte $00, $F4, $F0, $2A, $00, $FC, $F0, $2C, $00, $04, $00, $2E, $00, $F4, $00, $30; $9C69 read
-	.byte $00, $FC, $00, $32, $00, $04, $80, $F0, $18, $40, $F4, $F0, $16, $40, $FC, $F0; $9C79 read
-	.byte $14, $40, $04, $00, $1E, $40, $F4, $00, $1C, $40, $FC, $00, $1A, $40, $04, $80; $9C89 read
-	.byte $F0, $0C, $40, $F4, $F0, $0A, $40, $FC, $F0, $08, $40, $04, $00, $12, $40, $F4; $9C99 read
-	.byte $00, $10, $40, $FC, $00, $0E, $40, $04, $80, $F8, $34, $00, $F4, $F8, $36, $00; $9CA9 read
-	.byte $FC, $F8, $38, $00, $04, $80, $F8, $3A, $00, $F4, $F8, $36, $00, $FC, $F8, $3C; $9CB9 read
-	.byte $00, $04, $80, $F8, $3E, $00, $F4, $F8, $36, $00, $FC, $F8, $3E, $40, $04, $80; $9CC9 read
-	.byte $F8, $40, $00, $F4, $F8, $36, $00, $FC, $F8, $40, $40, $04, $80; $9CD9 read
+ms_01_9BB9:
+	.byte $F8, $22, $00, $F8                                      ; $9BB9 dy tile attr dx
+	.byte $F8, $24, $00, $00                                      ; $9BBD dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9BC2:
+	.byte $F8, $26, $00, $F8                                      ; $9BC2 dy tile attr dx
+	.byte $F8, $28, $00, $00                                      ; $9BC6 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9BCB:
+	.byte $F8, $28, $40, $F8                                      ; $9BCB dy tile attr dx
+	.byte $F8, $26, $40, $00                                      ; $9BCF dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9BD4:
+	.byte $F8, $24, $40, $F8                                      ; $9BD4 dy tile attr dx
+	.byte $F8, $22, $40, $00                                      ; $9BD8 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9BDD:
+	.byte $F8, $2A, $00, $F4                                      ; $9BDD dy tile attr dx
+	.byte $F8, $2C, $00, $FC                                      ; $9BE1 dy tile attr dx
+	.byte $F8, $2A, $40, $04                                      ; $9BE5 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9BEA:
+	.byte $F0, $00, $00, $F4                                      ; $9BEA dy tile attr dx
+	.byte $F0, $02, $00, $FC                                      ; $9BEE dy tile attr dx
+	.byte $F0, $00, $40, $04                                      ; $9BF2 dy tile attr dx
+	.byte $00, $04, $00, $F4                                      ; $9BF6 dy tile attr dx
+	.byte $00, $06, $00, $FC                                      ; $9BFA dy tile attr dx
+	.byte $00, $04, $40, $04                                      ; $9BFE dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C03:
+	.byte $F0, $08, $00, $F4                                      ; $9C03 dy tile attr dx
+	.byte $F0, $0A, $00, $FC                                      ; $9C07 dy tile attr dx
+	.byte $F0, $0C, $00, $04                                      ; $9C0B dy tile attr dx
+	.byte $00, $0E, $00, $F4                                      ; $9C0F dy tile attr dx
+	.byte $00, $10, $00, $FC                                      ; $9C13 dy tile attr dx
+	.byte $00, $12, $00, $04                                      ; $9C17 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C1C:
+	.byte $F0, $14, $00, $F4                                      ; $9C1C dy tile attr dx
+	.byte $F0, $16, $00, $FC                                      ; $9C20 dy tile attr dx
+	.byte $F0, $18, $00, $04                                      ; $9C24 dy tile attr dx
+	.byte $00, $1A, $00, $F4                                      ; $9C28 dy tile attr dx
+	.byte $00, $1C, $00, $FC                                      ; $9C2C dy tile attr dx
+	.byte $00, $1E, $00, $04                                      ; $9C30 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C35:
+	.byte $F0, $0E, $80, $F4                                      ; $9C35 dy tile attr dx
+	.byte $F0, $10, $80, $FC                                      ; $9C39 dy tile attr dx
+	.byte $F0, $12, $80, $04                                      ; $9C3D dy tile attr dx
+	.byte $00, $08, $80, $F4                                      ; $9C41 dy tile attr dx
+	.byte $00, $0A, $80, $FC                                      ; $9C45 dy tile attr dx
+	.byte $00, $0C, $80, $04                                      ; $9C49 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C4E:
+	.byte $F0, $04, $80, $F4                                      ; $9C4E dy tile attr dx
+	.byte $F0, $06, $C0, $FC                                      ; $9C52 dy tile attr dx
+	.byte $F0, $04, $C0, $04                                      ; $9C56 dy tile attr dx
+	.byte $00, $00, $80, $F4                                      ; $9C5A dy tile attr dx
+	.byte $00, $02, $C0, $FC                                      ; $9C5E dy tile attr dx
+	.byte $00, $00, $C0, $04                                      ; $9C62 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C67:
+	.byte $F0, $28, $00, $F4                                      ; $9C67 dy tile attr dx
+	.byte $F0, $2A, $00, $FC                                      ; $9C6B dy tile attr dx
+	.byte $F0, $2C, $00, $04                                      ; $9C6F dy tile attr dx
+	.byte $00, $2E, $00, $F4                                      ; $9C73 dy tile attr dx
+	.byte $00, $30, $00, $FC                                      ; $9C77 dy tile attr dx
+	.byte $00, $32, $00, $04                                      ; $9C7B dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C80:
+	.byte $F0, $18, $40, $F4                                      ; $9C80 dy tile attr dx
+	.byte $F0, $16, $40, $FC                                      ; $9C84 dy tile attr dx
+	.byte $F0, $14, $40, $04                                      ; $9C88 dy tile attr dx
+	.byte $00, $1E, $40, $F4                                      ; $9C8C dy tile attr dx
+	.byte $00, $1C, $40, $FC                                      ; $9C90 dy tile attr dx
+	.byte $00, $1A, $40, $04                                      ; $9C94 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9C99:
+	.byte $F0, $0C, $40, $F4                                      ; $9C99 dy tile attr dx
+	.byte $F0, $0A, $40, $FC                                      ; $9C9D dy tile attr dx
+	.byte $F0, $08, $40, $04                                      ; $9CA1 dy tile attr dx
+	.byte $00, $12, $40, $F4                                      ; $9CA5 dy tile attr dx
+	.byte $00, $10, $40, $FC                                      ; $9CA9 dy tile attr dx
+	.byte $00, $0E, $40, $04                                      ; $9CAD dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9CB2:
+	.byte $F8, $34, $00, $F4                                      ; $9CB2 dy tile attr dx
+	.byte $F8, $36, $00, $FC                                      ; $9CB6 dy tile attr dx
+	.byte $F8, $38, $00, $04                                      ; $9CBA dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9CBF:
+	.byte $F8, $3A, $00, $F4                                      ; $9CBF dy tile attr dx
+	.byte $F8, $36, $00, $FC                                      ; $9CC3 dy tile attr dx
+	.byte $F8, $3C, $00, $04                                      ; $9CC7 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9CCC:
+	.byte $F8, $3E, $00, $F4                                      ; $9CCC dy tile attr dx
+	.byte $F8, $36, $00, $FC                                      ; $9CD0 dy tile attr dx
+	.byte $F8, $3E, $40, $04                                      ; $9CD4 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9CD9:
+	.byte $F8, $40, $00, $F4                                      ; $9CD9 dy tile attr dx
+	.byte $F8, $36, $00, $FC                                      ; $9CDD dy tile attr dx
+	.byte $F8, $40, $40, $04                                      ; $9CE1 dy tile attr dx
+	.byte $80                                                      ; end
 dat_01_9CE6:
 	.word dat_01_9CFA, dat_01_9CF8, dat_01_9D02, dat_01_9D04
 	.byte $06, $9D, $08, $9D, $0A, $9D, $0C, $9D                  ; $9CEE unread
@@ -2788,27 +3224,39 @@ dat_01_9CE6:
 dat_01_9CF8:
 	.byte $10, $9D                                                ; $9CF8 unread
 dat_01_9CFA:
-	.byte $15, $9D, $1A, $9D, $1F, $9D, $24, $9D                  ; $9CFA read
+	.word ms_01_9D15, ms_01_9D1A, ms_01_9D1F, ms_01_9D24
 dat_01_9D02:
 	.byte $29, $9D                                                ; $9D02 read
 dat_01_9D04:
 	.byte $2E, $9D, $33, $9D, $3C, $9D, $45, $9D, $4A, $9D, $2C, $9B, $F8, $2A, $00, $FC; $9D04 read
-	.byte $80, $F8, $32, $00, $FC, $80, $F8, $32, $40, $FC, $80, $F8, $32, $C0, $FC, $80; $9D14 read
-	.byte $F8, $34, $40, $FC, $80, $F8, $36, $00, $FC, $80, $F8, $24, $00, $FC, $80, $F8; $9D24 read
-	.byte $38, $00, $F8, $F8, $38, $40, $00, $80, $F8, $3A, $00, $F8, $F8, $3A, $40, $00; $9D34 read
-	.byte $80, $F8, $3C, $00, $FC, $80, $F8, $3E, $00, $FC, $80, $00, $00, $AE, $06, $4E; $9D44 read
-	.byte $06, $F3, $05, $9E, $05, $4D, $05, $01, $05, $B9, $04, $75, $04, $35, $04, $F9; $9D54 read
-	.byte $03, $BF, $03, $8A, $03, $57, $03, $27, $03, $F9, $02, $CF, $02, $A6, $02, $80; $9D64 read
-	.byte $02, $5C, $02, $3A, $02, $1A, $02, $FC, $01, $DF, $01, $C5, $01, $AB, $01, $93; $9D74 read
-	.byte $01, $7C, $01, $67, $01, $53, $01, $40, $01, $2E, $01, $1D, $01, $0D, $01, $FE; $9D84 read
-	.byte $00, $EF, $00, $E2, $00, $D5, $00, $C9, $00, $BE, $00, $B3, $00, $A9, $00, $A0; $9D94 read
-	.byte $00, $97, $00, $8E, $00, $86, $00, $7F, $00, $77, $00, $71, $00, $6A, $00, $64; $9DA4 read
-	.byte $00, $5F, $00, $59, $00, $54, $00, $50, $00, $4B, $00, $47, $00, $43, $00, $3F; $9DB4 read
-	.byte $00, $3B, $00, $38, $00, $35, $00, $32, $00, $2F, $00, $2C, $00, $2A, $00, $28; $9DC4 read
-	.byte $00, $25, $00, $23, $00, $21, $00, $1F, $00, $1D, $00, $1C, $00, $1A, $00, $19; $9DD4 read
-	.byte $00, $17, $00, $16, $00, $15, $00, $14, $00, $12, $00, $11, $00, $10, $00, $0F; $9DE4 read
-	.byte $00, $0E, $00, $0E, $00, $FF, $FF, $00, $10, $04, $00, $05, $04, $04, $10, $0A; $9DF4 read
-	.byte $15, $01, $16, $0A, $01, $15, $16, $03, $17, $17, $04   ; $9E04 read
+	.byte $80                                                     ; $9D14 read
+ms_01_9D15:
+	.byte $F8, $32, $00, $FC                                      ; $9D15 dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9D1A:
+	.byte $F8, $32, $40, $FC                                      ; $9D1A dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9D1F:
+	.byte $F8, $32, $C0, $FC                                      ; $9D1F dy tile attr dx
+	.byte $80                                                      ; end
+ms_01_9D24:
+	.byte $F8, $34, $40, $FC                                      ; $9D24 dy tile attr dx
+	.byte $80                                                      ; end
+	.byte $F8, $36, $00, $FC, $80, $F8, $24, $00, $FC, $80, $F8, $38, $00, $F8, $F8, $38; $9D29 read
+	.byte $40, $00, $80, $F8, $3A, $00, $F8, $F8, $3A, $40, $00, $80, $F8, $3C, $00, $FC; $9D39 read
+	.byte $80, $F8, $3E, $00, $FC, $80, $00, $00, $AE, $06, $4E, $06, $F3, $05, $9E, $05; $9D49 read
+	.byte $4D, $05, $01, $05, $B9, $04, $75, $04, $35, $04, $F9, $03, $BF, $03, $8A, $03; $9D59 read
+	.byte $57, $03, $27, $03, $F9, $02, $CF, $02, $A6, $02, $80, $02, $5C, $02, $3A, $02; $9D69 read
+	.byte $1A, $02, $FC, $01, $DF, $01, $C5, $01, $AB, $01, $93, $01, $7C, $01, $67, $01; $9D79 read
+	.byte $53, $01, $40, $01, $2E, $01, $1D, $01, $0D, $01, $FE, $00, $EF, $00, $E2, $00; $9D89 read
+	.byte $D5, $00, $C9, $00, $BE, $00, $B3, $00, $A9, $00, $A0, $00, $97, $00, $8E, $00; $9D99 read
+	.byte $86, $00, $7F, $00, $77, $00, $71, $00, $6A, $00, $64, $00, $5F, $00, $59, $00; $9DA9 read
+	.byte $54, $00, $50, $00, $4B, $00, $47, $00, $43, $00, $3F, $00, $3B, $00, $38, $00; $9DB9 read
+	.byte $35, $00, $32, $00, $2F, $00, $2C, $00, $2A, $00, $28, $00, $25, $00, $23, $00; $9DC9 read
+	.byte $21, $00, $1F, $00, $1D, $00, $1C, $00, $1A, $00, $19, $00, $17, $00, $16, $00; $9DD9 read
+	.byte $15, $00, $14, $00, $12, $00, $11, $00, $10, $00, $0F, $00, $0E, $00, $0E, $00; $9DE9 read
+	.byte $FF, $FF, $00, $10, $04, $00, $05, $04, $04, $10, $0A, $15, $01, $16, $0A, $01; $9DF9 read
+	.byte $15, $16, $03, $17, $17, $04                            ; $9E09 read
 	.byte $1C, $1C, $04, $22, $22, $01, $2A, $2A, $01, $2B, $2B, $01, $2C, $2C, $04, $39; $9E0F unread
 	.byte $39, $0A, $48, $48, $13, $4F, $2C, $0A, $39, $17, $07, $1C, $4F, $01, $50, $50; $9E1F unread
 	.byte $01, $51, $51, $01, $52, $52, $01, $53, $53, $01, $54, $2C, $01, $39, $0A, $04; $9E2F unread
@@ -2840,7 +3288,7 @@ loc_01_9E6F:
 	lda $49,x                   ; $9E77
 	and #$10                    ; $9E79
 	beq loc_01_9E7F             ; $9E7B
-	lsr $B0                     ; $9E7D
+	lsr obj_active              ; $9E7D
 loc_01_9E7F:
 	ldx $099E                   ; $9E7F
 	lda $49,x                   ; $9E82
@@ -2858,7 +3306,7 @@ loc_01_9E7F:
 	lda $49,x                   ; $9E9A
 	and #$20                    ; $9E9C
 	beq loc_01_9EA3             ; $9E9E
-	jsr sub_01_9EAD             ; $9EA0  ; (not seen executing)
+	jsr sub_01_9EAD             ; $9EA0
 loc_01_9EA3:
 	rts                         ; $9EA3
 dat_01_9EA4:
@@ -2933,7 +3381,7 @@ sub_01_9F77:
 	lda $07B0                   ; $9F8F
 	cmp #$03                    ; $9F92
 	bne loc_01_9F98             ; $9F94
-	lsr $B0                     ; $9F96
+	lsr obj_active              ; $9F96
 loc_01_9F98:
 	rts                         ; $9F98
 
@@ -2979,15 +3427,15 @@ loc_01_9FE2:
 	jmp sub_01_9FCA             ; $9FE2
 
 sub_01_9FE5:
-	lda $B0,x                   ; $9FE5
+	lda obj_active,x            ; $9FE5
 	ora #$40                    ; $9FE7
-	sta $B0,x                   ; $9FE9
+	sta obj_active,x            ; $9FE9
 	rts                         ; $9FEB
 
 sub_01_9FEC:
-	lda $B0,x                   ; $9FEC
+	lda obj_active,x            ; $9FEC
 	and #$BF                    ; $9FEE
-	sta $B0,x                   ; $9FF0
+	sta obj_active,x            ; $9FF0
 	rts                         ; $9FF2
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $9FF3 unread
 

@@ -43,11 +43,11 @@ def weave(start, end, seed, fire='TurboA', extra=''):
 
 def scenarios(game):
     S = []
-    go = '200-205:Start;300-305:Start;' if game == 'um6578' else '200-205:Start;'
+    go = '200-205:Start;'          # both versions show the title menu by frame ~150
     # attract mode / story / demo play: no input at all
     S.append(('attract', [], 12000, ''))
     # menu: cursor through every option (both versions reach the title menu by frame ~260)
-    t = '200-205:Start;' if game == 'um6578' else ''
+    t = ''
     S.append(('menu_topscore', [], 3000, t + '300-303:Down;340-343:Down;380-385:Start;1200-1205:Start;1300-1305:B'))
     S.append(('menu_exit', [], 3000, t + '300-303:Down;340-343:Down;380-383:Down;420-425:Start;1000-1005:Start;1100-1105:A'))
     S.append(('menu_wrap', [], 3000, t + '300-303:Up;340-343:Up;380-383:Select;420-423:Select;460-463:Down;500-503:Down;540-543:Down;580-583:Down;620-623:Down;700-705:Start'))

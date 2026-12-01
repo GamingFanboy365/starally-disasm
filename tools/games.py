@@ -11,6 +11,16 @@ class UM6578:
     FORCE_BASE = {c: 0x8000 + c * 0x1000 for c in range(2, 8)}
     CHR_CHUNKS = set()
     PRG_AT_6000 = False
+    # what a data byte is, judged by the address of the instruction that read it
+    READERS = {
+        'metasprite': lambda pc: 0xF7D0 <= pc <= 0xF896,
+        'msptrs': lambda pc: pc in (0x8A38, 0x8A3D),
+        'palette': lambda pc: pc == 0xF9F3,
+        'script': lambda pc: pc == 0xC857 or 0xC8CB <= pc < 0xD1EE,
+        'map': lambda pc: pc == 0xC2C8,
+        'dmalist': lambda pc: 0xFA38 <= pc <= 0xFABC,
+    }
+    POINTER_LISTS = {'msptrs': 'ms'}       # tables of pointers -> label prefix for their targets
 
     @staticmethod
     def GROUPS(d):
@@ -69,6 +79,8 @@ class VT03:
     FORCE_BASE = {0x1E: 0xC000, 0x1F: 0xE000}
     CHR_CHUNKS = set()
     PRG_AT_6000 = False
+    READERS = {}
+    POINTER_LISTS = {}
 
     @staticmethod
     def GROUPS(d):

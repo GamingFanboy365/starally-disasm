@@ -1455,7 +1455,7 @@ loc_AD14:
 
 ; ROM chunk $03  file offset $03010-$0400F  mapped at $B000-$BFFF
 ; fixed bank (4K slot $B000 is never switched)
-; coverage: 0 code bytes (0 seen executing), 3079 data bytes read, 0 gfx, 1017 never touched
+; coverage: 0 code bytes (0 seen executing), 3129 data bytes read, 0 gfx, 967 never touched
 
 	.byte $30, $31, $32, $33, $34, $35, $36, $37                  ; $B000 unread
 	.byte $06, $07, $08, $09, $0A                                 ; $B008 read
@@ -1705,18 +1705,16 @@ dat_B82D:
 	.byte $04, $FF                                                ; $BC0C unread
 	.byte $00, $05, $12, $9C, $01, $FB, $EE, $EF, $FE, $02, $01, $EF, $F8, $EF, $EC, $EB; $BC0E read
 	.byte $00, $00, $EB, $EB, $EB, $02, $DB, $CD, $BC, $AB, $9B, $BB, $7B, $6B, $03, $5B; $BC1E read
-	.byte $4B, $3C, $2C, $1B, $FF, $01, $04                       ; $BC2E read
-	.byte $3A, $9C                                                ; $BC35 unread
-	.byte $05, $6A, $9C                                           ; $BC37 read
-	.byte $01, $70, $A2, $FB, $F3, $BA, $83, $97, $53, $37, $23, $17, $FE, $18, $FB, $B3; $BC3A unread
-	.byte $8A, $33, $37, $23, $27, $13, $27, $FE, $03, $FB, $73, $8A, $33, $37, $23, $27; $BC4A unread
-	.byte $13, $27, $FE, $03, $FB, $43, $8A, $33, $37, $23, $27, $13, $27, $FE, $03, $FF; $BC5A unread
-	.byte $02, $FB, $6E, $5E, $FE, $03, $02, $FB, $EA, $EF, $FE, $02, $0A, $EE, $01, $EF; $BC6A read
-	.byte $02, $FB, $EA, $EF, $FE, $04, $0A, $ED, $01, $EF, $0A, $ED, $ED, $03, $FB, $E9; $BC7A read
-	.byte $EF, $FE, $04, $0A, $ED, $01, $EF, $03, $EA, $EF, $0A, $ED, $01, $EF, $07, $EC; $BC8A read
-	.byte $EB, $DB, $CB, $BB, $AB, $9B, $8B, $7B, $6B, $5C, $4B, $3B, $2C, $1C, $FF, $00; $BC9A read
-	.byte $04, $AD, $9C, $03, $33, $83, $64, $33, $B1, $7D, $70, $7F, $50, $5F, $40, $5F; $BCAA read
-	.byte $30, $5F, $00, $FF, $00, $04, $C2, $9C, $0F, $10, $AA, $F0, $EF, $FF; $BCBA read
+	.byte $4B, $3C, $2C, $1B, $FF, $01, $04, $3A, $9C, $05, $6A, $9C, $01, $70, $A2, $FB; $BC2E read
+	.byte $F3, $BA, $83, $97, $53, $37, $23, $17, $FE, $18, $FB, $B3, $8A, $33, $37, $23; $BC3E read
+	.byte $27, $13, $27, $FE, $03, $FB, $73, $8A, $33, $37, $23, $27, $13, $27, $FE, $03; $BC4E read
+	.byte $FB, $43, $8A, $33, $37, $23, $27, $13, $27, $FE, $03, $FF, $02, $FB, $6E, $5E; $BC5E read
+	.byte $FE, $03, $02, $FB, $EA, $EF, $FE, $02, $0A, $EE, $01, $EF, $02, $FB, $EA, $EF; $BC6E read
+	.byte $FE, $04, $0A, $ED, $01, $EF, $0A, $ED, $ED, $03, $FB, $E9, $EF, $FE, $04, $0A; $BC7E read
+	.byte $ED, $01, $EF, $03, $EA, $EF, $0A, $ED, $01, $EF, $07, $EC, $EB, $DB, $CB, $BB; $BC8E read
+	.byte $AB, $9B, $8B, $7B, $6B, $5C, $4B, $3B, $2C, $1C, $FF, $00, $04, $AD, $9C, $03; $BC9E read
+	.byte $33, $83, $64, $33, $B1, $7D, $70, $7F, $50, $5F, $40, $5F, $30, $5F, $00, $FF; $BCAE read
+	.byte $00, $04, $C2, $9C, $0F, $10, $AA, $F0, $EF, $FF        ; $BCBE read
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $BCC8 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $BCD8 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $BCE8 unread
@@ -1772,7 +1770,7 @@ dat_B82D:
 
 ; ROM chunk $04  file offset $04010-$0500F  mapped at $C000-$CFFF
 ; fixed bank (4K slot $C000 is never switched)
-; coverage: 3110 code bytes (2643 seen executing), 309 data bytes read, 0 gfx, 674 never touched
+; coverage: 3110 code bytes (2652 seen executing), 309 data bytes read, 0 gfx, 674 never touched
 
 
 RunModule:  ; load module $44 (gfx lists, palette), then call its init and main
@@ -1797,7 +1795,7 @@ RunModule:  ; load module $44 (gfx lists, palette), then call its init and main
 	lda $8003,y                 ; $C026
 	sta ptr16                   ; $C029
 	lda $8004,y                 ; $C02B
-	sta $17                     ; $C02E
+	sta ptr16+1                 ; $C02E
 	jsr SelectModuleBank        ; $C030
 	jmp (ptr16)                 ; $C033
 	.byte $EA                                                     ; $C036 unread
@@ -1813,7 +1811,7 @@ RunModule:  ; load module $44 (gfx lists, palette), then call its init and main
 	lda $8009,y                 ; $C047
 	sta ptr16                   ; $C04A
 	lda $800A,y                 ; $C04C
-	sta $17                     ; $C04F
+	sta ptr16+1                 ; $C04F
 	jsr SelectModuleBank        ; $C051
 	jmp (ptr16)                 ; $C054
 	.byte $EA                                                     ; $C057 unread
@@ -1852,7 +1850,7 @@ LoadModuleGfxA:  ; DMA list A (nametable)
 	lda $800F,y                 ; $C08B
 	sta ptr16                   ; $C08E
 	lda $8010,y                 ; $C090
-	sta $17                     ; $C093
+	sta ptr16+1                 ; $C093
 	jsr SelectModuleBank        ; $C095
 	jsr RunDMAList              ; $C098
 	rts                         ; $C09B
@@ -1865,7 +1863,7 @@ LoadModuleGfxB:  ; DMA list B (CHR)
 	lda $8015,y                 ; $C0A3
 	sta ptr16                   ; $C0A6
 	lda $8016,y                 ; $C0A8
-	sta $17                     ; $C0AB
+	sta ptr16+1                 ; $C0AB
 	jsr SelectModuleBank        ; $C0AD
 	jsr RunDMAList              ; $C0B0
 	rts                         ; $C0B3
@@ -1972,7 +1970,7 @@ LoadStageGfx:
 	lda $06                     ; $C190
 	sta ptr16                   ; $C192
 	lda $07                     ; $C194
-	sta $17                     ; $C196
+	sta ptr16+1                 ; $C196
 	jsr RunDMAList              ; $C198
 	rts                         ; $C19B
 
@@ -2795,7 +2793,7 @@ sub_C766:
 	sta script_ptr              ; $C774
 	iny                         ; $C776
 	lda ($10),y                 ; $C777
-	sta $85                     ; $C779
+	sta script_ptr+1            ; $C779
 	ldx #$00                    ; $C77B
 	stx $87                     ; $C77D
 	stx $88                     ; $C77F
@@ -2876,17 +2874,17 @@ sub_C816:
 	lda #$2D                    ; $C816
 	sta ptr16                   ; $C818
 	lda #$C8                    ; $C81A
-	sta $17                     ; $C81C
+	sta ptr16+1                 ; $C81C
 	jsr sub_C829                ; $C81E
 	lda #$35                    ; $C821
 	sta ptr16                   ; $C823
 	lda #$C8                    ; $C825
-	sta $17                     ; $C827
+	sta ptr16+1                 ; $C827
 
 sub_C829:
 	jsr RunDMAList              ; $C829
 	rts                         ; $C82C
-	.byte $06, $00, $80, $00, $00, $FF, $07, $FF, $07, $00, $80, $00, $08, $FF, $07, $FF; $C82D read
+	.byte $06, $00, $80, $00, $00, $FF, $07, $FF, $07, $00, $80, $00, $08, $FF, $07, $FF; $C82D read dmalist
 loc_C83D:
 	dec $89                     ; $C83D  ; (not seen executing)
 loc_C83F:
@@ -2929,35 +2927,35 @@ loc_C8CB:
 	lda #$D6                    ; $C8CF
 	sta $2D                     ; $C8D1
 	jmp loc_CE68                ; $C8D3
-	.byte $00, $00, $17, $30, $00, $80, $00, $00, $04, $00, $00, $01, $12; $C8D6 read
+	.byte $00, $00, $17, $30, $00, $80, $00, $00, $04, $00, $00, $01, $12; $C8D6 read script
 loc_C8E3:
 	lda #$C8                    ; $C8E3
 	sta $2E                     ; $C8E5
 	lda #$EE                    ; $C8E7
 	sta $2D                     ; $C8E9
 	jmp loc_CE68                ; $C8EB
-	.byte $00, $36, $16, $06, $00, $80, $01, $00, $03, $00, $00, $01, $12; $C8EE read
+	.byte $00, $36, $16, $06, $00, $80, $01, $00, $03, $00, $00, $01, $12; $C8EE read script
 loc_C8FB:
 	lda #$C9                    ; $C8FB
 	sta $2E                     ; $C8FD
 	lda #$06                    ; $C8FF
 	sta $2D                     ; $C901
 	jmp loc_CE68                ; $C903
-	.byte $00, $36, $16, $06, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C906 read
+	.byte $00, $36, $16, $06, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C906 read script
 loc_C913:
 	lda #$C9                    ; $C913
 	sta $2E                     ; $C915
 	lda #$1E                    ; $C917
 	sta $2D                     ; $C919
 	jmp loc_CE68                ; $C91B
-	.byte $00, $3C, $21, $02, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C91E read
+	.byte $00, $3C, $21, $02, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C91E read script
 loc_C92B:
 	lda #$C9                    ; $C92B
 	sta $2E                     ; $C92D
 	lda #$36                    ; $C92F
 	sta $2D                     ; $C931
 	jmp loc_CE68                ; $C933
-	.byte $01, $16, $06, $36, $00, $80, $03, $00, $02, $00, $00, $01, $12; $C936 read
+	.byte $01, $16, $06, $36, $00, $80, $03, $00, $02, $00, $00, $01, $12; $C936 read script
 loc_C943:
 	lda #$C9                    ; $C943  ; (not seen executing)
 	sta $2E                     ; $C945  ; (not seen executing)
@@ -2971,28 +2969,28 @@ loc_C95B:
 	lda #$66                    ; $C95F
 	sta $2D                     ; $C961
 	jmp loc_CE68                ; $C963
-	.byte $01, $21, $02, $3C, $00, $80, $04, $00, $02, $00, $00, $01, $12; $C966 read
+	.byte $01, $21, $02, $3C, $00, $80, $04, $00, $02, $00, $00, $01, $12; $C966 read script
 loc_C973:
 	lda #$C9                    ; $C973
 	sta $2E                     ; $C975
 	lda #$7E                    ; $C977
 	sta $2D                     ; $C979
 	jmp loc_CE68                ; $C97B
-	.byte $01, $16, $06, $36, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C97E read
+	.byte $01, $16, $06, $36, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C97E read script
 loc_C98B:
 	lda #$C9                    ; $C98B
 	sta $2E                     ; $C98D
 	lda #$96                    ; $C98F
 	sta $2D                     ; $C991
 	jmp loc_CE68                ; $C993
-	.byte $01, $10, $2D, $30, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C996 read
+	.byte $01, $10, $2D, $30, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C996 read script
 loc_C9A3:
 	lda #$C9                    ; $C9A3
 	sta $2E                     ; $C9A5
 	lda #$AE                    ; $C9A7
 	sta $2D                     ; $C9A9
 	jmp loc_CE68                ; $C9AB
-	.byte $01, $17, $21, $30, $00, $80, $06, $00, $04, $00, $08, $01, $12; $C9AE read
+	.byte $01, $17, $21, $30, $00, $80, $06, $00, $04, $00, $08, $01, $12; $C9AE read script
 loc_C9BB:
 	lda #$C9                    ; $C9BB  ; (not seen executing)
 	sta $2E                     ; $C9BD  ; (not seen executing)
@@ -3006,14 +3004,14 @@ loc_C9D3:
 	lda #$DE                    ; $C9D7
 	sta $2D                     ; $C9D9
 	jmp loc_CE68                ; $C9DB
-	.byte $03, $38, $27, $08, $00, $80, $0B, $00, $02, $00, $00, $05, $12; $C9DE read
+	.byte $03, $38, $27, $08, $00, $80, $0B, $00, $02, $00, $00, $05, $12; $C9DE read script
 loc_C9EB:
 	lda #$C9                    ; $C9EB
 	sta $2E                     ; $C9ED
 	lda #$F6                    ; $C9EF
 	sta $2D                     ; $C9F1
 	jmp loc_CE68                ; $C9F3
-	.byte $03, $30, $10, $15, $80, $80, $0C, $00, $02, $00, $00, $01, $12; $C9F6 read
+	.byte $03, $30, $10, $15, $80, $80, $0C, $00, $02, $00, $00, $01, $12; $C9F6 read script
 loc_CA03:
 	lda #$CA                    ; $CA03
 	sta $2E                     ; $CA05
@@ -3051,9 +3049,9 @@ loc_CA03:
 	lda #$00                    ; $CA54
 	sta $0770,x                 ; $CA56
 	jmp ScriptSkip1             ; $CA59
-	.byte $04, $17, $27, $38, $11, $22, $3C                       ; $CA5C read
+	.byte $04, $17, $27, $38, $11, $22, $3C                       ; $CA5C read script
 	.byte $00                                                     ; $CA63 unread
-	.byte $80, $0D, $00, $00, $00, $00, $7F, $43                  ; $CA64 read
+	.byte $80, $0D, $00, $00, $00, $00, $7F, $43                  ; $CA64 read script
 loc_CA6C:
 	lda #$CA                    ; $CA6C
 	sta $2E                     ; $CA6E
@@ -3065,9 +3063,9 @@ loc_CA6C:
 	lda #$20                    ; $CA7C
 	sta $06B0,x                 ; $CA7E
 	jmp ScriptSkip1             ; $CA81
-	.byte $05, $14, $24, $30, $16, $27, $38                       ; $CA84 read
+	.byte $05, $14, $24, $30, $16, $27, $38                       ; $CA84 read script
 	.byte $00                                                     ; $CA8B unread
-	.byte $80, $0E, $00, $00, $00, $00, $7F, $43                  ; $CA8C read
+	.byte $80, $0E, $00, $00, $00, $00, $7F, $43                  ; $CA8C read script
 loc_CA94:
 	lda #$CA                    ; $CA94
 	sta $2E                     ; $CA96
@@ -3079,9 +3077,9 @@ loc_CA94:
 	lda #$20                    ; $CAA4
 	sta $06B0,x                 ; $CAA6
 	jmp ScriptSkip1             ; $CAA9
-	.byte $06, $2D, $10, $30, $1C, $21, $3C                       ; $CAAC read
+	.byte $06, $2D, $10, $30, $1C, $21, $3C                       ; $CAAC read script
 	.byte $00                                                     ; $CAB3 unread
-	.byte $80, $0F, $00, $00, $00, $00, $7F, $43                  ; $CAB4 read
+	.byte $80, $0F, $00, $00, $00, $00, $7F, $43                  ; $CAB4 read script
 loc_CABC:
 	lda #$CA                    ; $CABC
 	sta $2E                     ; $CABE
@@ -3093,9 +3091,9 @@ loc_CABC:
 	lda #$20                    ; $CACC
 	sta $06B0,x                 ; $CACE
 	jmp ScriptSkip1             ; $CAD1
-	.byte $07, $1C, $2B, $3B, $06, $27, $38                       ; $CAD4 read
+	.byte $07, $1C, $2B, $3B, $06, $27, $38                       ; $CAD4 read script
 	.byte $00                                                     ; $CADB unread
-	.byte $80, $10, $00, $00, $00, $00, $7F, $43                  ; $CADC read
+	.byte $80, $10, $00, $00, $00, $00, $7F, $43                  ; $CADC read script
 loc_CAE4:
 	lda #$6B                    ; $CAE4
 	sta $2D                     ; $CAE6
@@ -3151,19 +3149,19 @@ loc_CB1F:
 loc_CC51:
 	lda $099D                   ; $CC51
 	bne loc_CC62                ; $CC54
-	lsr $B0,x                   ; $CC56
+	lsr obj_active,x            ; $CC56
 	lda #$00                    ; $CC58
 	sta dma_queued              ; $CC5A
 	lda #$02                    ; $CC5D
 	jmp ScriptSkipA             ; $CC5F
 loc_CC62:
-	lda $099E                   ; $CC62  ; (not seen executing)
-	clc                         ; $CC65  ; (not seen executing)
-	adc #$04                    ; $CC66  ; (not seen executing)
-	jmp loc_CB12                ; $CC68  ; (not seen executing)
-	.byte $02, $30, $21, $02                                      ; $CC6B read
+	lda $099E                   ; $CC62
+	clc                         ; $CC65
+	adc #$04                    ; $CC66
+	jmp loc_CB12                ; $CC68
+	.byte $02, $30, $21, $02                                      ; $CC6B read script
 	.byte $00                                                     ; $CC6F unread
-	.byte $A2, $07, $00, $00, $20, $00, $FF, $12                  ; $CC70 read
+	.byte $A2, $07, $00, $00, $20, $00, $FF, $12                  ; $CC70 read script
 	.byte $02, $30, $21, $02, $20, $08, $02, $30, $21, $02, $20, $08, $02, $30, $21, $02; $CC78 unread
 	.byte $04, $08                                                ; $CC88 unread
 
@@ -3245,7 +3243,7 @@ loc_CD10:
 	sta ptr16                   ; $CD19
 	iny                         ; $CD1B
 	lda ($06),y                 ; $CD1C
-	sta $17                     ; $CD1E
+	sta ptr16+1                 ; $CD1E
 	jsr PrepareDMAEntry         ; $CD20
 	lda #$01                    ; $CD23
 	sta dma_queued              ; $CD25
@@ -3344,10 +3342,10 @@ sub_CEA9:
 sub_CEAF:
 	lda ($2D),y                 ; $CEAF
 	ora $2F                     ; $CEB1
-	sta $B0,x                   ; $CEB3
+	sta obj_active,x            ; $CEB3
 	iny                         ; $CEB5
 	lda ($2D),y                 ; $CEB6
-	sta $05D0,x                 ; $CEB8
+	sta obj_type,x              ; $CEB8
 	iny                         ; $CEBB
 	lda ($2D),y                 ; $CEBC
 	sta $0670,x                 ; $CEBE
@@ -3401,7 +3399,7 @@ loc_CF1B:
 	asl a                       ; $CF20
 	adc #$08                    ; $CF21
 	sta $0630,x                 ; $CF23
-	lda $B0,x                   ; $CF26
+	lda obj_active,x            ; $CF26
 	and #$40                    ; $CF28
 	beq loc_CF33                ; $CF2A
 	lda scroll_x                ; $CF2C  ; (not seen executing)
@@ -3474,7 +3472,7 @@ loc_CF8E:
 loc_CF90:
 	ldx #$1F                    ; $CF90
 loc_CF92:
-	lda $B0,x                   ; $CF92
+	lda obj_active,x            ; $CF92
 	bpl loc_CF9C                ; $CF94
 	and #$0C                    ; $CF96
 	cmp #$04                    ; $CF98
@@ -3513,7 +3511,7 @@ loc_CFC9:
 loc_CFD0:
 	ldx #$1F                    ; $CFD0
 loc_CFD2:
-	lda $B0,x                   ; $CFD2
+	lda obj_active,x            ; $CFD2
 	bpl loc_CFDD                ; $CFD4
 	and #$0C                    ; $CFD6
 	bne loc_CFDD                ; $CFD8
@@ -3630,7 +3628,7 @@ sub_D07C:
 	sta $26                     ; $D080
 	ldy #$1F                    ; $D082
 loc_D084:
-	lda a:$00B0,y               ; $D084
+	lda a:obj_active,y          ; $D084
 	bpl loc_D08E                ; $D087
 	and #$03                    ; $D089
 	tax                         ; $D08B
@@ -3670,7 +3668,7 @@ sub_D0B9:
 	ldx $8A                     ; $D0B9
 	bmi loc_D0B8                ; $D0BB
 loc_D0BD:
-	lda $B0,x                   ; $D0BD
+	lda obj_active,x            ; $D0BD
 	bpl loc_D0C4                ; $D0BF
 	dex                         ; $D0C1
 	bpl loc_D0BD                ; $D0C2
@@ -3721,9 +3719,9 @@ loc_D105:
 	adc #$02                    ; $D110
 	sta script_ptr              ; $D112
 	sta $D6,x                   ; $D114
-	lda $85                     ; $D116
+	lda script_ptr+1            ; $D116
 	adc #$00                    ; $D118
-	sta $85                     ; $D11A
+	sta script_ptr+1            ; $D11A
 	sta $DA,x                   ; $D11C
 	jmp ScriptStep              ; $D11E
 loc_D121:
@@ -3739,7 +3737,7 @@ loc_D12B:
 	lda $D6,x                   ; $D132
 	sta script_ptr              ; $D134
 	lda $DA,x                   ; $D136
-	sta $85                     ; $D138
+	sta script_ptr+1            ; $D138
 	jmp ScriptStep              ; $D13A
 
 ScriptSkipA:  ; ($84) += A
@@ -3747,14 +3745,14 @@ ScriptSkipA:  ; ($84) += A
 	adc script_ptr              ; $D13E
 	sta script_ptr              ; $D140
 	bcc loc_D146                ; $D142
-	inc $85                     ; $D144
+	inc script_ptr+1            ; $D144
 loc_D146:
 	rts                         ; $D146
 
 ScriptSkip1:  ; ($84) += 1
 	inc script_ptr              ; $D147
 	bne loc_D14D                ; $D149
-	inc $85                     ; $D14B
+	inc script_ptr+1            ; $D14B
 loc_D14D:
 	rts                         ; $D14D
 	.byte $08, $08, $A9, $D1, $85, $2E, $A9, $B7, $85, $2D, $20, $7C, $CF, $90, $03, $4C; $D14E unread
@@ -4088,7 +4086,7 @@ loc_D67C:
 loc_D67E:
 	txa                         ; $D67E
 	pha                         ; $D67F
-	lda $B0,x                   ; $D680
+	lda obj_active,x            ; $D680
 	bpl loc_D698                ; $D682
 	and #$40                    ; $D684
 	bne loc_D698                ; $D686
@@ -4163,7 +4161,7 @@ sub_D6E5:
 	lda $06B0,x                 ; $D6EB
 	lsr a                       ; $D6EE
 	sta $2E                     ; $D6EF
-	lda $05D0,x                 ; $D6F1
+	lda obj_type,x              ; $D6F1
 	asl a                       ; $D6F4
 	tay                         ; $D6F5
 	lda dat_DD09,y              ; $D6F6
@@ -4179,7 +4177,7 @@ sub_D6E5:
 sub_D707:
 	ldx #$1F                    ; $D707
 loc_D709:
-	lda $B0,x                   ; $D709
+	lda obj_active,x            ; $D709
 	bpl loc_D710                ; $D70B
 	jsr sub_D75F                ; $D70D
 loc_D710:
@@ -4210,7 +4208,7 @@ loc_D744:
 	dec $0730,x                 ; $D744
 	bne loc_D72D                ; $D747
 	jsr sub_DAB4                ; $D749
-	lda $05D0,x                 ; $D74C
+	lda obj_type,x              ; $D74C
 	asl a                       ; $D74F
 	tay                         ; $D750
 	lda dat_D923,y              ; $D751
@@ -4224,7 +4222,7 @@ loc_D75E:
 sub_D75F:
 	lda $0730,x                 ; $D75F
 	bmi loc_D75E                ; $D762
-	lda $05D0,x                 ; $D764
+	lda obj_type,x              ; $D764
 	asl a                       ; $D767
 	tay                         ; $D768
 	lda dat_D923,y              ; $D769
@@ -4257,12 +4255,12 @@ sub_D824:
 	sta $D0                     ; $D836
 loc_D838:
 	ldx $D0                     ; $D838
-	lda $B0,x                   ; $D83A
+	lda obj_active,x            ; $D83A
 	bpl loc_D87D                ; $D83C
-	lda $B0,x                   ; $D83E
+	lda obj_active,x            ; $D83E
 	and #$20                    ; $D840
 	bne loc_D87D                ; $D842
-	lda $05D0,x                 ; $D844
+	lda obj_type,x              ; $D844
 	asl a                       ; $D847
 	tay                         ; $D848
 	lda dat_DD09,y              ; $D849
@@ -4301,7 +4299,7 @@ loc_D87D:
 loc_D881:
 	rts                         ; $D881
 loc_D882:
-	lda $05D0,x                 ; $D882
+	lda obj_type,x              ; $D882
 	sec                         ; $D885
 	sbc #$25                    ; $D886
 	bcs loc_D8BD                ; $D888
@@ -4347,7 +4345,7 @@ loc_D8BD:
 dat_D8D3:
 	.word loc_D8F1, loc_D8D9, loc_D906
 loc_D8D9:
-	lsr $B0,x                   ; $D8D9
+	lsr obj_active,x            ; $D8D9
 	lda lives                   ; $D8DB
 	cmp #$06                    ; $D8DE
 	bcs loc_D8E6                ; $D8E0
@@ -4357,7 +4355,7 @@ loc_D8E6:
 	jmp sub_DAB4                ; $D8E6  ; (not seen executing)
 	.byte $07, $07, $07, $07, $07, $07, $63, $63                  ; $D8E9 unread
 loc_D8F1:
-	lsr $B0,x                   ; $D8F1
+	lsr obj_active,x            ; $D8F1
 	lda #$51                    ; $D8F3
 	sta $0750,x                 ; $D8F5
 	jsr sub_DAB4                ; $D8F8
@@ -4368,7 +4366,7 @@ loc_D8F1:
 loc_D905:
 	rts                         ; $D905
 loc_D906:
-	lsr $B0,x                   ; $D906
+	lsr obj_active,x            ; $D906
 	lda #$00                    ; $D908
 	sta $0988                   ; $D90A
 	lda $05F0,x                 ; $D90D
@@ -4411,9 +4409,9 @@ sub_D991:
 	lsr a                       ; $D99E
 	and #$01                    ; $D99F
 	ora #$8E                    ; $D9A1
-	sta $B0,x                   ; $D9A3
+	sta obj_active,x            ; $D9A3
 	lda #$21                    ; $D9A5
-	sta $05D0,x                 ; $D9A7
+	sta obj_type,x              ; $D9A7
 	lda #$00                    ; $D9AA
 	sta $05F0,x                 ; $D9AC
 	sta $0730,x                 ; $D9AF
@@ -4468,7 +4466,7 @@ loc_DA13:
 	jsr sub_DA9A                ; $DA13
 	bmi loc_DA26                ; $DA16
 	lda #$25                    ; $DA18
-	sta $05D0,y                 ; $DA1A
+	sta obj_type,y              ; $DA1A
 	lda #$00                    ; $DA1D
 	sta $05F0,y                 ; $DA1F
 	lda #$02                    ; $DA22
@@ -4480,7 +4478,7 @@ loc_DA2A:
 	jsr sub_DA9A                ; $DA2A
 	bmi loc_DA42                ; $DA2D
 	lda #$26                    ; $DA2F
-	sta $05D0,y                 ; $DA31
+	sta obj_type,y              ; $DA31
 	lda #$00                    ; $DA34
 	sta $05F0,y                 ; $DA36
 	lda #$23                    ; $DA39
@@ -4495,7 +4493,7 @@ loc_DA43:
 	beq loc_DA80                ; $DA48
 	lda #$88                    ; $DA4A
 	ora $D0                     ; $DA4C
-	sta a:$00B0,y               ; $DA4E
+	sta a:obj_active,y          ; $DA4E
 	lda #$60                    ; $DA51
 	sta $06D0,y                 ; $DA53
 	lda #$00                    ; $DA56
@@ -4523,7 +4521,7 @@ loc_DA81:
 	jsr sub_DA9A                ; $DA81
 	bmi loc_DA99                ; $DA84
 	lda #$27                    ; $DA86
-	sta $05D0,y                 ; $DA88
+	sta obj_type,y              ; $DA88
 	lda $93                     ; $DA8B
 	sta $05F0,y                 ; $DA8D
 	lda #$14                    ; $DA90
@@ -4537,7 +4535,7 @@ sub_DA9A:
 	ldy $8A                     ; $DA9A
 	bmi loc_DAA8                ; $DA9C
 loc_DA9E:
-	lda a:$00B0,y               ; $DA9E
+	lda a:obj_active,y          ; $DA9E
 	bpl loc_DAA6                ; $DAA1
 	dey                         ; $DAA3
 	bpl loc_DA9E                ; $DAA4
@@ -4945,7 +4943,7 @@ dat_DD0A:
 
 ; ROM chunk $06  file offset $06010-$0700F  mapped at $E000-$EFFF
 ; fixed bank (4K slot $E000 is never switched)
-; coverage: 2642 code bytes (2421 seen executing), 309 data bytes read, 626 gfx, 521 never touched
+; coverage: 2642 code bytes (2448 seen executing), 319 data bytes read, 947 gfx, 191 never touched
 
 
 sub_E000:
@@ -4992,7 +4990,7 @@ sub_E041:
 	lda #$10                    ; $E041
 	sta ptr16                   ; $E043
 	lda #$13                    ; $E045
-	sta $17                     ; $E047
+	sta ptr16+1                 ; $E047
 	jsr sub_E00E                ; $E049
 	rts                         ; $E04C
 
@@ -5179,7 +5177,7 @@ sub_E183:
 	lda #$20                    ; $E183
 	sta ptr16                   ; $E185
 	lda #$11                    ; $E187
-	sta $17                     ; $E189
+	sta ptr16+1                 ; $E189
 	jsr sub_E00E                ; $E18B
 	rts                         ; $E18E
 
@@ -5236,7 +5234,7 @@ sub_E1F3:
 	lda #$AC                    ; $E1F3
 	sta ptr16                   ; $E1F5
 	lda #$E4                    ; $E1F7
-	sta $17                     ; $E1F9
+	sta ptr16+1                 ; $E1F9
 	jsr RunDMAList              ; $E1FB
 	rts                         ; $E1FE
 
@@ -5246,40 +5244,20 @@ sub_E1FF:
 	lda #$5C                    ; $E204
 	sta ptr16                   ; $E206
 	lda #$E3                    ; $E208
-	sta $17                     ; $E20A
+	sta ptr16+1                 ; $E20A
 	jsr RunDMAList              ; $E20C
 	rts                         ; $E20F
 loc_E210:
-	lda #$A4                    ; $E210  ; (not seen executing)
-	sta ptr16                   ; $E212  ; (not seen executing)
-	lda #$E4                    ; $E214  ; (not seen executing)
-	sta $17                     ; $E216  ; (not seen executing)
-	jsr RunDMAList              ; $E218  ; (not seen executing)
-	rts                         ; $E21B  ; (not seen executing)
+	lda #$A4                    ; $E210
+	sta ptr16                   ; $E212
+	lda #$E4                    ; $E214
+	sta ptr16+1                 ; $E216
+	jsr RunDMAList              ; $E218
+	rts                         ; $E21B
 	.incbin "gfx/bank_06.bin", $021C, $0140          ; $E21C-$E35B gfx
-	.byte $00, $1C, $E2, $00, $10, $40, $01, $FF                  ; $E35C read
-	.byte $00, $09, $00, $09, $01, $A9, $02, $A9, $00, $09, $03, $A9, $03, $A9, $03, $A9; $E364 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E374 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $04, $A9, $02, $A9, $00, $09, $03, $A9; $E384 unread
-	.byte $03, $A9, $03, $A9, $03, $A9, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E394 unread
-	.byte $00, $09, $00, $09, $05, $A9, $05, $A9, $05, $A9, $05, $A9, $05, $A9, $05, $A9; $E3A4 unread
-	.byte $05, $A9, $05, $A9, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E3B4 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $05, $A9, $05, $A9, $05, $A9, $05, $A9; $E3C4 unread
-	.byte $05, $A9, $05, $A9, $05, $A9, $05, $A9, $00, $09, $00, $09, $00, $09, $00, $09; $E3D4 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E3E4 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E3F4 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E404 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E414 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E424 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E434 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E444 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E454 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E464 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E474 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E484 unread
-	.byte $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09, $00, $09; $E494 unread
-	.byte $00, $64, $E3, $00, $10, $40, $01, $FF                  ; $E4A4 unread
-	.byte $09, $71, $9A, $00, $90, $F0, $00, $FF                  ; $E4AC read
+	.byte $00, $1C, $E2, $00, $10, $40, $01, $FF                  ; $E35C read dmalist
+	.incbin "gfx/bank_06.bin", $0364, $0140          ; $E364-$E4A3 gfx
+	.byte $00, $64, $E3, $00, $10, $40, $01, $FF, $09, $71, $9A, $00, $90, $F0, $00, $FF; $E4A4 read dmalist
 
 Reset:
 	cld                         ; $E4B4
@@ -5464,7 +5442,7 @@ sub_E639:
 	lda dat_E64A,y              ; $E63D
 	sta ptr16                   ; $E640
 	lda dat_E64A+1,y            ; $E642
-	sta $17                     ; $E645
+	sta ptr16+1                 ; $E645
 	jmp (ptr16)                 ; $E647
 dat_E64A:
 	.word loc_E650, loc_E67C, loc_E6D2
@@ -5472,9 +5450,9 @@ loc_E650:
 	lda #$00                    ; $E650
 	sta $09A2                   ; $E652
 	lda #$80                    ; $E655
-	sta $B0                     ; $E657
+	sta obj_active              ; $E657
 	lda #$28                    ; $E659
-	sta $05D0                   ; $E65B
+	sta obj_type                ; $E65B
 	lda #$00                    ; $E65E
 	sta $05F0                   ; $E660
 	sta $07B0                   ; $E663
@@ -5506,9 +5484,9 @@ sub_E697:
 	rts                         ; $E69E
 loc_E69F:
 	lda #$80                    ; $E69F
-	sta $B0                     ; $E6A1
+	sta obj_active              ; $E6A1
 	lda #$29                    ; $E6A3
-	sta $05D0                   ; $E6A5
+	sta obj_type                ; $E6A5
 	lda #$00                    ; $E6A8
 	sta $05F0                   ; $E6AA
 	lda #$00                    ; $E6AD
@@ -5597,7 +5575,7 @@ loc_E761:
 	lda $49,x                   ; $E764
 	and #$20                    ; $E766
 	beq loc_E76D                ; $E768
-	jsr sub_E80E                ; $E76A  ; (not seen executing)
+	jsr sub_E80E                ; $E76A
 loc_E76D:
 	ldx $099E                   ; $E76D
 	lda $49,x                   ; $E770
@@ -5626,7 +5604,7 @@ sub_E78A:
 	lda dat_E79B,y              ; $E78E
 	sta ptr16                   ; $E791
 	lda dat_E79B+1,y            ; $E793
-	sta $17                     ; $E796
+	sta ptr16+1                 ; $E796
 	jmp (ptr16)                 ; $E798
 dat_E79B:
 	.word loc_E7A1, loc_E7A7, loc_E7A1
@@ -5786,7 +5764,7 @@ sub_E8DC:
 	lda #$04                    ; $E8DC
 	sta ptr16                   ; $E8DE
 	lda #$E9                    ; $E8E0
-	sta $17                     ; $E8E2
+	sta ptr16+1                 ; $E8E2
 	jsr PrepareDMAEntry         ; $E8E4
 	lda $41                     ; $E8E7
 	lsr a                       ; $E8E9
@@ -5805,7 +5783,7 @@ sub_E8DC:
 	sta UM_DMACTRL              ; $E8FD
 	jsr sub_F914                ; $E900
 	rts                         ; $E903
-	.byte $09, $DE, $89, $00, $14, $00, $03                       ; $E904 read
+	.byte $09, $DE, $89, $00, $14, $00, $03                       ; $E904 read dmalist
 	.byte $FF                                                     ; $E90B unread
 
 sub_E90C:
@@ -5902,7 +5880,7 @@ loc_E9AD:
 	lda $14                     ; $E9AD
 	sta ptr16                   ; $E9AF
 	lda $15                     ; $E9B1
-	sta $17                     ; $E9B3
+	sta ptr16+1                 ; $E9B3
 	lda $10                     ; $E9B5
 	sta $12                     ; $E9B7
 	lda $11                     ; $E9B9
@@ -6143,23 +6121,42 @@ loc_EC08:
 	lda dat_EC1A,y              ; $EC0D
 	sta ptr16                   ; $EC10
 	lda dat_EC1A+1,y            ; $EC12
-	sta $17                     ; $EC15
+	sta ptr16+1                 ; $EC15
 	jmp loc_EBE0                ; $EC17
 dat_EC1A:
 	.word dat_EC22, dat_EC38, dat_EC4E, dat_EC64
 dat_EC22:
 	.word loc_A600
-	.byte $EC, $58, $23, $15, $00, $00, $90, $EC, $D8, $22, $15, $00, $00, $FE, $EC, $58; $EC24 read
-	.byte $24, $15, $00, $FF                                      ; $EC34 read
+	.byte $EC, $58, $23, $15, $00                                 ; $EC24 read dmalist
+	.byte $00                                                     ; $EC29 read
+	.byte $90, $EC, $D8, $22, $15, $00                            ; $EC2A read dmalist
+	.byte $00                                                     ; $EC30 read
+	.byte $FE, $EC, $58, $24, $15, $00                            ; $EC31 read dmalist
+	.byte $FF                                                     ; $EC37 read
 dat_EC38:
-	.byte $00, $7A, $EC, $D8, $22, $15, $00, $00, $BC, $EC, $58, $23, $15, $00, $00, $D2; $EC38 read
-	.byte $EC, $D8, $23, $15, $00, $FF                            ; $EC48 read
+	.byte $00                                                     ; $EC38 read
+	.byte $7A, $EC, $D8, $22, $15, $00                            ; $EC39 read dmalist
+	.byte $00                                                     ; $EC3F read
+	.byte $BC, $EC, $58, $23, $15, $00                            ; $EC40 read dmalist
+	.byte $00                                                     ; $EC46 read
+	.byte $D2, $EC, $D8, $23, $15, $00                            ; $EC47 read dmalist
+	.byte $FF                                                     ; $EC4D read
 dat_EC4E:
-	.byte $00, $A6, $EC, $58, $23, $15, $00, $00, $E8, $EC, $D8, $23, $15, $00, $00, $FE; $EC4E read
-	.byte $EC, $58, $24, $15, $00, $FF                            ; $EC5E read
+	.byte $00                                                     ; $EC4E read
+	.byte $A6, $EC, $58, $23, $15, $00                            ; $EC4F read dmalist
+	.byte $00                                                     ; $EC55 read
+	.byte $E8, $EC, $D8, $23, $15, $00                            ; $EC56 read dmalist
+	.byte $00                                                     ; $EC5C read
+	.byte $FE, $EC, $58, $24, $15, $00                            ; $EC5D read dmalist
+	.byte $FF                                                     ; $EC63 read
 dat_EC64:
-	.byte $00, $7A, $EC, $D8, $22, $15, $00, $00, $14, $ED, $58, $24, $15, $00, $00, $D2; $EC64 read
-	.byte $EC, $D8, $23, $15, $00, $FF                            ; $EC74 read
+	.byte $00                                                     ; $EC64 read
+	.byte $7A, $EC, $D8, $22, $15, $00                            ; $EC65 read dmalist
+	.byte $00                                                     ; $EC6B read
+	.byte $14, $ED, $58, $24, $15, $00                            ; $EC6C read dmalist
+	.byte $00                                                     ; $EC72 read
+	.byte $D2, $EC, $D8, $23, $15, $00                            ; $EC73 read dmalist
+	.byte $FF                                                     ; $EC79 read
 	.incbin "gfx/bank_06.bin", $0C7A, $00B0          ; $EC7A-$ED29 gfx
 
 sub_ED2A:
@@ -6181,12 +6178,12 @@ loc_ED44:
 	clc                         ; $ED4E
 	rts                         ; $ED4F
 loc_ED50:
-	lda #$01                    ; $ED50  ; (not seen executing)
-	sta $099D                   ; $ED52  ; (not seen executing)
-	lda #$00                    ; $ED55  ; (not seen executing)
-	sta $099E                   ; $ED57  ; (not seen executing)
-	clc                         ; $ED5A  ; (not seen executing)
-	rts                         ; $ED5B  ; (not seen executing)
+	lda #$01                    ; $ED50
+	sta $099D                   ; $ED52
+	lda #$00                    ; $ED55
+	sta $099E                   ; $ED57
+	clc                         ; $ED5A
+	rts                         ; $ED5B
 loc_ED5C:
 	lda #$01                    ; $ED5C
 	sta module                  ; $ED5E
@@ -6550,121 +6547,121 @@ loc_EFDC:
 loc_EFE6:
 	clc                         ; $EFE6
 	rts                         ; $EFE7
-	.byte $30, $FE, $30, $01, $21, $03, $11, $80, $23, $01, $2C, $20, $2E, $2D, $2C, $04; $EFE8 read
-	.byte $2E, $2D, $11, $00, $23, $01, $23, $01                  ; $EFF8 read
+	.byte $30, $FE, $30, $01, $21, $03, $11, $80, $23, $01, $2C, $20, $2E, $2D, $2C, $04; $EFE8 read script
+	.byte $2E, $2D, $11, $00, $23, $01, $23, $01                  ; $EFF8 read script
 
 ; ROM chunk $07  file offset $07010-$0800F  mapped at $F000-$FFFF
 ; fixed bank (4K slot $F000 is never switched)
 ; coverage: 1002 code bytes (996 seen executing), 1796 data bytes read, 0 gfx, 1298 never touched
 
-	.byte $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $2C, $04, $2E, $2D; $F000 read
-	.byte $23, $01, $23, $01, $23, $01, $2B, $2C, $10, $2E, $2D, $21, $0F, $2C, $08, $03; $F010 read
-	.byte $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $01, $0C, $20, $08, $2D, $2C; $F020 read
-	.byte $02, $2E, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21; $F030 read
-	.byte $0F, $2C, $08, $00, $02, $20, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02; $F040 read
-	.byte $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20; $F050 read
-	.byte $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $02, $04, $01, $80, $2D, $2C, $02, $2E; $F060 read
-	.byte $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $01, $0B, $02, $40; $F070 read
-	.byte $2D, $2C, $08, $2E, $2D, $2C, $01, $0B, $08, $10, $2D, $2C, $04, $2E, $2D, $21; $F080 read
-	.byte $0F, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08; $F090 read
-	.byte $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $08, $10, $2D, $2C, $04, $2E, $2D, $2C; $F0A0 read
-	.byte $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C; $F0B0 read
-	.byte $04, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C; $F0C0 read
-	.byte $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $04, $09, $22, $22; $F0D0 read
-	.byte $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $08, $01, $02, $20, $2D, $2C; $F0E0 read
-	.byte $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B; $F0F0 read
-	.byte $08, $10, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E; $F100 read
-	.byte $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80; $F110 read
-	.byte $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E; $F120 read
-	.byte $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20; $F130 read
-	.byte $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $04, $2E, $2D, $2C, $08, $00; $F140 read
-	.byte $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $20, $2E, $2D, $30; $F150 read
-	.byte $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0D, $2A, $2C, $08, $2E, $2D, $21, $03; $F160 read
-	.byte $2B, $29, $25, $30, $FE, $26, $01, $27, $00, $27, $01, $27, $02, $27, $03, $23; $F170 read
-	.byte $08, $2C, $08, $2E, $2D, $23, $01, $28, $30, $02, $2C, $04, $2E, $2D, $11, $01; $F180 read
-	.byte $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01; $F190 read
-	.byte $2C, $04, $2E, $2D, $23, $01, $23, $01, $23, $01, $2B, $21, $0F, $21, $0F, $2C; $F1A0 read
-	.byte $08, $01, $02, $20, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E; $F1B0 read
-	.byte $2D, $21, $0F, $2C, $01, $0C, $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C; $F1C0 read
-	.byte $08, $00, $02, $20, $2D, $2C, $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $04, $04; $F1D0 read
-	.byte $01, $80, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02, $2D, $2C, $02, $2E; $F1E0 read
-	.byte $2D, $21, $0F, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C; $F1F0 read
-	.byte $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C; $F200 read
-	.byte $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $08, $02; $F210 read
-	.byte $01, $80, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E; $F220 read
-	.byte $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $21, $0F, $2C; $F230 read
-	.byte $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $21; $F240 read
-	.byte $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E; $F250 read
-	.byte $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40; $F260 read
-	.byte $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04, $2E, $2D, $21; $F270 read
-	.byte $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20; $F280 read
-	.byte $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C; $F290 read
-	.byte $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $04, $2E; $F2A0 read
-	.byte $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $08; $F2B0 read
-	.byte $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21, $0F, $08, $00; $F2C0 read
-	.byte $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F, $08, $08, $00; $F2D0 read
-	.byte $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08, $00, $82, $21; $F2E0 read
-	.byte $0F, $08, $11, $82, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $20, $2E, $2D; $F2F0 read
-	.byte $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0E, $2A, $23, $01, $23, $00, $21; $F300 read
-	.byte $03, $2B, $29, $25, $30, $FE, $26, $02, $27, $00, $27, $01, $27, $02, $27, $03; $F310 read
-	.byte $23, $08, $2C, $08, $2E, $2D, $23, $01, $28, $30, $03, $2C, $04, $2E, $2D, $11; $F320 read
-	.byte $02, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23; $F330 read
-	.byte $01, $2C, $04, $2E, $2D, $23, $01, $23, $01, $23, $01, $2B, $21, $0F, $2C, $08; $F340 read
-	.byte $02, $01, $80, $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D; $F350 read
-	.byte $2C, $04, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $08, $00, $02, $20, $2D; $F360 read
-	.byte $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $04; $F370 read
-	.byte $2E, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D; $F380 read
-	.byte $2C, $04, $2E, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02; $F390 read
-	.byte $20, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21, $0F; $F3A0 read
-	.byte $2C, $01, $0C, $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $00, $02; $F3B0 read
-	.byte $20, $2D, $2C, $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20, $2D; $F3C0 read
-	.byte $2C, $04, $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D; $F3D0 read
-	.byte $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D; $F3E0 read
-	.byte $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $04; $F3F0 read
-	.byte $04, $01, $80, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02, $2D, $2C, $02; $F400 read
-	.byte $2E, $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04; $F410 read
-	.byte $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08; $F420 read
-	.byte $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04; $F430 read
-	.byte $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D; $F440 read
-	.byte $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41; $F450 read
-	.byte $41, $2D, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21; $F460 read
-	.byte $0F, $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F; $F470 read
-	.byte $08, $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08; $F480 read
-	.byte $00, $82, $21, $0F, $08, $11, $82, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20; $F490 read
-	.byte $2D, $2C, $08, $2E, $2D, $2C, $06, $09, $22, $22, $2D, $2C, $08, $2E, $2D, $07; $F4A0 read
-	.byte $11, $82, $2C, $20, $2E, $2D, $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0F; $F4B0 read
-	.byte $2A, $21, $03, $23, $01, $23, $00, $2B, $29, $25, $30, $FE, $26, $03, $27, $00; $F4C0 read
-	.byte $27, $01, $27, $02, $27, $03, $23, $08, $2C, $08, $2E, $2D, $23, $01, $28, $30; $F4D0 read
-	.byte $04, $2C, $04, $2E, $2D, $11, $03, $23, $01, $23, $01, $23, $01, $23, $01, $23; $F4E0 read
-	.byte $01, $23, $01, $23, $01, $23, $01, $2C, $08, $2E, $2D, $23, $01, $23, $01, $23; $F4F0 read
-	.byte $01, $2B, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21; $F500 read
-	.byte $0F, $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F; $F510 read
-	.byte $08, $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08; $F520 read
-	.byte $00, $82, $21, $0F, $08, $11, $82, $23, $02, $21, $0F, $2C, $04, $04, $01, $80; $F530 read
-	.byte $2D, $2C, $02, $2E, $2D, $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E, $2D, $2C; $F540 read
-	.byte $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C; $F550 read
-	.byte $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C; $F560 read
-	.byte $40, $02, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $02, $01, $80, $2D, $2C; $F570 read
-	.byte $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C; $F580 read
-	.byte $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E; $F590 read
-	.byte $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $04, $2E, $2D, $21; $F5A0 read
-	.byte $0F, $2C, $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E; $F5B0 read
-	.byte $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02, $20, $2D, $21; $F5C0 read
-	.byte $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $01, $0C; $F5D0 read
-	.byte $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $00, $02, $20, $2D, $2C; $F5E0 read
-	.byte $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E; $F5F0 read
-	.byte $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04, $2E; $F600 read
-	.byte $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00; $F610 read
-	.byte $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E; $F620 read
-	.byte $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C; $F630 read
-	.byte $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41; $F640 read
-	.byte $2D, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21, $0F; $F650 read
-	.byte $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F, $08; $F660 read
-	.byte $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08, $00; $F670 read
-	.byte $82, $21, $0F, $08, $11, $82, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D; $F680 read
-	.byte $2C, $08, $2E, $2D, $2C, $06, $09, $22, $22, $2D, $2C, $08, $2E, $2D, $07, $11; $F690 read
-	.byte $82, $2C, $20, $2E, $2D, $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $10, $2A; $F6A0 read
-	.byte $23, $01, $2C, $20, $2E, $2D, $2F                       ; $F6B0 read
+	.byte $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $2C, $04, $2E, $2D; $F000 read script
+	.byte $23, $01, $23, $01, $23, $01, $2B, $2C, $10, $2E, $2D, $21, $0F, $2C, $08, $03; $F010 read script
+	.byte $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $01, $0C, $20, $08, $2D, $2C; $F020 read script
+	.byte $02, $2E, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21; $F030 read script
+	.byte $0F, $2C, $08, $00, $02, $20, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02; $F040 read script
+	.byte $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20; $F050 read script
+	.byte $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $02, $04, $01, $80, $2D, $2C, $02, $2E; $F060 read script
+	.byte $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $01, $0B, $02, $40; $F070 read script
+	.byte $2D, $2C, $08, $2E, $2D, $2C, $01, $0B, $08, $10, $2D, $2C, $04, $2E, $2D, $21; $F080 read script
+	.byte $0F, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08; $F090 read script
+	.byte $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $08, $10, $2D, $2C, $04, $2E, $2D, $2C; $F0A0 read script
+	.byte $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C; $F0B0 read script
+	.byte $04, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C; $F0C0 read script
+	.byte $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $04, $09, $22, $22; $F0D0 read script
+	.byte $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $08, $01, $02, $20, $2D, $2C; $F0E0 read script
+	.byte $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B; $F0F0 read script
+	.byte $08, $10, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E; $F100 read script
+	.byte $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80; $F110 read script
+	.byte $2D, $2C, $04, $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E; $F120 read script
+	.byte $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20; $F130 read script
+	.byte $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $04, $2E, $2D, $2C, $08, $00; $F140 read script
+	.byte $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $20, $2E, $2D, $30; $F150 read script
+	.byte $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0D, $2A, $2C, $08, $2E, $2D, $21, $03; $F160 read script
+	.byte $2B, $29, $25, $30, $FE, $26, $01, $27, $00, $27, $01, $27, $02, $27, $03, $23; $F170 read script
+	.byte $08, $2C, $08, $2E, $2D, $23, $01, $28, $30, $02, $2C, $04, $2E, $2D, $11, $01; $F180 read script
+	.byte $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01; $F190 read script
+	.byte $2C, $04, $2E, $2D, $23, $01, $23, $01, $23, $01, $2B, $21, $0F, $21, $0F, $2C; $F1A0 read script
+	.byte $08, $01, $02, $20, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E; $F1B0 read script
+	.byte $2D, $21, $0F, $2C, $01, $0C, $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C; $F1C0 read script
+	.byte $08, $00, $02, $20, $2D, $2C, $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $04, $04; $F1D0 read script
+	.byte $01, $80, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02, $2D, $2C, $02, $2E; $F1E0 read script
+	.byte $2D, $21, $0F, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $2C; $F1F0 read script
+	.byte $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C; $F200 read script
+	.byte $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $08, $02; $F210 read script
+	.byte $01, $80, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E; $F220 read script
+	.byte $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E, $2D, $21, $0F, $21, $0F, $2C; $F230 read script
+	.byte $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $21; $F240 read script
+	.byte $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E; $F250 read script
+	.byte $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40; $F260 read script
+	.byte $2D, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04, $2E, $2D, $21; $F270 read script
+	.byte $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20; $F280 read script
+	.byte $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C; $F290 read script
+	.byte $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $04, $2E; $F2A0 read script
+	.byte $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $08; $F2B0 read script
+	.byte $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21, $0F, $08, $00; $F2C0 read script
+	.byte $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F, $08, $08, $00; $F2D0 read script
+	.byte $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08, $00, $82, $21; $F2E0 read script
+	.byte $0F, $08, $11, $82, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $20, $2E, $2D; $F2F0 read script
+	.byte $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0E, $2A, $23, $01, $23, $00, $21; $F300 read script
+	.byte $03, $2B, $29, $25, $30, $FE, $26, $02, $27, $00, $27, $01, $27, $02, $27, $03; $F310 read script
+	.byte $23, $08, $2C, $08, $2E, $2D, $23, $01, $28, $30, $03, $2C, $04, $2E, $2D, $11; $F320 read script
+	.byte $02, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23, $01, $23; $F330 read script
+	.byte $01, $2C, $04, $2E, $2D, $23, $01, $23, $01, $23, $01, $2B, $21, $0F, $2C, $08; $F340 read script
+	.byte $02, $01, $80, $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D; $F350 read script
+	.byte $2C, $04, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $08, $00, $02, $20, $2D; $F360 read script
+	.byte $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $04; $F370 read script
+	.byte $2E, $2D, $21, $0F, $2C, $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D; $F380 read script
+	.byte $2C, $04, $2E, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02; $F390 read script
+	.byte $20, $2D, $21, $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21, $0F; $F3A0 read script
+	.byte $2C, $01, $0C, $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $00, $02; $F3B0 read script
+	.byte $20, $2D, $2C, $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20, $2D; $F3C0 read script
+	.byte $2C, $04, $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D; $F3D0 read script
+	.byte $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D; $F3E0 read script
+	.byte $2C, $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $04; $F3F0 read script
+	.byte $04, $01, $80, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $40, $02, $2D, $2C, $02; $F400 read script
+	.byte $2E, $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04; $F410 read script
+	.byte $2E, $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08; $F420 read script
+	.byte $00, $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04; $F430 read script
+	.byte $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D; $F440 read script
+	.byte $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41; $F450 read script
+	.byte $41, $2D, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21; $F460 read script
+	.byte $0F, $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F; $F470 read script
+	.byte $08, $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08; $F480 read script
+	.byte $00, $82, $21, $0F, $08, $11, $82, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20; $F490 read script
+	.byte $2D, $2C, $08, $2E, $2D, $2C, $06, $09, $22, $22, $2D, $2C, $08, $2E, $2D, $07; $F4A0 read script
+	.byte $11, $82, $2C, $20, $2E, $2D, $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $0F; $F4B0 read script
+	.byte $2A, $21, $03, $23, $01, $23, $00, $2B, $29, $25, $30, $FE, $26, $03, $27, $00; $F4C0 read script
+	.byte $27, $01, $27, $02, $27, $03, $23, $08, $2C, $08, $2E, $2D, $23, $01, $28, $30; $F4D0 read script
+	.byte $04, $2C, $04, $2E, $2D, $11, $03, $23, $01, $23, $01, $23, $01, $23, $01, $23; $F4E0 read script
+	.byte $01, $23, $01, $23, $01, $23, $01, $2C, $08, $2E, $2D, $23, $01, $23, $01, $23; $F4F0 read script
+	.byte $01, $2B, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21; $F500 read script
+	.byte $0F, $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F; $F510 read script
+	.byte $08, $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08; $F520 read script
+	.byte $00, $82, $21, $0F, $08, $11, $82, $23, $02, $21, $0F, $2C, $04, $04, $01, $80; $F530 read script
+	.byte $2D, $2C, $02, $2E, $2D, $2C, $08, $01, $02, $20, $2D, $2C, $04, $2E, $2D, $2C; $F540 read script
+	.byte $01, $0B, $04, $20, $2D, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C; $F550 read script
+	.byte $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C; $F560 read script
+	.byte $40, $02, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $02, $01, $80, $2D, $2C; $F570 read script
+	.byte $04, $2E, $2D, $2C, $01, $0B, $02, $40, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C; $F580 read script
+	.byte $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $2C, $04, $2E; $F590 read script
+	.byte $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E, $2D, $2C, $04, $2E, $2D, $21; $F5A0 read script
+	.byte $0F, $2C, $02, $08, $41, $41, $2D, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E; $F5B0 read script
+	.byte $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C, $08, $01, $02, $20, $2D, $21; $F5C0 read script
+	.byte $0F, $2C, $08, $06, $02, $20, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $01, $0C; $F5D0 read script
+	.byte $20, $08, $2D, $2C, $02, $2E, $2D, $21, $0F, $2C, $08, $00, $02, $20, $2D, $2C; $F5E0 read script
+	.byte $02, $2E, $2D, $2C, $02, $2E, $2D, $2C, $01, $0C, $02, $20, $2D, $2C, $04, $2E; $F5F0 read script
+	.byte $2D, $21, $0F, $2C, $04, $2E, $2D, $2C, $08, $02, $01, $80, $2D, $2C, $04, $2E; $F600 read script
+	.byte $2D, $21, $0F, $2C, $01, $0B, $04, $20, $2D, $2C, $04, $2E, $2D, $2C, $08, $00; $F610 read script
+	.byte $02, $20, $2D, $2C, $04, $2E, $2D, $2C, $01, $0C, $20, $08, $2D, $2C, $04, $2E; $F620 read script
+	.byte $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $04, $09, $22, $22, $2D, $2C; $F630 read script
+	.byte $04, $2E, $2D, $2C, $08, $00, $02, $20, $2D, $21, $0F, $2C, $02, $08, $41, $41; $F640 read script
+	.byte $2D, $08, $00, $80, $21, $0F, $08, $00, $20, $21, $0F, $08, $00, $08, $21, $0F; $F650 read script
+	.byte $08, $00, $02, $21, $0F, $08, $80, $00, $21, $0F, $08, $20, $00, $21, $0F, $08; $F660 read script
+	.byte $08, $00, $21, $0F, $08, $02, $00, $21, $0F, $08, $21, $00, $21, $0F, $08, $00; $F670 read script
+	.byte $82, $21, $0F, $08, $11, $82, $2C, $08, $2E, $2D, $2C, $08, $00, $02, $20, $2D; $F680 read script
+	.byte $2C, $08, $2E, $2D, $2C, $06, $09, $22, $22, $2D, $2C, $08, $2E, $2D, $07, $11; $F690 read script
+	.byte $82, $2C, $20, $2E, $2D, $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $10, $2A; $F6A0 read script
+	.byte $23, $01, $2C, $20, $2E, $2D, $2F                       ; $F6B0 read script
 loc_F6B7:
 	lda #$80                    ; $F6B7
 	tax                         ; $F6B9
@@ -6780,8 +6777,8 @@ DrawMetasprite:  ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, ti
 	cmp #$40                    ; $F7D2
 	bcs loc_F7CF                ; $F7D4
 	lda #$00                    ; $F7D6
-	sta $57                     ; $F7D8
-	sta $59                     ; $F7DA
+	sta spr_x+1                 ; $F7D8
+	sta spr_y+1                 ; $F7DA
 	lda $51                     ; $F7DC
 	sta spr_x                   ; $F7DE
 	lda $53                     ; $F7E0
@@ -6797,7 +6794,7 @@ loc_F7E6:
 	clc                         ; $F7F2
 	adc (ptr16),y               ; $F7F3
 	sta $5C                     ; $F7F5
-	lda $59                     ; $F7F7
+	lda spr_y+1                 ; $F7F7
 	adc #$00                    ; $F7F9
 	bne loc_F81C                ; $F7FB
 	lda $5C                     ; $F7FD
@@ -6811,7 +6808,7 @@ loc_F809:
 	clc                         ; $F80B
 	adc (ptr16),y               ; $F80C
 	sta $5C                     ; $F80E
-	lda $59                     ; $F810
+	lda spr_y+1                 ; $F810
 	adc #$FF                    ; $F812
 	bne loc_F81C                ; $F814
 	lda $5C                     ; $F816
@@ -6872,7 +6869,7 @@ loc_F856:
 	clc                         ; $F86B
 	adc (ptr16),y               ; $F86C
 	sta $5A                     ; $F86E
-	lda $57                     ; $F870
+	lda spr_x+1                 ; $F870
 	adc #$00                    ; $F872
 	bne loc_F892                ; $F874
 	lda $5A                     ; $F876
@@ -6884,7 +6881,7 @@ loc_F87F:
 	clc                         ; $F881
 	adc (ptr16),y               ; $F882
 	sta $5A                     ; $F884
-	lda $57                     ; $F886
+	lda spr_x+1                 ; $F886
 	adc #$FF                    ; $F888
 	bne loc_F892                ; $F88A
 	lda $5A                     ; $F88C

@@ -74,7 +74,7 @@ lab C0B4 GameMain
 lab C0DA GameLoop
 
 # RAM
-ram 0016 ptr16                  ; general pointer (metasprite, DMA list, jump vector)
+ram16 0016 ptr16                  ; general pointer (metasprite, DMA list, jump vector)
 ram 0030 stage                  ; 0-3
 ram 0035 spr_tile_base          ; added to every metasprite tile
 ram 0036 spr_attr_add           ; added to every metasprite attribute
@@ -97,3 +97,13 @@ ram 0996 dma_queued
 ram 0998 nmi_flags              ; b7: main loop finished a frame
 ram 0999 frame_counter
 ram 09A6 prg_base               ; $4040 as found at reset (multicart offset)
+
+# bank 0 ($8000-$9FFF when SelectBank0): master tables + gameplay objects
+lab 00:8000 MasterTables           ; module/stage tables, see docs/game/engine.md
+lab 00:887A UpdateObjects          ; walk the 32 object slots, starting at $91, run each active one
+lab 00:8894 RunObjectHandler       ; jmp through ObjectHandlerTable[obj_type,x]
+lab 00:8AA0 ObjectHandlerTable     ; 42 object types; several share loc_00_8AF4 or are a bare rts
+lab 00:8A2B DrawObjectSprite       ; tile/attr offsets from per-palette tables, metasprite ptr from ($25),y
+ram 00B0 obj_active                ; 32 slots, bit 7 = active
+ram 05D0 obj_type                  ; 32 slots
+ram 0091 obj_start                 ; rotating first slot for UpdateObjects

@@ -53,6 +53,7 @@ class Symbols:
         self.rom, self.romc, self.ram, self.ramc, self.cmt = {}, {}, {}, {}, defaultdict(list)
         self.code, self.data, self.words = set(), [], []
         self.labs = []
+        self.words16 = set()
         if not os.path.exists(path):
             return
         self.load(path)
@@ -74,8 +75,10 @@ class Symbols:
             if k == 'rom':
                 o = int(p[1], 16); self.rom[o] = p[2]
                 if comment.strip(): self.romc[o] = comment.strip()
-            elif k == 'ram':
+            elif k in ('ram', 'ram16'):
                 a = int(p[1], 16); self.ram[a] = p[2]
+                if k == 'ram16' or '16-bit' in comment:
+                    self.words16.add(p[2])
                 if comment.strip(): self.ramc[a] = comment.strip()
             elif k == 'cmt':
                 self.cmt[int(p[1], 16)].append(ln.split(None, 2)[2] if len(ln.split(None, 2)) > 2 else '')
@@ -417,6 +420,28 @@ class Disasm:
                 r = self.resolve(a, s)
                 if r is not None:
                     self.add_label(r, None, 'loc' if self.is_code[r] == 1 else 'dat')
+        # pointer lists read by known readers -> word tables whose targets get typed labels
+        for kind, tgt in self.g.POINTER_LISTS.items():
+            o = 0
+            while o < self.n - 1:
+                if self.dtype(o) == kind and not self.is_code[o]:
+                    start = o
+                    while o < self.n - 1 and self.dtype(o) == kind and not self.is_code[o] and \
+                            (o == start or o not in self.labels):
+                        o += 2
+                    cnt = (o - start) // 2
+                    if start not in self.word_tables:
+                        self.word_tables[start] = cnt
+                    self.add_label(start, None, 'dat')
+                    for i in range(cnt):
+                        a = self.prg[start + 2 * i] | self.prg[start + 2 * i + 1] << 8
+                        r = self.resolve(a, start)
+                        if r is not None and r not in self.sym.rom:
+                            c = self.chunk_of(r)
+                            self.labels[r] = '%s_%04X' % (tgt, self.cpu_of(r)) if c in self.g.FIXED else \
+                                '%s_%02X_%04X' % (tgt, c, self.cpu_of(r))
+                else:
+                    o += 1
         # vectors
         if self.vec_off is not None:
             self.labels.setdefault(self.vec_off, 'Vectors')
@@ -457,6 +482,8 @@ class Disasm:
             return '%s %s' % (mn, l if l else '$%04X' % t)
         if ln == 2:
             l = self.sym.ram.get(b1)
+            if not l and b1 - 1 in self.sym.ram and self.g.word_ram(b1 - 1) and self.sym.ram[b1 - 1] in self.sym.words16:
+                l = self.sym.ram[b1 - 1] + '+1'
             v = l if l else '$%02X' % b1
             return {'zp': '%s %s', 'zpx': '%s %s,x', 'zpy': '%s %s,y',
                     'izx': '%s (%s,x)', 'izy': '%s (%s),y'}[mode] % (mn, v)
@@ -600,6 +627,17 @@ class Disasm:
                 o = p
                 continue
             st = self.status(o)
+            if st == 'read metasprite' or (self.labels.get(o, '').startswith('ms_') and not self.is_code[o]):
+                p = o
+                while p + 3 < hi and self.prg[p] != 0x80 and self.is_code[p] != 1 and (p == o or p not in self.labels):
+                    L.append('\t.byte %-56s; $%04X dy tile attr dx' % (', '.join('$%02X' % b for b in self.prg[p:p + 4]), self.cpu_of(p)))
+                    p += 4
+                if p < hi and self.prg[p] == 0x80 and (p == o or p not in self.labels):
+                    L.append('\t.byte $80%54s; end' % '')
+                    p += 1
+                if p > o:
+                    o = p
+                    continue
             if self.kind[c] in ('chr', 'fill') or st == 'gfx':
                 e = o + 1
                 while e < hi and self.is_code[e] != 1 and e not in self.labels and e not in self.sym.cmt and \
@@ -632,10 +670,21 @@ class Disasm:
                 return True
         return False
 
+    def dtype(self, o):
+        """Kind of data at o, from the instruction that read it (games.READERS)."""
+        pc = self.rpc[o]
+        if not pc:
+            return None
+        for kind, test in self.g.READERS.items():
+            if test(pc):
+                return kind
+        return None
+
     def status(self, o):
         f = self.flags[o]
         if f & F_DATA:
-            return 'read'
+            t = self.dtype(o)
+            return 'read' + (' ' + t if t else '')
         if f & (F_PPU | F_DMA):
             return 'gfx'
         if f & F_2007:
