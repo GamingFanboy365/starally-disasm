@@ -72,13 +72,13 @@ regenerated (`make regen`) whenever coverage improves, without losing work. See
 Completion is measured by `tools/progress.py` (`make progress` refreshes this table):
 
 <!-- PROGRESS:BEGIN -->
-| Version | Bytes identified | Code verified running | Labels named | Routines named | **Overall** |
-|---------|-----------------|-----------------------|--------------|----------------|-------------|
-| um6578 | 95.4% | 86.6% | 100.0% | 100.0% | **95.5%** `███████████████████░` |
-| vt03 | 80.3% | 88.1% | 100.0% | 100.0% | **92.1%** `██████████████████░░` |
+| Version | Bytes identified | Code verified running | Labels named | Routines named | RAM named | **Overall** |
+|---------|-----------------|-----------------------|--------------|----------------|-----------|-------------|
+| um6578 | 95.4% | 86.6% | 100.0% | 100.0% | 40.1% | **84.4%** `█████████████████░░░` |
+| vt03 | 80.3% | 88.1% | 100.0% | 100.0% | 27.4% | **79.2%** `████████████████░░░░` |
 
-<sub>um6578: 87180/91427 bytes, 757/757 labels, 276/276 subroutines</sub>  
-<sub>vt03: 113304/141023 bytes, 656/656 labels, 268/268 subroutines</sub>  
+<sub>um6578: 87180/91427 bytes, 757/757 labels, 276/276 subroutines, 162/404 RAM addresses</sub>  
+<sub>vt03: 113304/141023 bytes, 656/656 labels, 268/268 subroutines, 164/599 RAM addresses</sub>  
 <!-- PROGRESS:END -->
 
 * **Bytes identified** — share of the ROM (padding — untouched runs of 256+ identical bytes — excluded) whose role is backed by
@@ -89,7 +89,9 @@ Completion is measured by `tools/progress.py` (`make progress` refreshes this ta
   name instead of an automatic `sub_XXXX` / `loc_XXXX` / `dat_XXXX` / `ms_XXXX`. Branch targets that
   are only used inside their own routine are emitted as ca65 cheap-local labels (`@loc_XXXX`),
   the usual convention for loop and skip targets, and are not counted.
-* **Overall** — the mean of the four. "100%" means every byte explained and every label named;
+* **RAM named** — share of the RAM addresses the code touches that have a name (the high byte
+  of a 16-bit variable counts as named).
+* **Overall** — the mean of the five. "100%" means every byte explained and every label named;
   comments and documentation come on top of that.
 
 Both versions rebuild byte-identically. The NES port is planned, see [docs/port.md](docs/port.md).

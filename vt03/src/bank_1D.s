@@ -10,15 +10,15 @@
 
 StopChannels:
 	lda #$00                    ; $8000
-	stx $E2                     ; $8002
+	stx snd_tmp                 ; $8002
 	tax                         ; $8004
 @loc_1D_8005:
-	sta $7707,x                 ; $8005
+	sta snd_channel_sound,x     ; $8005
 	inx                         ; $8008
 	cpx #$06                    ; $8009
 	bcc @loc_1D_8005            ; $800B
-	sta $776A                   ; $800D
-	ldx $E2                     ; $8010
+	sta snd_speed_divider       ; $800D
+	ldx snd_tmp                 ; $8010
 
 SilenceApu:  ; SND_CHN off/on, TRI_LINEAR 0, SQ1/SQ2/NOISE vol $30, sweeps $7F (tail of StopChannels, also used for stop-all)
 	lda #$0B                    ; $8012
@@ -42,7 +42,7 @@ SilenceApu:  ; SND_CHN off/on, TRI_LINEAR 0, SQ1/SQ2/NOISE vol $30, sweeps $7F (
 	rts                         ; $8043
 
 PlaySound:  ; same as UM6578
-	sta $775E                   ; $8044
+	sta snd_new_sound           ; $8044
 	cmp #$37                    ; $8047
 	bcc @loc_1D_804E            ; $8049
 	jmp PlayDmcSound            ; $804B  ; (not seen executing)
@@ -53,66 +53,66 @@ PlaySound:  ; same as UM6578
 @loc_1D_8055:
 	jmp @loc_1D_8058            ; $8055
 @loc_1D_8058:
-	stx $E4                     ; $8058
-	sty $E5                     ; $805A
-	lda $775E                   ; $805C
+	stx snd_tmp2                ; $8058
+	sty snd_tmp3                ; $805A
+	lda snd_new_sound           ; $805C
 	asl a                       ; $805F
 	tay                         ; $8060
 	lda SoundHeaderTable,y      ; $8061
-	sta $E8                     ; $8064
+	sta snd_header_ptr          ; $8064
 	iny                         ; $8066
 	lda SoundHeaderTable,y      ; $8067
 	sta $E9                     ; $806A
 	ldy #$00                    ; $806C
-	lda ($E8),y                 ; $806E
-	sta $EA                     ; $8070
+	lda (snd_header_ptr),y      ; $806E
+	sta snd_header_count        ; $8070
 @loc_1D_8072:
 	iny                         ; $8072
-	lda ($E8),y                 ; $8073
+	lda (snd_header_ptr),y      ; $8073
 	tax                         ; $8075
-	lda $775E                   ; $8076
-	cmp $7707,x                 ; $8079
+	lda snd_new_sound           ; $8076
+	cmp snd_channel_sound,x     ; $8079
 	bcs @loc_1D_8083            ; $807C
 	iny                         ; $807E
 	iny                         ; $807F
 	jmp @loc_1D_80E9            ; $8080
 @loc_1D_8083:
 	iny                         ; $8083
-	lda ($E8),y                 ; $8084
-	sta $7725,x                 ; $8086
-	sta $E6                     ; $8089
+	lda (snd_header_ptr),y      ; $8084
+	sta snd_ptr_lo,x            ; $8086
+	sta snd_init_ptr            ; $8089
 	iny                         ; $808B
-	lda ($E8),y                 ; $808C
-	sta $772B,x                 ; $808E
+	lda (snd_header_ptr),y      ; $808C
+	sta snd_ptr_hi,x            ; $808E
 	sta $E7                     ; $8091
 	lda #$00                    ; $8093
-	sta $7719,x                 ; $8095
+	sta snd_loop_counter,x      ; $8095
 	lda #$01                    ; $8098
-	sta $7701,x                 ; $809A
+	sta snd_note_timer,x        ; $809A
 	cpx #$03                    ; $809D
 	beq @loc_1D_80CD            ; $809F
 	lda #$F8                    ; $80A1
-	sta $7755,x                 ; $80A3
+	sta snd_period_hi_shadow,x  ; $80A3
 	cpx #$05                    ; $80A6
 	beq @loc_1D_80CD            ; $80A8
 	lda #$00                    ; $80AA
-	sta $7772,x                 ; $80AC
-	sta $776D,x                 ; $80AF
-	sta $7786,x                 ; $80B2
+	sta snd_fx_flags,x          ; $80AC
+	sta snd_vol_attenuation,x   ; $80AF
+	sta snd_detune,x            ; $80B2
 	cpx #$04                    ; $80B5
 	beq @loc_1D_80CD            ; $80B7
-	sta $778E,x                 ; $80B9
+	sta snd_transpose,x         ; $80B9
 	cpx #$02                    ; $80BC
 	beq @loc_1D_80CD            ; $80BE
-	sta $77B9,x                 ; $80C0
+	sta snd_duty_switch,x       ; $80C0
 	lda #$01                    ; $80C3
-	sta $77AD,x                 ; $80C5
+	sta snd_vibrato_timer,x     ; $80C5
 	lda #$80                    ; $80C8
-	sta $77BB,x                 ; $80CA
+	sta snd_echo_ctrl,x         ; $80CA
 @loc_1D_80CD:
-	sty $E2                     ; $80CD
+	sty snd_tmp                 ; $80CD
 	ldy #$00                    ; $80CF
-	lda ($E6),y                 ; $80D1
+	lda (snd_init_ptr),y        ; $80D1
 	iny                         ; $80D3
 	cmp #$10                    ; $80D4
 	bcc @loc_1D_80DD            ; $80D6
@@ -121,17 +121,17 @@ PlaySound:  ; same as UM6578
 	dey                         ; $80DC
 @loc_1D_80DD:
 	tya                         ; $80DD
-	sta $7713,x                 ; $80DE
-	ldy $E2                     ; $80E1
-	lda $775E                   ; $80E3
-	sta $7707,x                 ; $80E6
+	sta snd_channel_flags,x     ; $80DE
+	ldy snd_tmp                 ; $80E1
+	lda snd_new_sound           ; $80E3
+	sta snd_channel_sound,x     ; $80E6
 @loc_1D_80E9:
-	dec $EA                     ; $80E9
+	dec snd_header_count        ; $80E9
 	bmi @loc_1D_80F0            ; $80EB
 	jmp @loc_1D_8072            ; $80ED
 @loc_1D_80F0:
-	ldx $E4                     ; $80F0
-	ldy $E5                     ; $80F2
+	ldx snd_tmp2                ; $80F0
+	ldy snd_tmp3                ; $80F2
 	rts                         ; $80F4
 	.byte $8D, $5D, $77, $A9, $00, $F0, $03, $2C, $12, $80, $CD, $0B, $77, $B0, $0C, $CD; $80F5 unread
 	.byte $07, $77, $F0, $07, $C2, $00, $C0, $00, $40, $1B, $81, $60; $8105 unread
@@ -143,19 +143,19 @@ RestoreSq1_Muted:  ; channel resting/sfx-format: write vol $30 instead of envelo
 	bne RestoreSq1_WritePeriod  ; $8119
 
 RestoreSq1Registers:  ; rewrite SQ1 vol/period from channel 0's shadows (after the SQ1 sfx channel 4 ends)
-	lda $7713,x                 ; $811B
+	lda snd_channel_flags,x     ; $811B
 	and #$41                    ; $811E
-	ora $7769                   ; $8120
+	ora snd_pause_flag          ; $8120
 	bne RestoreSq1_Muted        ; $8123
-	lda $775B,x                 ; $8125
+	lda snd_cur_volume,x        ; $8125
 	jsr WriteChannelVolume      ; $8128
 	ldx #$00                    ; $812B
 
 RestoreSq1_WritePeriod:  ; SQ1_LO,y = $18A9,x ; SQ1_HI,y = $1855,x | 8
-	lda $77A9,x                 ; $812D
+	lda snd_period_lo_shadow,x  ; $812D
 	sta SQ1_LO,y                ; $8130
 	jsr ApuDelay                ; $8133
-	lda $7755,x                 ; $8136
+	lda snd_period_hi_shadow,x  ; $8136
 	ora #$08                    ; $8139
 	sta SQ1_HI,y                ; $813B
 	jmp ApuDelay                ; $813E
@@ -167,9 +167,9 @@ TickChannels:
 	ldx #$00                    ; $8162
 	ldy #$00                    ; $8164
 @loc_1D_8166:
-	stx $7758                   ; $8166
-	sty $775D                   ; $8169
-	lda $7707,x                 ; $816C
+	stx snd_cur_channel         ; $8166
+	sty snd_cur_regofs          ; $8169
+	lda snd_channel_sound,x     ; $816C
 	beq @loc_1D_8174            ; $816F
 	jsr TickChannel             ; $8171
 @loc_1D_8174:
@@ -185,116 +185,116 @@ TickChannels_Rts:  ; same as UM6578
 
 TickChannel:  ; one channel per frame: count down note, parse next event, run envelope/decay
 	jsr SoundIdCheckStub        ; $8181
-	lda $7769                   ; $8184
+	lda snd_pause_flag          ; $8184
 	beq @loc_1D_8190            ; $8187
-	lda $7707,x                 ; $8189  ; (not seen executing)
+	lda snd_channel_sound,x     ; $8189  ; (not seen executing)
 	cmp #$27                    ; $818C  ; (not seen executing)
 	bne TickChannels_Rts        ; $818E  ; (not seen executing)
 @loc_1D_8190:
-	dec $7701,x                 ; $8190
+	dec snd_note_timer,x        ; $8190
 	bne @loc_1D_81A7            ; $8193
 	ldy #$00                    ; $8195
-	lda $7725,x                 ; $8197
-	sta $E0                     ; $819A
-	lda $772B,x                 ; $819C
+	lda snd_ptr_lo,x            ; $8197
+	sta snd_data_ptr            ; $819A
+	lda snd_ptr_hi,x            ; $819C
 	sta $E1                     ; $819F
-	lda $7713,x                 ; $81A1
+	lda snd_channel_flags,x     ; $81A1
 	jmp ParseChannelData        ; $81A4
 @loc_1D_81A7:
 	cpx #$02                    ; $81A7
 	beq @loc_1D_821C            ; $81A9
 	bcs TickChannels_Rts        ; $81AB
-	lda $7713,x                 ; $81AD
+	lda snd_channel_flags,x     ; $81AD
 	and #$41                    ; $81B0
 	bne TickChannels_Rts        ; $81B2
-	lda $77BB,x                 ; $81B4
+	lda snd_echo_ctrl,x         ; $81B4
 	bmi @loc_1D_81DD            ; $81B7
-	lda $770D,x                 ; $81B9  ; (not seen executing)
-	sta $E2                     ; $81BC  ; (not seen executing)
-	lda $77BB,x                 ; $81BE  ; (not seen executing)
+	lda snd_length_unit,x       ; $81B9  ; (not seen executing)
+	sta snd_tmp                 ; $81BC  ; (not seen executing)
+	lda snd_echo_ctrl,x         ; $81BE  ; (not seen executing)
 	and #$10                    ; $81C1  ; (not seen executing)
 	beq @loc_1D_81CA            ; $81C3  ; (not seen executing)
-	lda $E2                     ; $81C5  ; (not seen executing)
+	lda snd_tmp                 ; $81C5  ; (not seen executing)
 	asl a                       ; $81C7  ; (not seen executing)
-	sta $E2                     ; $81C8  ; (not seen executing)
+	sta snd_tmp                 ; $81C8  ; (not seen executing)
 @loc_1D_81CA:
-	lda $7701,x                 ; $81CA  ; (not seen executing)
+	lda snd_note_timer,x        ; $81CA  ; (not seen executing)
 @loc_1D_81CD:
 	sec                         ; $81CD  ; (not seen executing)
-	sbc $E2                     ; $81CE  ; (not seen executing)
+	sbc snd_tmp                 ; $81CE  ; (not seen executing)
 	beq @loc_1D_820C            ; $81D0  ; (not seen executing)
 	bcs @loc_1D_81CD            ; $81D2  ; (not seen executing)
 @loc_1D_81D4:
-	lda $7713,x                 ; $81D4  ; (not seen executing)
+	lda snd_channel_flags,x     ; $81D4  ; (not seen executing)
 	and #$06                    ; $81D7  ; (not seen executing)
 	cmp #$06                    ; $81D9  ; (not seen executing)
 	beq @loc_1D_81EC            ; $81DB  ; (not seen executing)
 @loc_1D_81DD:
-	lda $7772,x                 ; $81DD
+	lda snd_fx_flags,x          ; $81DD
 	and #$10                    ; $81E0
 	beq @loc_1D_81EC            ; $81E2
-	dec $77AD,x                 ; $81E4  ; (not seen executing)
+	dec snd_vibrato_timer,x     ; $81E4  ; (not seen executing)
 	bne @loc_1D_81EC            ; $81E7  ; (not seen executing)
-	inc $77AD,x                 ; $81E9  ; (not seen executing)
+	inc snd_vibrato_timer,x     ; $81E9  ; (not seen executing)
 @loc_1D_81EC:
-	dec $7799,x                 ; $81EC
+	dec snd_env_timer,x         ; $81EC
 	bne @loc_1D_820B            ; $81EF
-	inc $7799,x                 ; $81F1
+	inc snd_env_timer,x         ; $81F1
 	jsr CheckNoteRelease        ; $81F4
-	lda $7713,x                 ; $81F7
+	lda snd_channel_flags,x     ; $81F7
 	and #$06                    ; $81FA
 	tay                         ; $81FC
 	lda EnvelopePhaseHandlers,y ; $81FD
-	sta $E2                     ; $8200
+	sta snd_tmp                 ; $8200
 	iny                         ; $8202
 	lda EnvelopePhaseHandlers,y ; $8203
 	sta $E3                     ; $8206
-	jmp ($00E2)                 ; $8208
+	jmp (snd_tmp)               ; $8208
 @loc_1D_820B:
 	rts                         ; $820B  ; (not seen executing)
 @loc_1D_820C:
-	lda $7791,x                 ; $820C  ; (not seen executing)
-	sta $EC                     ; $820F  ; (not seen executing)
-	lda $7794,x                 ; $8211  ; (not seen executing)
-	sta $ED                     ; $8214  ; (not seen executing)
+	lda snd_base_period_lo,x    ; $820C  ; (not seen executing)
+	sta snd_period_lo           ; $820F  ; (not seen executing)
+	lda snd_base_period_hi,x    ; $8211  ; (not seen executing)
+	sta snd_period_hi           ; $8214  ; (not seen executing)
 	jsr Unref_02_8831           ; $8216  ; (not seen executing)
 	jmp @loc_1D_81D4            ; $8219  ; (not seen executing)
 @loc_1D_821C:
-	inc $7764                   ; $821C
-	lda $7764                   ; $821F
+	inc snd_tri_decay_timer     ; $821C
+	lda snd_tri_decay_timer     ; $821F
 	and #$40                    ; $8222
 	bne @loc_1D_8247            ; $8224
-	lda $7764                   ; $8226
+	lda snd_tri_decay_timer     ; $8226
 	and #$0F                    ; $8229
 	bne @loc_1D_8247            ; $822B
-	lda $7761,x                 ; $822D
+	lda snd_volume,x            ; $822D
 	beq @loc_1D_8247            ; $8230
 	cmp #$80                    ; $8232
 	bcs @loc_1D_8247            ; $8234
-	lda $7789                   ; $8236
+	lda snd_tri_linear          ; $8236
 	sec                         ; $8239
 	sbc #$40                    ; $823A
 	bcc @loc_1D_8247            ; $823C
-	sta $7789                   ; $823E  ; (not seen executing)
+	sta snd_tri_linear          ; $823E  ; (not seen executing)
 	sta TRI_LINEAR              ; $8241  ; (not seen executing)
 	jsr ApuDelay                ; $8244  ; (not seen executing)
 @loc_1D_8247:
 	rts                         ; $8247
 
 EnvelopeStep:  ; phase 0: pointer from EnvelopePtrTable[$1897,x], read next envelope byte
-	lda $7797,x                 ; $8248
+	lda snd_envelope_id,x       ; $8248
 	asl a                       ; $824B
 	tay                         ; $824C
 	lda EnvelopePtrTable,y      ; $824D
-	sta $E2                     ; $8250
+	sta snd_tmp                 ; $8250
 	iny                         ; $8252
 	lda EnvelopePtrTable,y      ; $8253
 	sta $E3                     ; $8256
 
 EnvelopeReadByte:  ; byte at $189B,x: >= $FB control, hi nibble = hold frames, lo nibble = volume
-	lda $779B,x                 ; $8258
+	lda snd_env_pos,x           ; $8258
 	tay                         ; $825B
-	lda ($E2),y                 ; $825C
+	lda (snd_tmp),y             ; $825C
 	cmp #$FB                    ; $825E
 	bcs EnvelopeControlByte     ; $8260
 	cmp #$10                    ; $8262
@@ -303,14 +303,14 @@ EnvelopeReadByte:  ; byte at $189B,x: >= $FB control, hi nibble = hold frames, l
 	lsr a                       ; $8267
 	lsr a                       ; $8268
 	lsr a                       ; $8269
-	sta $7799,x                 ; $826A
+	sta snd_env_timer,x         ; $826A
 @loc_1D_826D:
-	inc $779B,x                 ; $826D
-	lda ($E2),y                 ; $8270
+	inc snd_env_pos,x           ; $826D
+	lda (snd_tmp),y             ; $8270
 	and #$0F                    ; $8272
 	beq SetChannelVolume        ; $8274
 	sec                         ; $8276
-	sbc $77BF,x                 ; $8277
+	sbc snd_release_atten,x     ; $8277
 	bcc @loc_1D_8280            ; $827A
 	beq @loc_1D_8280            ; $827C
 	bne SetChannelVolume        ; $827E
@@ -318,100 +318,100 @@ EnvelopeReadByte:  ; byte at $189B,x: >= $FB control, hi nibble = hold frames, l
 	lda #$01                    ; $8280  ; (not seen executing)
 
 SetChannelVolume:  ; A -> $185B,x (current volume), then write it (falls into ApplyPitchSlide)
-	sta $775B,x                 ; $8282
+	sta snd_cur_volume,x        ; $8282
 
 WriteChannelVolume:
-	ora $775B,x                 ; $8285
+	ora snd_cur_volume,x        ; $8285
 	beq @loc_1D_8292            ; $8288
 	sec                         ; $828A
-	sbc $776D,x                 ; $828B
+	sbc snd_vol_attenuation,x   ; $828B
 	bcc @loc_1D_82AF            ; $828E
 	beq @loc_1D_82AF            ; $8290
 @loc_1D_8292:
-	sta $E2                     ; $8292
-	lda $7772,x                 ; $8294
+	sta snd_tmp                 ; $8292
+	lda snd_fx_flags,x          ; $8294
 	and #$20                    ; $8297
 	bne @loc_1D_82B3            ; $8299
-	lda $E2                     ; $829B
-	ora $7767,x                 ; $829D
+	lda snd_tmp                 ; $829B
+	ora snd_duty,x              ; $829D
 @loc_1D_82A0:
 	jsr ChannelRegisterOffset   ; $82A0
 	bcs @loc_1D_82AB            ; $82A3
 	sta SQ1_VOL,x               ; $82A5
 	jsr ApuDelay                ; $82A8
 @loc_1D_82AB:
-	ldx $7758                   ; $82AB
+	ldx snd_cur_channel         ; $82AB
 	rts                         ; $82AE
 @loc_1D_82AF:
 	lda #$01                    ; $82AF  ; (not seen executing)
 	bne @loc_1D_8292            ; $82B1  ; (not seen executing)
 @loc_1D_82B3:
-	lda $77B9,x                 ; $82B3  ; (not seen executing)
+	lda snd_duty_switch,x       ; $82B3  ; (not seen executing)
 	and #$F0                    ; $82B6  ; (not seen executing)
-	ora $E2                     ; $82B8  ; (not seen executing)
+	ora snd_tmp                 ; $82B8  ; (not seen executing)
 	jmp @loc_1D_82A0            ; $82BA  ; (not seen executing)
 
 EnvelopeControlByte:  ; same as UM6578
 	cmp #$FE                    ; $82BD
 	beq @loc_1D_82CF            ; $82BF
 	bcs EnvelopeEnd             ; $82C1
-	inc $779B,x                 ; $82C3  ; (not seen executing)
-	lda $779B,x                 ; $82C6  ; (not seen executing)
-	sta $779F,x                 ; $82C9  ; (not seen executing)
+	inc snd_env_pos,x           ; $82C3  ; (not seen executing)
+	lda snd_env_pos,x           ; $82C6  ; (not seen executing)
+	sta snd_env_loop_pos,x      ; $82C9  ; (not seen executing)
 	jmp EnvelopeReadByte        ; $82CC  ; (not seen executing)
 @loc_1D_82CF:
 	iny                         ; $82CF  ; (not seen executing)
-	inc $779D,x                 ; $82D0  ; (not seen executing)
-	lda ($E2),y                 ; $82D3  ; (not seen executing)
-	cmp $779D,x                 ; $82D5  ; (not seen executing)
+	inc snd_env_loop_count,x    ; $82D0  ; (not seen executing)
+	lda (snd_tmp),y             ; $82D3  ; (not seen executing)
+	cmp snd_env_loop_count,x    ; $82D5  ; (not seen executing)
 	bne @loc_1D_82EB            ; $82D8  ; (not seen executing)
 	lda #$00                    ; $82DA  ; (not seen executing)
-	sta $779D,x                 ; $82DC  ; (not seen executing)
-	sta $779F,x                 ; $82DF  ; (not seen executing)
-	inc $779B,x                 ; $82E2  ; (not seen executing)
-	inc $779B,x                 ; $82E5  ; (not seen executing)
+	sta snd_env_loop_count,x    ; $82DC  ; (not seen executing)
+	sta snd_env_loop_pos,x      ; $82DF  ; (not seen executing)
+	inc snd_env_pos,x           ; $82E2  ; (not seen executing)
+	inc snd_env_pos,x           ; $82E5  ; (not seen executing)
 	jmp EnvelopeReadByte        ; $82E8  ; (not seen executing)
 @loc_1D_82EB:
-	lda $779F,x                 ; $82EB  ; (not seen executing)
-	sta $779B,x                 ; $82EE  ; (not seen executing)
+	lda snd_env_loop_pos,x      ; $82EB  ; (not seen executing)
+	sta snd_env_pos,x           ; $82EE  ; (not seen executing)
 	jmp EnvelopeReadByte        ; $82F1  ; (not seen executing)
 	.byte $BE, $9B, $77, $50, $49, $BE, $5B, $77, $50, $06, $DD, $5B, $77, $2C, $82, $82; $82F4 unread
 	.byte $FE, $5B, $77, $60                                      ; $8304 unread
-	lda $7713,x                 ; $8308
+	lda snd_channel_flags,x     ; $8308
 	and #$02                    ; $830B
 	bne EnvelopeReleasePhase    ; $830D
 
 CheckNoteRelease:  ; once remaining note time < $18A1,x switch envelope phase to 6 (release)
-	lda $7713,x                 ; $830F
+	lda snd_channel_flags,x     ; $830F
 	and #$06                    ; $8312
 	cmp #$06                    ; $8314
 	beq Envelope_Rts            ; $8316
-	lda $7701,x                 ; $8318
-	cmp $77A1,x                 ; $831B
+	lda snd_note_timer,x        ; $8318
+	cmp snd_release_point,x     ; $831B
 	bcs Envelope_Rts            ; $831E
-	lda $7713,x                 ; $8320
+	lda snd_channel_flags,x     ; $8320
 	ora #$06                    ; $8323
-	sta $7713,x                 ; $8325
-	lda $77B9,x                 ; $8328
+	sta snd_channel_flags,x     ; $8325
+	lda snd_duty_switch,x       ; $8328
 	and #$0C                    ; $832B
 	bne SetReleaseVolumeFixed   ; $832D
 	jmp ReleaseDutySwitch       ; $832F
 
 ReleaseDutySwitch:  ; $18B9,x bit1: enable alternate duty ($1872,x bit5) at release
-	lda $77B9,x                 ; $8332
+	lda snd_duty_switch,x       ; $8332
 	and #$02                    ; $8335
 	beq @loc_1D_8341            ; $8337
-	lda $7772,x                 ; $8339  ; (not seen executing)
+	lda snd_fx_flags,x          ; $8339  ; (not seen executing)
 	ora #$20                    ; $833C  ; (not seen executing)
-	sta $7772,x                 ; $833E  ; (not seen executing)
+	sta snd_fx_flags,x          ; $833E  ; (not seen executing)
 @loc_1D_8341:
 	rts                         ; $8341
 
 EnvelopeEnd:  ; envelope $FF: phase bits -> 4 (sustain)
-	lda $7713,x                 ; $8342
+	lda snd_channel_flags,x     ; $8342
 	ora #$04                    ; $8345
 	and #$FD                    ; $8347
-	sta $7713,x                 ; $8349
+	sta snd_channel_flags,x     ; $8349
 
 Envelope_Rts:  ; same as UM6578
 	rts                         ; $834C
@@ -419,87 +419,87 @@ Envelope_Rts:  ; same as UM6578
 SetReleaseVolumeFixed:  ; release volume = ($18B9,x & $0C) >> 2
 	lsr a                       ; $834D  ; (not seen executing)
 	lsr a                       ; $834E  ; (not seen executing)
-	sta $E2                     ; $834F  ; (not seen executing)
+	sta snd_tmp                 ; $834F  ; (not seen executing)
 	jsr ReleaseDutySwitch       ; $8351  ; (not seen executing)
-	lda $E2                     ; $8354  ; (not seen executing)
+	lda snd_tmp                 ; $8354  ; (not seen executing)
 	jmp SetChannelVolume        ; $8356  ; (not seen executing)
 
 EnvelopeReleasePhase:  ; phase 6: echo replay, then fade by release rate $18A5,x
-	lda $77BB,x                 ; $8359
+	lda snd_echo_ctrl,x         ; $8359
 	bmi @loc_1D_8388            ; $835C
-	sty $E2                     ; $835E  ; (not seen executing)
-	lda $77BB,x                 ; $8360  ; (not seen executing)
+	sty snd_tmp                 ; $835E  ; (not seen executing)
+	lda snd_echo_ctrl,x         ; $8360  ; (not seen executing)
 	and #$0F                    ; $8363  ; (not seen executing)
-	sta $E4                     ; $8365  ; (not seen executing)
-	lda $77BD,x                 ; $8367  ; (not seen executing)
+	sta snd_tmp2                ; $8365  ; (not seen executing)
+	lda snd_echo_index,x        ; $8367  ; (not seen executing)
 	sec                         ; $836A  ; (not seen executing)
 	sbc #$01                    ; $836B  ; (not seen executing)
 	and #$03                    ; $836D  ; (not seen executing)
 	sec                         ; $836F  ; (not seen executing)
-	sbc $E4                     ; $8370  ; (not seen executing)
+	sbc snd_tmp2                ; $8370  ; (not seen executing)
 	and #$03                    ; $8372  ; (not seen executing)
 	cpx #$01                    ; $8374  ; (not seen executing)
 	bne @loc_1D_837A            ; $8376  ; (not seen executing)
 	ora #$04                    ; $8378  ; (not seen executing)
 @loc_1D_837A:
 	tay                         ; $837A  ; (not seen executing)
-	lda $77C1,y                 ; $837B  ; (not seen executing)
-	sta $EC                     ; $837E  ; (not seen executing)
-	lda $77C9,y                 ; $8380  ; (not seen executing)
-	sta $ED                     ; $8383  ; (not seen executing)
+	lda snd_echo_period_lo,y    ; $837B  ; (not seen executing)
+	sta snd_period_lo           ; $837E  ; (not seen executing)
+	lda snd_echo_period_hi,y    ; $8380  ; (not seen executing)
+	sta snd_period_hi           ; $8383  ; (not seen executing)
 	jsr WriteChannelPeriodHi    ; $8385  ; (not seen executing)
 @loc_1D_8388:
-	lda $77B9,x                 ; $8388
+	lda snd_duty_switch,x       ; $8388
 	and #$0C                    ; $838B
 	bne Envelope_Rts            ; $838D
-	lda $7797,x                 ; $838F
+	lda snd_envelope_id,x       ; $838F
 	bmi @loc_1D_83B9            ; $8392
-	lda $779B,x                 ; $8394
+	lda snd_env_pos,x           ; $8394
 	bmi @loc_1D_83B9            ; $8397
-	dec $77A7,x                 ; $8399
+	dec snd_release_timer,x     ; $8399
 	beq @loc_1D_83A1            ; $839C
 	jmp EnvelopeStep            ; $839E  ; (not seen executing)
 @loc_1D_83A1:
-	inc $77BF,x                 ; $83A1
-	lda $77BF,x                 ; $83A4
+	inc snd_release_atten,x     ; $83A1
+	lda snd_release_atten,x     ; $83A4
 	cmp #$10                    ; $83A7
 	bcc @loc_1D_83B0            ; $83A9
 	lda #$0F                    ; $83AB  ; (not seen executing)
-	sta $77BF,x                 ; $83AD  ; (not seen executing)
+	sta snd_release_atten,x     ; $83AD  ; (not seen executing)
 @loc_1D_83B0:
-	lda $77A5,x                 ; $83B0
-	sta $77A7,x                 ; $83B3
+	lda snd_release_rate,x      ; $83B0
+	sta snd_release_timer,x     ; $83B3
 	jmp EnvelopeStep            ; $83B6
 @loc_1D_83B9:
-	dec $77A7,x                 ; $83B9  ; (not seen executing)
+	dec snd_release_timer,x     ; $83B9  ; (not seen executing)
 	bne Envelope_Rts            ; $83BC  ; (not seen executing)
-	lda $77A5,x                 ; $83BE  ; (not seen executing)
-	sta $77A7,x                 ; $83C1  ; (not seen executing)
-	dec $775B,x                 ; $83C4  ; (not seen executing)
+	lda snd_release_rate,x      ; $83BE  ; (not seen executing)
+	sta snd_release_timer,x     ; $83C1  ; (not seen executing)
+	dec snd_cur_volume,x        ; $83C4  ; (not seen executing)
 	bmi @loc_1D_83D2            ; $83C7  ; (not seen executing)
 	lda #$01                    ; $83C9  ; (not seen executing)
-	cmp $775B,x                 ; $83CB  ; (not seen executing)
+	cmp snd_cur_volume,x        ; $83CB  ; (not seen executing)
 	beq @loc_1D_83D2            ; $83CE  ; (not seen executing)
 	bcs @loc_1D_83D8            ; $83D0  ; (not seen executing)
 @loc_1D_83D2:
-	lda $775B,x                 ; $83D2  ; (not seen executing)
+	lda snd_cur_volume,x        ; $83D2  ; (not seen executing)
 	jmp WriteChannelVolume      ; $83D5  ; (not seen executing)
 @loc_1D_83D8:
-	inc $775B,x                 ; $83D8  ; (not seen executing)
+	inc snd_cur_volume,x        ; $83D8  ; (not seen executing)
 	rts                         ; $83DB  ; (not seen executing)
 
 Unref_02_83DC:  ; same as UM6578
-	lda $77B1,x                 ; $83DC  ; (not seen executing)
+	lda snd_vibrato_id,x        ; $83DC  ; (not seen executing)
 	asl a                       ; $83DF  ; (not seen executing)
 	tay                         ; $83E0  ; (not seen executing)
 	lda EnvelopePtrTable,y      ; $83E1  ; (not seen executing)
-	sta $E2                     ; $83E4  ; (not seen executing)
+	sta snd_tmp                 ; $83E4  ; (not seen executing)
 	iny                         ; $83E6  ; (not seen executing)
 	lda EnvelopePtrTable,y      ; $83E7  ; (not seen executing)
 	sta $E3                     ; $83EA  ; (not seen executing)
-	lda $77B3,x                 ; $83EC  ; (not seen executing)
+	lda snd_vibrato_pos,x       ; $83EC  ; (not seen executing)
 	tay                         ; $83EF  ; (not seen executing)
-	lda ($E2),y                 ; $83F0  ; (not seen executing)
+	lda (snd_tmp),y             ; $83F0  ; (not seen executing)
 	cmp #$FB                    ; $83F2  ; (not seen executing)
 	bcs VibratoControlByte      ; $83F4  ; (not seen executing)
 	cmp #$10                    ; $83F6  ; (not seen executing)
@@ -508,12 +508,12 @@ Unref_02_83DC:  ; same as UM6578
 	lsr a                       ; $83FB  ; (not seen executing)
 	lsr a                       ; $83FC  ; (not seen executing)
 	lsr a                       ; $83FD  ; (not seen executing)
-	sta $77AD,x                 ; $83FE  ; (not seen executing)
+	sta snd_vibrato_timer,x     ; $83FE  ; (not seen executing)
 @loc_1D_8401:
-	inc $77B3,x                 ; $8401  ; (not seen executing)
-	lda ($E2),y                 ; $8404  ; (not seen executing)
+	inc snd_vibrato_pos,x       ; $8401  ; (not seen executing)
+	lda (snd_tmp),y             ; $8404  ; (not seen executing)
 	and #$0F                    ; $8406  ; (not seen executing)
-	sta $E2                     ; $8408  ; (not seen executing)
+	sta snd_tmp                 ; $8408  ; (not seen executing)
 	cmp #$08                    ; $840A  ; (not seen executing)
 	bcs @loc_1D_8415            ; $840C  ; (not seen executing)
 	jsr MulByVibratoDepth       ; $840E  ; (not seen executing)
@@ -522,84 +522,84 @@ Unref_02_83DC:  ; same as UM6578
 @loc_1D_8415:
 	lda #$10                    ; $8415  ; (not seen executing)
 	sec                         ; $8417  ; (not seen executing)
-	sbc $E2                     ; $8418  ; (not seen executing)
-	sta $E2                     ; $841A  ; (not seen executing)
+	sbc snd_tmp                 ; $8418  ; (not seen executing)
+	sta snd_tmp                 ; $841A  ; (not seen executing)
 	jsr MulByVibratoDepth       ; $841C  ; (not seen executing)
 	jsr SubFromNotePeriod       ; $841F  ; (not seen executing)
 	rts                         ; $8422  ; (not seen executing)
 
 MulByVibratoDepth:  ; $E2 *= $18AF,x (vibrato depth)
-	lda $77AF,x                 ; $8423  ; (not seen executing)
+	lda snd_vibrato_depth,x     ; $8423  ; (not seen executing)
 	tax                         ; $8426  ; (not seen executing)
-	lda $E2                     ; $8427  ; (not seen executing)
+	lda snd_tmp                 ; $8427  ; (not seen executing)
 @loc_1D_8429:
 	dex                         ; $8429  ; (not seen executing)
 	beq @loc_1D_8432            ; $842A  ; (not seen executing)
 	clc                         ; $842C  ; (not seen executing)
-	adc $E2                     ; $842D  ; (not seen executing)
+	adc snd_tmp                 ; $842D  ; (not seen executing)
 	jmp @loc_1D_8429            ; $842F  ; (not seen executing)
 @loc_1D_8432:
-	ldx $7758                   ; $8432  ; (not seen executing)
-	sta $E2                     ; $8435  ; (not seen executing)
+	ldx snd_cur_channel         ; $8432  ; (not seen executing)
+	sta snd_tmp                 ; $8435  ; (not seen executing)
 	rts                         ; $8437  ; (not seen executing)
 
 AddToNotePeriod:  ; ($EC,$ED) = base period ($1891/$1894,x) + A
 	clc                         ; $8438  ; (not seen executing)
-	adc $7791,x                 ; $8439  ; (not seen executing)
-	sta $EC                     ; $843C  ; (not seen executing)
+	adc snd_base_period_lo,x    ; $8439  ; (not seen executing)
+	sta snd_period_lo           ; $843C  ; (not seen executing)
 	bcc @loc_1D_8448            ; $843E  ; (not seen executing)
-	lda $7794,x                 ; $8440  ; (not seen executing)
-	sta $ED                     ; $8443  ; (not seen executing)
-	inc $ED                     ; $8445  ; (not seen executing)
+	lda snd_base_period_hi,x    ; $8440  ; (not seen executing)
+	sta snd_period_hi           ; $8443  ; (not seen executing)
+	inc snd_period_hi           ; $8445  ; (not seen executing)
 	rts                         ; $8447  ; (not seen executing)
 @loc_1D_8448:
-	lda $7794,x                 ; $8448  ; (not seen executing)
-	sta $ED                     ; $844B  ; (not seen executing)
+	lda snd_base_period_hi,x    ; $8448  ; (not seen executing)
+	sta snd_period_hi           ; $844B  ; (not seen executing)
 	rts                         ; $844D  ; (not seen executing)
 
 SubFromNotePeriod:  ; ($EC,$ED) = base period - $E2
-	lda $7791,x                 ; $844E  ; (not seen executing)
+	lda snd_base_period_lo,x    ; $844E  ; (not seen executing)
 	sec                         ; $8451  ; (not seen executing)
-	sbc $E2                     ; $8452  ; (not seen executing)
+	sbc snd_tmp                 ; $8452  ; (not seen executing)
 	bcs @loc_1D_8460            ; $8454  ; (not seen executing)
-	sta $EC                     ; $8456  ; (not seen executing)
-	lda $7794,x                 ; $8458  ; (not seen executing)
-	sta $ED                     ; $845B  ; (not seen executing)
-	dec $ED                     ; $845D  ; (not seen executing)
+	sta snd_period_lo           ; $8456  ; (not seen executing)
+	lda snd_base_period_hi,x    ; $8458  ; (not seen executing)
+	sta snd_period_hi           ; $845B  ; (not seen executing)
+	dec snd_period_hi           ; $845D  ; (not seen executing)
 	rts                         ; $845F  ; (not seen executing)
 @loc_1D_8460:
-	sta $EC                     ; $8460  ; (not seen executing)
-	lda $7794,x                 ; $8462  ; (not seen executing)
-	sta $ED                     ; $8465  ; (not seen executing)
+	sta snd_period_lo           ; $8460  ; (not seen executing)
+	lda snd_base_period_hi,x    ; $8462  ; (not seen executing)
+	sta snd_period_hi           ; $8465  ; (not seen executing)
 	rts                         ; $8467  ; (not seen executing)
 
 VibratoControlByte:  ; same as UM6578
 	cmp #$FE                    ; $8468  ; (not seen executing)
 	beq @loc_1D_847A            ; $846A  ; (not seen executing)
 	bcs @loc_1D_849F            ; $846C  ; (not seen executing)
-	inc $77B3,x                 ; $846E  ; (not seen executing)
-	lda $77B3,x                 ; $8471  ; (not seen executing)
-	sta $77B5,x                 ; $8474  ; (not seen executing)
+	inc snd_vibrato_pos,x       ; $846E  ; (not seen executing)
+	lda snd_vibrato_pos,x       ; $8471  ; (not seen executing)
+	sta snd_vibrato_loop_pos,x  ; $8474  ; (not seen executing)
 	jmp Unref_02_83DC           ; $8477  ; (not seen executing)
 @loc_1D_847A:
 	iny                         ; $847A  ; (not seen executing)
-	inc $77B7,x                 ; $847B  ; (not seen executing)
-	lda ($E2),y                 ; $847E  ; (not seen executing)
-	cmp $77B7,x                 ; $8480  ; (not seen executing)
+	inc snd_vibrato_loop_count,x; $847B  ; (not seen executing)
+	lda (snd_tmp),y             ; $847E  ; (not seen executing)
+	cmp snd_vibrato_loop_count,x; $8480  ; (not seen executing)
 	bne @loc_1D_8496            ; $8483  ; (not seen executing)
 	lda #$00                    ; $8485  ; (not seen executing)
-	sta $77B7,x                 ; $8487  ; (not seen executing)
-	sta $77B5,x                 ; $848A  ; (not seen executing)
-	inc $77B3,x                 ; $848D  ; (not seen executing)
-	inc $77B3,x                 ; $8490  ; (not seen executing)
+	sta snd_vibrato_loop_count,x; $8487  ; (not seen executing)
+	sta snd_vibrato_loop_pos,x  ; $848A  ; (not seen executing)
+	inc snd_vibrato_pos,x       ; $848D  ; (not seen executing)
+	inc snd_vibrato_pos,x       ; $8490  ; (not seen executing)
 	jmp Unref_02_83DC           ; $8493  ; (not seen executing)
 @loc_1D_8496:
-	lda $77B5,x                 ; $8496  ; (not seen executing)
-	sta $77B3,x                 ; $8499  ; (not seen executing)
+	lda snd_vibrato_loop_pos,x  ; $8496  ; (not seen executing)
+	sta snd_vibrato_pos,x       ; $8499  ; (not seen executing)
 	jmp Unref_02_83DC           ; $849C  ; (not seen executing)
 @loc_1D_849F:
 	lda #$FF                    ; $849F  ; (not seen executing)
-	sta $77AD,x                 ; $84A1  ; (not seen executing)
+	sta snd_vibrato_timer,x     ; $84A1  ; (not seen executing)
 	rts                         ; $84A4  ; (not seen executing)
 
 ParseChannelData:  ; same as UM6578
@@ -608,10 +608,10 @@ ParseChannelData:  ; same as UM6578
 	jmp ParseSfxData            ; $84A8
 
 ParseMusicData:  ; music format: $00-$BF note, $Cn rest, $Dn instrument, $En octave/ext, $Fn control
-	lda $7758                   ; $84AB
+	lda snd_cur_channel         ; $84AB
 	cmp #$03                    ; $84AE
 	beq ParseDrumData           ; $84B0
-	lda ($E0),y                 ; $84B2
+	lda (snd_data_ptr),y        ; $84B2
 	and #$F0                    ; $84B4
 	cmp #$C0                    ; $84B6
 	bcs @loc_1D_84BD            ; $84B8
@@ -623,21 +623,21 @@ ParseMusicData:  ; music format: $00-$BF note, $Cn rest, $Dn instrument, $En oct
 	lsr a                       ; $84C1
 	tax                         ; $84C2
 	lda MusicCmdHandlers,x      ; $84C3
-	sta $E2                     ; $84C6
+	sta snd_tmp                 ; $84C6
 	inx                         ; $84C8
 	lda MusicCmdHandlers,x      ; $84C9
 	sta $E3                     ; $84CC
-	ldx $7758                   ; $84CE
-	lda ($E0),y                 ; $84D1
+	ldx snd_cur_channel         ; $84CE
+	lda (snd_data_ptr),y        ; $84D1
 	and #$0F                    ; $84D3
-	jmp ($00E2)                 ; $84D5
+	jmp (snd_tmp)               ; $84D5
 
 ParseDrumData:  ; channel 3 (drum track) format
-	lda ($E0),y                 ; $84D8  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $84D8  ; (not seen executing)
 	and #$F0                    ; $84DA  ; (not seen executing)
 	cmp #$F0                    ; $84DC  ; (not seen executing)
 	bne @loc_1D_84EE            ; $84DE  ; (not seen executing)
-	lda ($E0),y                 ; $84E0  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $84E0  ; (not seen executing)
 	and #$0F                    ; $84E2  ; (not seen executing)
 	cmp #$0B                    ; $84E4  ; (not seen executing)
 	bcs @loc_1D_84EB            ; $84E6  ; (not seen executing)
@@ -651,17 +651,17 @@ ParseDrumData:  ; channel 3 (drum track) format
 	beq @loc_1D_84F9            ; $84F4  ; (not seen executing)
 	jmp SetNoteLength           ; $84F6  ; (not seen executing)
 @loc_1D_84F9:
-	lda ($E0),y                 ; $84F9  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $84F9  ; (not seen executing)
 	and #$0F                    ; $84FB  ; (not seen executing)
-	sta $770D,x                 ; $84FD  ; (not seen executing)
-	lda $7713,x                 ; $8500  ; (not seen executing)
+	sta snd_length_unit,x       ; $84FD  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8500  ; (not seen executing)
 	and #$7F                    ; $8503  ; (not seen executing)
-	sta $7713,x                 ; $8505  ; (not seen executing)
+	sta snd_channel_flags,x     ; $8505  ; (not seen executing)
 	iny                         ; $8508  ; (not seen executing)
 	jmp ParseDrumData           ; $8509  ; (not seen executing)
 
 Unref_02_850C:  ; same as UM6578
-	lda ($E0),y                 ; $850C  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $850C  ; (not seen executing)
 	lsr a                       ; $850E  ; (not seen executing)
 	lsr a                       ; $850F  ; (not seen executing)
 	lsr a                       ; $8510  ; (not seen executing)
@@ -680,21 +680,21 @@ Unref_02_850C:  ; same as UM6578
 	lda $7716                   ; $8522  ; (not seen executing)
 	bmi PlayDrumKitSample       ; $8525  ; (not seen executing)
 	lda DrumSoundTable,x        ; $8527  ; (not seen executing)
-	ldx $7758                   ; $852A  ; (not seen executing)
+	ldx snd_cur_channel         ; $852A  ; (not seen executing)
 	cmp #$37                    ; $852D  ; (not seen executing)
 	bcs PlayDmcSound            ; $852F  ; (not seen executing)
 	jmp PlayDrumSound           ; $8531  ; (not seen executing)
 
 DrumCmdSelectKit:  ; drum $En: use DMC kit, $1884 = 3/$0F/$1B by n
-	lda $7713,x                 ; $8534  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8534  ; (not seen executing)
 	ora #$80                    ; $8537  ; (not seen executing)
-	sta $7713,x                 ; $8539  ; (not seen executing)
-	lda ($E0),y                 ; $853C  ; (not seen executing)
+	sta snd_channel_flags,x     ; $8539  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $853C  ; (not seen executing)
 	and #$0F                    ; $853E  ; (not seen executing)
 	cmp #$04                    ; $8540  ; (not seen executing)
 	bne @loc_1D_854D            ; $8542  ; (not seen executing)
 	lda #$03                    ; $8544  ; (not seen executing)
-	sta $7784                   ; $8546  ; (not seen executing)
+	sta snd_drum_kit_offset     ; $8546  ; (not seen executing)
 @loc_1D_8549:
 	iny                         ; $8549  ; (not seen executing)
 	jmp ParseDrumData           ; $854A  ; (not seen executing)
@@ -702,24 +702,24 @@ DrumCmdSelectKit:  ; drum $En: use DMC kit, $1884 = 3/$0F/$1B by n
 	cmp #$03                    ; $854D  ; (not seen executing)
 	bne @loc_1D_8556            ; $854F  ; (not seen executing)
 	lda #$0F                    ; $8551  ; (not seen executing)
-	sta $7784                   ; $8553  ; (not seen executing)
+	sta snd_drum_kit_offset     ; $8553  ; (not seen executing)
 @loc_1D_8556:
 	bne @loc_1D_8549            ; $8556  ; (not seen executing)
 	lda #$1B                    ; $8558  ; (not seen executing)
-	sta $7784                   ; $855A  ; (not seen executing)
+	sta snd_drum_kit_offset     ; $855A  ; (not seen executing)
 	bne @loc_1D_8549            ; $855D  ; (not seen executing)
 
 PlayDrumKitSample:  ; DMC sample = drum number + $1884
 	txa                         ; $855F  ; (not seen executing)
 	clc                         ; $8560  ; (not seen executing)
-	adc $7784                   ; $8561  ; (not seen executing)
+	adc snd_drum_kit_offset     ; $8561  ; (not seen executing)
 	bne PlayDmcSample           ; $8564  ; (not seen executing)
 
 PlayDmcSound:  ; sound numbers >= $37: DMC sample (A - $35)
 	sec                         ; $8566  ; (not seen executing)
 	sbc #$35                    ; $8567  ; (not seen executing)
-	sta $775E                   ; $8569  ; (not seen executing)
-	lda $775E                   ; $856C  ; (not seen executing)
+	sta snd_new_sound           ; $8569  ; (not seen executing)
+	lda snd_new_sound           ; $856C  ; (not seen executing)
 
 PlayDmcSample:  ; A = sample index: DMC registers from DmcSample* (4 bytes per sample)
 	asl a                       ; $856F  ; (not seen executing)
@@ -741,7 +741,7 @@ PlayDmcSample:  ; A = sample index: DMC registers from DmcSample* (4 bytes per s
 	rts                         ; $8596  ; (not seen executing)
 
 ParseSfxData:  ; same as UM6578
-	lda ($E0),y                 ; $8597
+	lda (snd_data_ptr),y        ; $8597
 	cmp #$E6                    ; $8599
 	bcs @loc_1D_85A0            ; $859B
 	jmp @loc_1D_85B5            ; $859D
@@ -753,7 +753,7 @@ ParseSfxData:  ; same as UM6578
 	bcc @loc_1D_85AD            ; $85A8
 	jmp ControlCmd              ; $85AA
 @loc_1D_85AD:
-	lda ($E0),y                 ; $85AD
+	lda (snd_data_ptr),y        ; $85AD
 	bne @loc_1D_85B5            ; $85AF
 @loc_1D_85B1:
 	cpx #$05                    ; $85B1
@@ -762,52 +762,52 @@ ParseSfxData:  ; same as UM6578
 	and #$F0                    ; $85B5
 	cmp #$00                    ; $85B7
 	bne @loc_1D_862E            ; $85B9
-	lda ($E0),y                 ; $85BB
+	lda (snd_data_ptr),y        ; $85BB
 	and #$0F                    ; $85BD
 	bne @loc_1D_85C4            ; $85BF
 	jmp @loc_1D_862E            ; $85C1
 @loc_1D_85C4:
-	sta $770D,x                 ; $85C4
-	lda $7713,x                 ; $85C7
+	sta snd_length_unit,x       ; $85C4
+	lda snd_channel_flags,x     ; $85C7
 	and #$F9                    ; $85CA
-	sta $7713,x                 ; $85CC
+	sta snd_channel_flags,x     ; $85CC
 	iny                         ; $85CF
-	lda ($E0),y                 ; $85D0
+	lda (snd_data_ptr),y        ; $85D0
 	cpx #$02                    ; $85D2
 	beq @loc_1D_861C            ; $85D4
 	cpx #$05                    ; $85D6
 	bne @loc_1D_85E2            ; $85D8
 	lda #$30                    ; $85DA
-	sta $7767,x                 ; $85DC
+	sta snd_duty,x              ; $85DC
 	jmp @loc_1D_8626            ; $85DF
 @loc_1D_85E2:
-	sta $7767,x                 ; $85E2
+	sta snd_duty,x              ; $85E2
 	iny                         ; $85E5
-	lda ($E0),y                 ; $85E6
+	lda (snd_data_ptr),y        ; $85E6
 	cmp #$88                    ; $85E8
 	beq @loc_1D_860F            ; $85EA
-	lda $7713,x                 ; $85EC
+	lda snd_channel_flags,x     ; $85EC
 	ora #$80                    ; $85EF
-	sta $7713,x                 ; $85F1
-	lda ($E0),y                 ; $85F4
+	sta snd_channel_flags,x     ; $85F1
+	lda (snd_data_ptr),y        ; $85F4
 @loc_1D_85F6:
 	cpx #$04                    ; $85F6
 	bne @loc_1D_85FD            ; $85F8
-	sta $777A                   ; $85FA
+	sta snd_sfx_sweep           ; $85FA
 @loc_1D_85FD:
 	jsr ChannelRegisterOffset   ; $85FD
 	bcs @loc_1D_8608            ; $8600
 	sta SQ1_SWEEP,x             ; $8602
 	jsr ApuDelay                ; $8605
 @loc_1D_8608:
-	ldx $7758                   ; $8608
+	ldx snd_cur_channel         ; $8608
 	iny                         ; $860B
 @loc_1D_860C:
 	jmp ParseSfxData            ; $860C
 @loc_1D_860F:
-	lda $7713,x                 ; $860F
+	lda snd_channel_flags,x     ; $860F
 	and #$7F                    ; $8612
-	sta $7713,x                 ; $8614
+	sta snd_channel_flags,x     ; $8614
 	lda #$7F                    ; $8617
 	jmp @loc_1D_85F6            ; $8619
 @loc_1D_861C:
@@ -823,72 +823,72 @@ ParseSfxData:  ; same as UM6578
 @loc_1D_862E:
 	cpx #$05                    ; $862E
 	bne @loc_1D_8639            ; $8630
-	lda ($E0),y                 ; $8632
+	lda (snd_data_ptr),y        ; $8632
 	cmp #$10                    ; $8634
 	bne @loc_1D_8639            ; $8636
 	iny                         ; $8638  ; (not seen executing)
 @loc_1D_8639:
-	lda $770D,x                 ; $8639
-	sta $7701,x                 ; $863C
-	lda ($E0),y                 ; $863F
+	lda snd_length_unit,x       ; $8639
+	sta snd_note_timer,x        ; $863C
+	lda (snd_data_ptr),y        ; $863F
 	cpx #$02                    ; $8641
 	beq @loc_1D_8668            ; $8643
 	lsr a                       ; $8645
 	lsr a                       ; $8646
 	lsr a                       ; $8647
 	lsr a                       ; $8648
-	sta $7761,x                 ; $8649
+	sta snd_volume,x            ; $8649
 	cpx #$05                    ; $864C
 	beq @loc_1D_865A            ; $864E
-	lda $7767,x                 ; $8650
+	lda snd_duty,x              ; $8650
 	and #$10                    ; $8653
 	beq @loc_1D_8684            ; $8655
-	lda $7761,x                 ; $8657
+	lda snd_volume,x            ; $8657
 @loc_1D_865A:
-	ora $7767,x                 ; $865A
+	ora snd_duty,x              ; $865A
 @loc_1D_865D:
 	jsr ChannelRegisterOffset   ; $865D
 	bcs @loc_1D_8668            ; $8660
 	sta SQ1_VOL,x               ; $8662
 	jsr ApuDelay                ; $8665
 @loc_1D_8668:
-	ldx $7758                   ; $8668
-	lda ($E0),y                 ; $866B
+	ldx snd_cur_channel         ; $8668
+	lda (snd_data_ptr),y        ; $866B
 	and #$0F                    ; $866D
 	cpx #$05                    ; $866F
 	beq @loc_1D_867C            ; $8671
-	sta $ED                     ; $8673
-	lda ($E0),y                 ; $8675
+	sta snd_period_hi           ; $8673
+	lda (snd_data_ptr),y        ; $8675
 	beq @loc_1D_867C            ; $8677
 	iny                         ; $8679
-	lda ($E0),y                 ; $867A
+	lda (snd_data_ptr),y        ; $867A
 @loc_1D_867C:
-	sta $EC                     ; $867C
+	sta snd_period_lo           ; $867C
 	jsr WriteChannelRegisters   ; $867E
 	jmp SaveChannelDataPtr      ; $8681
 @loc_1D_8684:
-	lda $7767,x                 ; $8684  ; (not seen executing)
+	lda snd_duty,x              ; $8684  ; (not seen executing)
 	jmp @loc_1D_865D            ; $8687  ; (not seen executing)
 
 TriangleNoteStart:  ; TRI_LINEAR = $1863 scaled by note length, then pitch
-	lda ($E0),y                 ; $868A
+	lda (snd_data_ptr),y        ; $868A
 	and #$0F                    ; $868C
 	tax                         ; $868E
 	inx                         ; $868F
 	lda #$00                    ; $8690
-	sta $7764                   ; $8692
-	lda $7763                   ; $8695
-	sta $E2                     ; $8698
+	sta snd_tri_decay_timer     ; $8692
+	lda snd_tri_linear_param    ; $8695
+	sta snd_tmp                 ; $8698
 	beq @loc_1D_86B3            ; $869A
 	cmp #$80                    ; $869C
 	bcs @loc_1D_86CA            ; $869E
-	inc $E2                     ; $86A0
-	lda $E2                     ; $86A2
+	inc snd_tmp                 ; $86A0
+	lda snd_tmp                 ; $86A2
 @loc_1D_86A4:
 	dex                         ; $86A4
 	beq @loc_1D_86AF            ; $86A5
 	clc                         ; $86A7
-	adc $E2                     ; $86A8
+	adc snd_tmp                 ; $86A8
 	bcs @loc_1D_86B3            ; $86AA
 	jmp @loc_1D_86A4            ; $86AC
 @loc_1D_86AF:
@@ -899,9 +899,9 @@ TriangleNoteStart:  ; TRI_LINEAR = $1863 scaled by note length, then pitch
 @loc_1D_86B5:
 	sta TRI_LINEAR              ; $86B5
 	jsr ApuDelay                ; $86B8
-	sta $7789                   ; $86BB
-	ldx $7758                   ; $86BE
-	lda $7772,x                 ; $86C1
+	sta snd_tri_linear          ; $86BB
+	ldx snd_cur_channel         ; $86BE
+	lda snd_fx_flags,x          ; $86C1
 	bpl @loc_1D_86C7            ; $86C4
 	rts                         ; $86C6  ; (not seen executing)
 @loc_1D_86C7:
@@ -913,49 +913,49 @@ TriangleNoteStart:  ; TRI_LINEAR = $1863 scaled by note length, then pitch
 
 NoteStartNoEnvelope:  ; $1897 bit7: fixed volume $1861,x, envelope phase 2 (linear decay)
 	lda #$01                    ; $86D0  ; (not seen executing)
-	sta $7799,x                 ; $86D2  ; (not seen executing)
-	lda $7761,x                 ; $86D5  ; (not seen executing)
+	sta snd_env_timer,x         ; $86D2  ; (not seen executing)
+	lda snd_volume,x            ; $86D5  ; (not seen executing)
 	jsr SetChannelVolume        ; $86D8  ; (not seen executing)
-	lda $7797,x                 ; $86DB  ; (not seen executing)
+	lda snd_envelope_id,x       ; $86DB  ; (not seen executing)
 	and #$0F                    ; $86DE  ; (not seen executing)
-	sta $779B,x                 ; $86E0  ; (not seen executing)
-	lda $7713,x                 ; $86E3  ; (not seen executing)
+	sta snd_env_pos,x           ; $86E0  ; (not seen executing)
+	lda snd_channel_flags,x     ; $86E3  ; (not seen executing)
 	and #$BB                    ; $86E6  ; (not seen executing)
 	ora #$02                    ; $86E8  ; (not seen executing)
-	sta $7713,x                 ; $86EA  ; (not seen executing)
-	lda $7772,x                 ; $86ED  ; (not seen executing)
+	sta snd_channel_flags,x     ; $86EA  ; (not seen executing)
+	lda snd_fx_flags,x          ; $86ED  ; (not seen executing)
 	and #$DF                    ; $86F0  ; (not seen executing)
-	sta $7772,x                 ; $86F2  ; (not seen executing)
+	sta snd_fx_flags,x          ; $86F2  ; (not seen executing)
 	jmp ComputeNotePeriod       ; $86F5  ; (not seen executing)
 
 ResetNoteDuty:  ; alternate duty ($1872,x bit5) on only if $18B9,x bit0
-	lda $7772,x                 ; $86F8
+	lda snd_fx_flags,x          ; $86F8
 	and #$DF                    ; $86FB
-	sta $7772,x                 ; $86FD
-	lda $77B9,x                 ; $8700
+	sta snd_fx_flags,x          ; $86FD
+	lda snd_duty_switch,x       ; $8700
 	lsr a                       ; $8703
 	bcc @loc_1D_870E            ; $8704
-	lda $7772,x                 ; $8706  ; (not seen executing)
+	lda snd_fx_flags,x          ; $8706  ; (not seen executing)
 	ora #$20                    ; $8709  ; (not seen executing)
-	sta $7772,x                 ; $870B  ; (not seen executing)
+	sta snd_fx_flags,x          ; $870B  ; (not seen executing)
 @loc_1D_870E:
 	rts                         ; $870E
 
 LookupPeriodNegTranspose:  ; negative transpose: index into NotePeriodTableLowOctave
 	and #$7F                    ; $870F  ; (not seen executing)
-	sta $E4                     ; $8711  ; (not seen executing)
+	sta snd_tmp2                ; $8711  ; (not seen executing)
 	txa                         ; $8713  ; (not seen executing)
 	sec                         ; $8714  ; (not seen executing)
-	sbc $E4                     ; $8715  ; (not seen executing)
+	sbc snd_tmp2                ; $8715  ; (not seen executing)
 	bcs LookupNotePeriodIndexed ; $8717  ; (not seen executing)
 	sec                         ; $8719  ; (not seen executing)
 	sbc #$E8                    ; $871A  ; (not seen executing)
 	tax                         ; $871C  ; (not seen executing)
 	lda NotePeriodTableLowOctave,x; $871D  ; (not seen executing)
-	sta $EC                     ; $8720  ; (not seen executing)
+	sta snd_period_lo           ; $8720  ; (not seen executing)
 	inx                         ; $8722  ; (not seen executing)
 	lda NotePeriodTableLowOctave,x; $8723  ; (not seen executing)
-	sta $ED                     ; $8726  ; (not seen executing)
+	sta snd_period_hi           ; $8726  ; (not seen executing)
 	jmp ShiftPeriodForOctave    ; $8728  ; (not seen executing)
 
 MusicNote:  ; same as UM6578
@@ -965,27 +965,27 @@ MusicNote:  ; same as UM6578
 	jmp TriangleNoteStart       ; $8732
 @loc_1D_8735:
 	jsr ResetNoteDuty           ; $8735
-	lda $7797,x                 ; $8738
+	lda snd_envelope_id,x       ; $8738
 	bmi NoteStartNoEnvelope     ; $873B
 	lda #$00                    ; $873D
-	sta $77BF,x                 ; $873F
-	sta $779B,x                 ; $8742
-	sta $779F,x                 ; $8745
-	sta $779D,x                 ; $8748
-	sta $7799,x                 ; $874B
-	inc $7799,x                 ; $874E
-	sty $E4                     ; $8751
+	sta snd_release_atten,x     ; $873F
+	sta snd_env_pos,x           ; $8742
+	sta snd_env_loop_pos,x      ; $8745
+	sta snd_env_loop_count,x    ; $8748
+	sta snd_env_timer,x         ; $874B
+	inc snd_env_timer,x         ; $874E
+	sty snd_tmp2                ; $8751
 	jsr EnvelopeStep            ; $8753
-	ldy $E4                     ; $8756
-	lda $7713,x                 ; $8758
+	ldy snd_tmp2                ; $8756
+	lda snd_channel_flags,x     ; $8758
 	and #$B9                    ; $875B
-	sta $7713,x                 ; $875D
-	lda $7772,x                 ; $8760
+	sta snd_channel_flags,x     ; $875D
+	lda snd_fx_flags,x          ; $8760
 	and #$DF                    ; $8763
-	sta $7772,x                 ; $8765
+	sta snd_fx_flags,x          ; $8765
 
 ComputeNotePeriod:  ; pitch*2 (+ transpose $188E,x) -> period, shifted by octave
-	lda ($E0),y                 ; $8768
+	lda (snd_data_ptr),y        ; $8768
 	and #$F0                    ; $876A
 	lsr a                       ; $876C
 	lsr a                       ; $876D
@@ -993,53 +993,53 @@ ComputeNotePeriod:  ; pitch*2 (+ transpose $188E,x) -> period, shifted by octave
 	tax                         ; $876F
 	tya                         ; $8770
 	pha                         ; $8771
-	ldy $7758                   ; $8772
-	lda $778E,y                 ; $8775
+	ldy snd_cur_channel         ; $8772
+	lda snd_transpose,y         ; $8775
 	beq LookupNotePeriod        ; $8778
 	bmi LookupPeriodNegTranspose; $877A
 	txa                         ; $877C
 	clc                         ; $877D
-	adc $778E,y                 ; $877E
+	adc snd_transpose,y         ; $877E
 
 LookupNotePeriodIndexed:  ; tax, then NotePeriodTable lookup
 	tax                         ; $8781
 
 LookupNotePeriod:  ; ($EC,$ED) = NotePeriodTable[x]
 	lda NotePeriodTable,x       ; $8782
-	sta $EC                     ; $8785
+	sta snd_period_lo           ; $8785
 	inx                         ; $8787
 	lda NotePeriodTable,x       ; $8788
-	sta $ED                     ; $878B
+	sta snd_period_hi           ; $878B
 
 ShiftPeriodForOctave:  ; period >>= (5 - $188B,x), store base period $1891/$1894,x
 	pla                         ; $878D
 	tay                         ; $878E
-	ldx $7758                   ; $878F
-	lda $778B,x                 ; $8792
+	ldx snd_cur_channel         ; $878F
+	lda snd_octave,x            ; $8792
 	tax                         ; $8795
 @loc_1D_8796:
 	cpx #$05                    ; $8796
 	beq @loc_1D_87A1            ; $8798
-	lsr $ED                     ; $879A
-	ror $EC                     ; $879C
+	lsr snd_period_hi           ; $879A
+	ror snd_period_lo           ; $879C
 	inx                         ; $879E
 	bne @loc_1D_8796            ; $879F
 @loc_1D_87A1:
-	ldx $7758                   ; $87A1
-	lda $EC                     ; $87A4
-	sta $7791,x                 ; $87A6
-	lda $ED                     ; $87A9
-	sta $7794,x                 ; $87AB
+	ldx snd_cur_channel         ; $87A1
+	lda snd_period_lo           ; $87A4
+	sta snd_base_period_lo,x    ; $87A6
+	lda snd_period_hi           ; $87A9
+	sta snd_base_period_hi,x    ; $87AB
 	cpx #$02                    ; $87AE
 	beq @loc_1D_87CD            ; $87B0
-	lda $77BB,x                 ; $87B2
+	lda snd_echo_ctrl,x         ; $87B2
 	bmi @loc_1D_87BA            ; $87B5
 	jsr Unref_02_8831           ; $87B7  ; (not seen executing)
 @loc_1D_87BA:
-	lda $7772,x                 ; $87BA
+	lda snd_fx_flags,x          ; $87BA
 	and #$10                    ; $87BD
 	beq @loc_1D_87CD            ; $87BF
-	lda $77AB,x                 ; $87C1  ; (not seen executing)
+	lda snd_vibrato_delay,x     ; $87C1  ; (not seen executing)
 	bne @loc_1D_87CD            ; $87C4  ; (not seen executing)
 	tya                         ; $87C6  ; (not seen executing)
 	pha                         ; $87C7  ; (not seen executing)
@@ -1056,30 +1056,30 @@ WriteChannelRegisters:
 	jsr ApplyDetune             ; $87D7
 	cpx #$02                    ; $87DA
 	beq WriteChannelPeriodHi    ; $87DC
-	lda $7772,x                 ; $87DE
+	lda snd_fx_flags,x          ; $87DE
 	and #$10                    ; $87E1
 	beq @loc_1D_87ED            ; $87E3
-	lda $77AD,x                 ; $87E5  ; (not seen executing)
+	lda snd_vibrato_timer,x     ; $87E5  ; (not seen executing)
 	cmp #$FF                    ; $87E8  ; (not seen executing)
 	bne @loc_1D_87ED            ; $87EA  ; (not seen executing)
 	rts                         ; $87EC  ; (not seen executing)
 @loc_1D_87ED:
-	lda $ED                     ; $87ED
-	cmp $7755,x                 ; $87EF
+	lda snd_period_hi           ; $87ED
+	cmp snd_period_hi_shadow,x  ; $87EF
 	bne WritePeriodHi_A         ; $87F2
-	lda $7713,x                 ; $87F4
+	lda snd_channel_flags,x     ; $87F4
 	and #$81                    ; $87F7
 	cmp #$81                    ; $87F9
 	beq WriteChannelPeriodHi    ; $87FB
-	lda $7767,x                 ; $87FD
+	lda snd_duty,x              ; $87FD
 	and #$10                    ; $8800
 	bne WritePeriodLo           ; $8802
 
 WriteChannelPeriodHi:
-	lda $ED                     ; $8804
+	lda snd_period_hi           ; $8804
 
 WritePeriodHi_A:  ; A -> $1855,x shadow and SQ1_HI,x (| 8)
-	sta $7755,x                 ; $8806
+	sta snd_period_hi_shadow,x  ; $8806
 	ora #$08                    ; $8809
 	jsr ChannelRegisterOffset   ; $880B
 	bcs WritePeriodLo           ; $880E
@@ -1087,78 +1087,78 @@ WritePeriodHi_A:  ; A -> $1855,x shadow and SQ1_HI,x (| 8)
 	jsr ApuDelay                ; $8813
 
 WritePeriodLo:  ; $EC -> $18A9,x shadow (squares) and SQ1_LO,x
-	lda $EC                     ; $8816
-	ldx $7758                   ; $8818
+	lda snd_period_lo           ; $8816
+	ldx snd_cur_channel         ; $8818
 	cpx #$02                    ; $881B
 	bcs @loc_1D_8822            ; $881D
-	sta $77A9,x                 ; $881F
+	sta snd_period_lo_shadow,x  ; $881F
 @loc_1D_8822:
 	jsr ChannelRegisterOffset   ; $8822
 	bcs @loc_1D_882D            ; $8825
 	sta SQ1_LO,x                ; $8827
 	jsr ApuDelay                ; $882A
 @loc_1D_882D:
-	ldx $7758                   ; $882D
+	ldx snd_cur_channel         ; $882D
 	rts                         ; $8830
 
 Unref_02_8831:  ; same as UM6578
-	sty $E2                     ; $8831  ; (not seen executing)
-	lda $77BD,x                 ; $8833  ; (not seen executing)
+	sty snd_tmp                 ; $8831  ; (not seen executing)
+	lda snd_echo_index,x        ; $8833  ; (not seen executing)
 	cpx #$01                    ; $8836  ; (not seen executing)
 	bne @loc_1D_883C            ; $8838  ; (not seen executing)
 	ora #$04                    ; $883A  ; (not seen executing)
 @loc_1D_883C:
 	tay                         ; $883C  ; (not seen executing)
-	lda $ED                     ; $883D  ; (not seen executing)
-	sta $77C9,y                 ; $883F  ; (not seen executing)
-	lda $EC                     ; $8842  ; (not seen executing)
-	sta $77C1,y                 ; $8844  ; (not seen executing)
-	lda $77BB,x                 ; $8847  ; (not seen executing)
+	lda snd_period_hi           ; $883D  ; (not seen executing)
+	sta snd_echo_period_hi,y    ; $883F  ; (not seen executing)
+	lda snd_period_lo           ; $8842  ; (not seen executing)
+	sta snd_echo_period_lo,y    ; $8844  ; (not seen executing)
+	lda snd_echo_ctrl,x         ; $8847  ; (not seen executing)
 	and #$40                    ; $884A  ; (not seen executing)
 	beq @loc_1D_8869            ; $884C  ; (not seen executing)
-	lda $77BB,x                 ; $884E  ; (not seen executing)
+	lda snd_echo_ctrl,x         ; $884E  ; (not seen executing)
 	and #$BF                    ; $8851  ; (not seen executing)
-	sta $77BB,x                 ; $8853  ; (not seen executing)
+	sta snd_echo_ctrl,x         ; $8853  ; (not seen executing)
 	lda #$03                    ; $8856  ; (not seen executing)
-	sta $E4                     ; $8858  ; (not seen executing)
+	sta snd_tmp2                ; $8858  ; (not seen executing)
 @loc_1D_885A:
 	iny                         ; $885A  ; (not seen executing)
-	lda $ED                     ; $885B  ; (not seen executing)
-	sta $77C9,y                 ; $885D  ; (not seen executing)
-	lda $EC                     ; $8860  ; (not seen executing)
-	sta $77C1,y                 ; $8862  ; (not seen executing)
-	dec $E4                     ; $8865  ; (not seen executing)
+	lda snd_period_hi           ; $885B  ; (not seen executing)
+	sta snd_echo_period_hi,y    ; $885D  ; (not seen executing)
+	lda snd_period_lo           ; $8860  ; (not seen executing)
+	sta snd_echo_period_lo,y    ; $8862  ; (not seen executing)
+	dec snd_tmp2                ; $8865  ; (not seen executing)
 	bne @loc_1D_885A            ; $8867  ; (not seen executing)
 @loc_1D_8869:
-	ldy $E2                     ; $8869  ; (not seen executing)
-	inc $77BD,x                 ; $886B  ; (not seen executing)
-	lda $77BD,x                 ; $886E  ; (not seen executing)
+	ldy snd_tmp                 ; $8869  ; (not seen executing)
+	inc snd_echo_index,x        ; $886B  ; (not seen executing)
+	lda snd_echo_index,x        ; $886E  ; (not seen executing)
 	and #$03                    ; $8871  ; (not seen executing)
-	sta $77BD,x                 ; $8873  ; (not seen executing)
+	sta snd_echo_index,x        ; $8873  ; (not seen executing)
 	rts                         ; $8876  ; (not seen executing)
 
 ApplyDetune:  ; ($EC,$ED) +/- $1886,x (bit7 set = add low 7 bits, else subtract)
-	lda $7786,x                 ; $8877
-	sta $E2                     ; $887A
+	lda snd_detune,x            ; $8877
+	sta snd_tmp                 ; $887A
 	beq @loc_1D_888F            ; $887C
 	bpl @loc_1D_8890            ; $887E  ; (not seen executing)
 	and #$7F                    ; $8880  ; (not seen executing)
-	sta $E2                     ; $8882  ; (not seen executing)
-	lda $EC                     ; $8884  ; (not seen executing)
+	sta snd_tmp                 ; $8882  ; (not seen executing)
+	lda snd_period_lo           ; $8884  ; (not seen executing)
 	clc                         ; $8886  ; (not seen executing)
-	adc $E2                     ; $8887  ; (not seen executing)
-	sta $EC                     ; $8889  ; (not seen executing)
+	adc snd_tmp                 ; $8887  ; (not seen executing)
+	sta snd_period_lo           ; $8889  ; (not seen executing)
 	bcc @loc_1D_888F            ; $888B  ; (not seen executing)
-	inc $ED                     ; $888D  ; (not seen executing)
+	inc snd_period_hi           ; $888D  ; (not seen executing)
 @loc_1D_888F:
 	rts                         ; $888F
 @loc_1D_8890:
-	lda $EC                     ; $8890  ; (not seen executing)
+	lda snd_period_lo           ; $8890  ; (not seen executing)
 	sec                         ; $8892  ; (not seen executing)
-	sbc $E2                     ; $8893  ; (not seen executing)
-	sta $EC                     ; $8895  ; (not seen executing)
+	sbc snd_tmp                 ; $8893  ; (not seen executing)
+	sta snd_period_lo           ; $8895  ; (not seen executing)
 	bcs @loc_1D_889B            ; $8897  ; (not seen executing)
-	dec $ED                     ; $8899  ; (not seen executing)
+	dec snd_period_hi           ; $8899  ; (not seen executing)
 @loc_1D_889B:
 	rts                         ; $889B  ; (not seen executing)
 
@@ -1168,74 +1168,74 @@ DrumNote:  ; same as UM6578
 	jmp Unref_02_850C           ; $88A0  ; (not seen executing)
 
 SetNoteLength:  ; length multiplier = low nibble of data byte
-	lda ($E0),y                 ; $88A3
+	lda (snd_data_ptr),y        ; $88A3
 	and #$0F                    ; $88A5
 
 SetNoteLengthA:  ; $1801,x = $180D,x * A (0 = 1x); reset vibrato, compute release point
-	sta $E2                     ; $88A7
+	sta snd_tmp                 ; $88A7
 	beq @loc_1D_88B8            ; $88A9
-	lda $770D,x                 ; $88AB
+	lda snd_length_unit,x       ; $88AB
 @loc_1D_88AE:
 	clc                         ; $88AE
-	adc $770D,x                 ; $88AF
-	dec $E2                     ; $88B2
+	adc snd_length_unit,x       ; $88AF
+	dec snd_tmp                 ; $88B2
 	bne @loc_1D_88AE            ; $88B4
 	beq @loc_1D_88BB            ; $88B6
 @loc_1D_88B8:
-	lda $770D,x                 ; $88B8
+	lda snd_length_unit,x       ; $88B8
 @loc_1D_88BB:
-	sta $7701,x                 ; $88BB
+	sta snd_note_timer,x        ; $88BB
 	cpx #$02                    ; $88BE
 	bcs @loc_1D_88DD            ; $88C0
-	lda $7772,x                 ; $88C2
+	lda snd_fx_flags,x          ; $88C2
 	and #$10                    ; $88C5
 	beq @loc_1D_88DD            ; $88C7
-	lda $77AB,x                 ; $88C9  ; (not seen executing)
-	sta $77AD,x                 ; $88CC  ; (not seen executing)
-	inc $77AD,x                 ; $88CF  ; (not seen executing)
+	lda snd_vibrato_delay,x     ; $88C9  ; (not seen executing)
+	sta snd_vibrato_timer,x     ; $88CC  ; (not seen executing)
+	inc snd_vibrato_timer,x     ; $88CF  ; (not seen executing)
 	lda #$00                    ; $88D2  ; (not seen executing)
-	sta $77B3,x                 ; $88D4  ; (not seen executing)
-	sta $77B7,x                 ; $88D7  ; (not seen executing)
-	sta $77B5,x                 ; $88DA  ; (not seen executing)
+	sta snd_vibrato_pos,x       ; $88D4  ; (not seen executing)
+	sta snd_vibrato_loop_count,x; $88D7  ; (not seen executing)
+	sta snd_vibrato_loop_pos,x  ; $88DA  ; (not seen executing)
 @loc_1D_88DD:
 	cpx #$02                    ; $88DD
 	beq @loc_1D_88F3            ; $88DF
 	cpx #$03                    ; $88E1
 	beq DrumNote                ; $88E3
-	lda $77A3,x                 ; $88E5
+	lda snd_release_fraction,x  ; $88E5
 	jsr ComputeReleasePoint     ; $88E8
-	sta $77A1,x                 ; $88EB
+	sta snd_release_point,x     ; $88EB
 	lda #$01                    ; $88EE
-	sta $77A7,x                 ; $88F0
+	sta snd_release_timer,x     ; $88F0
 @loc_1D_88F3:
 	rts                         ; $88F3
 
 ComputeReleasePoint:  ; A = (note length * (A & $0F)) / 16
 	and #$0F                    ; $88F4
-	sta $E2                     ; $88F6
+	sta snd_tmp                 ; $88F6
 	lda #$00                    ; $88F8
-	sta $E4                     ; $88FA
-	sta $E5                     ; $88FC
+	sta snd_tmp2                ; $88FA
+	sta snd_tmp3                ; $88FC
 @loc_1D_88FE:
-	dec $E2                     ; $88FE
+	dec snd_tmp                 ; $88FE
 	bmi @loc_1D_8910            ; $8900
 	clc                         ; $8902
-	lda $7701,x                 ; $8903
-	adc $E4                     ; $8906
-	sta $E4                     ; $8908
+	lda snd_note_timer,x        ; $8903
+	adc snd_tmp2                ; $8906
+	sta snd_tmp2                ; $8908
 	bcc @loc_1D_88FE            ; $890A
-	inc $E5                     ; $890C  ; (not seen executing)
+	inc snd_tmp3                ; $890C  ; (not seen executing)
 	bne @loc_1D_88FE            ; $890E  ; (not seen executing)
 @loc_1D_8910:
 	asl a                       ; $8910
-	rol $E5                     ; $8911
+	rol snd_tmp3                ; $8911
 	asl a                       ; $8913
-	rol $E5                     ; $8914
+	rol snd_tmp3                ; $8914
 	asl a                       ; $8916
-	rol $E5                     ; $8917
+	rol snd_tmp3                ; $8917
 	asl a                       ; $8919
-	rol $E5                     ; $891A
-	lda $E5                     ; $891C
+	rol snd_tmp3                ; $891A
+	lda snd_tmp3                ; $891C
 	rts                         ; $891E
 
 ChannelRegisterOffset:
@@ -1267,72 +1267,72 @@ ChannelRegisterOffset:
 	sta SQ1_VOL,x               ; $8949
 	jsr ApuDelay                ; $894C
 @loc_1D_894F:
-	ldx $7758                   ; $894F
-	lda $7713,x                 ; $8952
+	ldx snd_cur_channel         ; $894F
+	lda snd_channel_flags,x     ; $8952
 	ora #$40                    ; $8955
-	sta $7713,x                 ; $8957
+	sta snd_channel_flags,x     ; $8957
 	jmp SaveChannelDataPtr      ; $895A
-	sta $770D,x                 ; $895D
+	sta snd_length_unit,x       ; $895D
 	iny                         ; $8960
-	lda ($E0),y                 ; $8961
+	lda (snd_data_ptr),y        ; $8961
 	cpx #$02                    ; $8963
 	beq @loc_1D_89BC            ; $8965
 	and #$F0                    ; $8967
-	sta $7767,x                 ; $8969
-	lda ($E0),y                 ; $896C
+	sta snd_duty,x              ; $8969
+	lda (snd_data_ptr),y        ; $896C
 	and #$0F                    ; $896E
-	sta $7761,x                 ; $8970
+	sta snd_volume,x            ; $8970
 	iny                         ; $8973
-	lda ($E0),y                 ; $8974
+	lda (snd_data_ptr),y        ; $8974
 	and #$40                    ; $8976
 	bne @loc_1D_897F            ; $8978
-	lda ($E0),y                 ; $897A
+	lda (snd_data_ptr),y        ; $897A
 	jmp @loc_1D_898B            ; $897C
 @loc_1D_897F:
-	lda $7772,x                 ; $897F  ; (not seen executing)
+	lda snd_fx_flags,x          ; $897F  ; (not seen executing)
 	ora #$80                    ; $8982  ; (not seen executing)
-	sta $7772,x                 ; $8984  ; (not seen executing)
-	lda ($E0),y                 ; $8987  ; (not seen executing)
+	sta snd_fx_flags,x          ; $8984  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $8987  ; (not seen executing)
 	and #$BF                    ; $8989  ; (not seen executing)
 @loc_1D_898B:
-	sta $7797,x                 ; $898B
+	sta snd_envelope_id,x       ; $898B
 	bpl @loc_1D_8994            ; $898E
 	lda #$00                    ; $8990  ; (not seen executing)
 	beq @loc_1D_8997            ; $8992  ; (not seen executing)
 @loc_1D_8994:
-	lda $7761,x                 ; $8994
+	lda snd_volume,x            ; $8994
 @loc_1D_8997:
-	sta $776D,x                 ; $8997
+	sta snd_vol_attenuation,x   ; $8997
 	iny                         ; $899A
-	lda ($E0),y                 ; $899B
+	lda (snd_data_ptr),y        ; $899B
 	and #$0F                    ; $899D
-	sta $77A3,x                 ; $899F
-	lda ($E0),y                 ; $89A2
+	sta snd_release_fraction,x  ; $899F
+	lda (snd_data_ptr),y        ; $89A2
 	lsr a                       ; $89A4
 	lsr a                       ; $89A5
 	lsr a                       ; $89A6
 	lsr a                       ; $89A7
-	sta $77A5,x                 ; $89A8
-	lda $77A5,x                 ; $89AB
+	sta snd_release_rate,x      ; $89A8
+	lda snd_release_rate,x      ; $89AB
 	bne @loc_1D_89B5            ; $89AE
 	lda #$01                    ; $89B0  ; (not seen executing)
-	sta $77A5,x                 ; $89B2  ; (not seen executing)
+	sta snd_release_rate,x      ; $89B2  ; (not seen executing)
 @loc_1D_89B5:
-	sta $77A7,x                 ; $89B5
+	sta snd_release_timer,x     ; $89B5
 	iny                         ; $89B8
 	jmp ParseMusicData          ; $89B9
 @loc_1D_89BC:
-	sta $7763                   ; $89BC
+	sta snd_tri_linear_param    ; $89BC
 	iny                         ; $89BF
 	jmp ParseMusicData          ; $89C0
-	sta $E2                     ; $89C3
-	lda $7772,x                 ; $89C5
+	sta snd_tmp                 ; $89C3
+	lda snd_fx_flags,x          ; $89C5
 	and #$7F                    ; $89C8
-	sta $7772,x                 ; $89CA
-	lda $E2                     ; $89CD
+	sta snd_fx_flags,x          ; $89CA
+	lda snd_tmp                 ; $89CD
 	cmp #$06                    ; $89CF
 	bcs @loc_1D_89DA            ; $89D1
-	sta $778B,x                 ; $89D3
+	sta snd_octave,x            ; $89D3
 	iny                         ; $89D6
 	jmp ParseMusicData          ; $89D7
 @loc_1D_89DA:
@@ -1342,12 +1342,12 @@ ChannelRegisterOffset:
 	asl a                       ; $89DF
 	tax                         ; $89E0
 	lda MusicCmdEx_Handlers,x   ; $89E1
-	sta $E2                     ; $89E4
+	sta snd_tmp                 ; $89E4
 	inx                         ; $89E6
 	lda MusicCmdEx_Handlers,x   ; $89E7
 	sta $E3                     ; $89EA
-	ldx $7758                   ; $89EC
-	jmp ($00E2)                 ; $89EF
+	ldx snd_cur_channel         ; $89EC
+	jmp (snd_tmp)               ; $89EF
 MusicCmdEx_Handlers:  ; same as UM6578
 	.byte $06, $8A, $1D, $8A, $2F, $8A                            ; $89F2 unread
 	.byte $33, $8A, $65, $8A                                      ; $89F8 read
@@ -1356,35 +1356,35 @@ MusicCmdEx_Handlers:  ; same as UM6578
 	.byte $84, $A8, $D1, $E0, $9D, $97, $77, $DD, $72, $77, $49, $7F, $9D, $72, $77, $A8; $8A1C unread
 	.byte $2C, $AB, $84, $A8, $2C, $9B, $89                       ; $8A2C unread
 	iny                         ; $8A33
-	lda ($E0),y                 ; $8A34
+	lda (snd_data_ptr),y        ; $8A34
 	beq @loc_1D_8A4D            ; $8A36
 	and #$0F                    ; $8A38
 	beq @loc_1D_8A5D            ; $8A3A
-	lda ($E0),y                 ; $8A3C  ; (not seen executing)
-	sta $77B9,x                 ; $8A3E  ; (not seen executing)
-	lda $7772,x                 ; $8A41  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $8A3C  ; (not seen executing)
+	sta snd_duty_switch,x       ; $8A3E  ; (not seen executing)
+	lda snd_fx_flags,x          ; $8A41  ; (not seen executing)
 	ora #$20                    ; $8A44  ; (not seen executing)
-	sta $7772,x                 ; $8A46  ; (not seen executing)
+	sta snd_fx_flags,x          ; $8A46  ; (not seen executing)
 @loc_1D_8A49:
 	iny                         ; $8A49
 	jmp ParseMusicData          ; $8A4A
 @loc_1D_8A4D:
-	lda $7772,x                 ; $8A4D  ; (not seen executing)
+	lda snd_fx_flags,x          ; $8A4D  ; (not seen executing)
 	and #$DF                    ; $8A50  ; (not seen executing)
-	sta $7772,x                 ; $8A52  ; (not seen executing)
+	sta snd_fx_flags,x          ; $8A52  ; (not seen executing)
 	lda #$00                    ; $8A55  ; (not seen executing)
-	sta $77B9,x                 ; $8A57  ; (not seen executing)
+	sta snd_duty_switch,x       ; $8A57  ; (not seen executing)
 	jmp @loc_1D_8A49            ; $8A5A  ; (not seen executing)
 @loc_1D_8A5D:
-	lda ($E0),y                 ; $8A5D
-	sta $7767,x                 ; $8A5F
+	lda (snd_data_ptr),y        ; $8A5D
+	sta snd_duty,x              ; $8A5F
 	jmp @loc_1D_8A49            ; $8A62
 	iny                         ; $8A65
-	lda ($E0),y                 ; $8A66
+	lda (snd_data_ptr),y        ; $8A66
 	bmi @loc_1D_8A72            ; $8A68
 	asl a                       ; $8A6A
 @loc_1D_8A6B:
-	sta $778E,x                 ; $8A6B
+	sta snd_transpose,x         ; $8A6B
 	iny                         ; $8A6E
 	jmp ParseMusicData          ; $8A6F
 @loc_1D_8A72:
@@ -1404,30 +1404,30 @@ MusicCmdEx_Handlers:  ; same as UM6578
 
 SetFillCursorY:
 	lda $7731,x                 ; $8B14
-	sta $7725,x                 ; $8B17
+	sta snd_ptr_lo,x            ; $8B17
 	lda $7737,x                 ; $8B1A
-	sta $772B,x                 ; $8B1D
+	sta snd_ptr_hi,x            ; $8B1D
 	jmp ReloadChannelDataPtr    ; $8B20
 
 CmdLoop:  ; $FE nn: repeat from $FB mark nn times; $FE $FF lo hi: jump
 	iny                         ; $8B23
-	lda ($E0),y                 ; $8B24
+	lda (snd_data_ptr),y        ; $8B24
 	cmp #$FF                    ; $8B26
 	bne LoopCountCheck          ; $8B28
 	iny                         ; $8B2A
-	lda ($E0),y                 ; $8B2B
-	sta $7725,x                 ; $8B2D
-	sta $E2                     ; $8B30
+	lda (snd_data_ptr),y        ; $8B2B
+	sta snd_ptr_lo,x            ; $8B2D
+	sta snd_tmp                 ; $8B30
 	iny                         ; $8B32
-	lda ($E0),y                 ; $8B33
-	sta $772B,x                 ; $8B35
+	lda (snd_data_ptr),y        ; $8B33
+	sta snd_ptr_hi,x            ; $8B35
 	sta $E1                     ; $8B38
-	lda $E2                     ; $8B3A
-	sta $E0                     ; $8B3C
+	lda snd_tmp                 ; $8B3A
+	sta snd_data_ptr            ; $8B3C
 	ldy #$00                    ; $8B3E
 
 ResumeParse:  ; same as UM6578
-	lda $7713,x                 ; $8B40
+	lda snd_channel_flags,x     ; $8B40
 	lsr a                       ; $8B43
 	bcs @loc_1D_8B49            ; $8B44
 	jmp ParseMusicData          ; $8B46
@@ -1435,42 +1435,42 @@ ResumeParse:  ; same as UM6578
 	jmp ParseSfxData            ; $8B49
 
 LoopCountCheck:  ; ++$1819,x vs count
-	inc $7719,x                 ; $8B4C
-	cmp $7719,x                 ; $8B4F
+	inc snd_loop_counter,x      ; $8B4C
+	cmp snd_loop_counter,x      ; $8B4F
 	beq LoopDone                ; $8B52
 	bcs SetFillCursorY          ; $8B54
 
 ReloadChannelDataPtr:  ; ($E0) = $1825/$182B,x, y = 0, ResumeParse
 	ldy #$00                    ; $8B56
-	lda $7725,x                 ; $8B58
-	sta $E0                     ; $8B5B
-	lda $772B,x                 ; $8B5D
+	lda snd_ptr_lo,x            ; $8B58
+	sta snd_data_ptr            ; $8B5B
+	lda snd_ptr_hi,x            ; $8B5D
 	sta $E1                     ; $8B60
 	bne ResumeParse             ; $8B62
 
 LoopDone:  ; clear loop counter and flag bit3, continue after the count byte
 	lda #$00                    ; $8B64
-	sta $7719,x                 ; $8B66
-	lda $7713,x                 ; $8B69
+	sta snd_loop_counter,x      ; $8B66
+	lda snd_channel_flags,x     ; $8B69
 	and #$F7                    ; $8B6C
-	sta $7713,x                 ; $8B6E
+	sta snd_channel_flags,x     ; $8B6E
 	iny                         ; $8B71
 	tya                         ; $8B72
 	clc                         ; $8B73
-	adc $E0                     ; $8B74
-	sta $E0                     ; $8B76
+	adc snd_data_ptr            ; $8B74
+	sta snd_data_ptr            ; $8B76
 	lda #$00                    ; $8B78
 	tay                         ; $8B7A
 	adc $E1                     ; $8B7B
 	sta $E1                     ; $8B7D
-	lda $7713,x                 ; $8B7F
+	lda snd_channel_flags,x     ; $8B7F
 	lsr a                       ; $8B82
 	bcs @loc_1D_8B88            ; $8B83
 	jmp ParseMusicData          ; $8B85  ; (not seen executing)
 @loc_1D_8B88:
-	lda $7713,x                 ; $8B88
+	lda snd_channel_flags,x     ; $8B88
 	and #$FB                    ; $8B8B
-	sta $7713,x                 ; $8B8D
+	sta snd_channel_flags,x     ; $8B8D
 	jmp ParseSfxData            ; $8B90
 
 ControlCmd:  ; same as UM6578
@@ -1485,32 +1485,32 @@ ControlCmd:  ; same as UM6578
 	beq @loc_1D_8BCD            ; $8BA2
 	cmp #$0B                    ; $8BA4
 	beq @loc_1D_8BB3            ; $8BA6
-	lda ($E0),y                 ; $8BA8  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $8BA8  ; (not seen executing)
 	and #$0F                    ; $8BAA  ; (not seen executing)
-	sta $776D,x                 ; $8BAC  ; (not seen executing)
+	sta snd_vol_attenuation,x   ; $8BAC  ; (not seen executing)
 	iny                         ; $8BAF  ; (not seen executing)
 	jmp ParseMusicData          ; $8BB0  ; (not seen executing)
 @loc_1D_8BB3:
 	iny                         ; $8BB3
 	tya                         ; $8BB4
 	clc                         ; $8BB5
-	adc $E0                     ; $8BB6
+	adc snd_data_ptr            ; $8BB6
 	sta $7731,x                 ; $8BB8
 	lda #$00                    ; $8BBB
 	adc $E1                     ; $8BBD
 	sta $7737,x                 ; $8BBF
-	lda $7713,x                 ; $8BC2
+	lda snd_channel_flags,x     ; $8BC2
 	ora #$08                    ; $8BC5
-	sta $7713,x                 ; $8BC7
+	sta snd_channel_flags,x     ; $8BC7
 	jmp ParseChannelData        ; $8BCA
 @loc_1D_8BCD:
 	iny                         ; $8BCD  ; (not seen executing)
-	lda $7713,x                 ; $8BCE  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8BCE  ; (not seen executing)
 	and #$DF                    ; $8BD1  ; (not seen executing)
-	sta $7713,x                 ; $8BD3  ; (not seen executing)
+	sta snd_channel_flags,x     ; $8BD3  ; (not seen executing)
 	jmp ParseChannelData        ; $8BD6  ; (not seen executing)
 @loc_1D_8BD9:
-	lda $7713,x                 ; $8BD9  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8BD9  ; (not seen executing)
 	and #$20                    ; $8BDC  ; (not seen executing)
 	beq @loc_1D_8BE3            ; $8BDE  ; (not seen executing)
 	jmp @loc_1D_8C01            ; $8BE0  ; (not seen executing)
@@ -1519,48 +1519,48 @@ ControlCmd:  ; same as UM6578
 	iny                         ; $8BE6  ; (not seen executing)
 	tya                         ; $8BE7  ; (not seen executing)
 	clc                         ; $8BE8  ; (not seen executing)
-	adc $E0                     ; $8BE9  ; (not seen executing)
-	sta $7749,x                 ; $8BEB  ; (not seen executing)
+	adc snd_data_ptr            ; $8BE9  ; (not seen executing)
+	sta snd_return_ptr_lo,x     ; $8BEB  ; (not seen executing)
 	lda #$00                    ; $8BEE  ; (not seen executing)
 	tay                         ; $8BF0  ; (not seen executing)
 	adc $E1                     ; $8BF1  ; (not seen executing)
-	sta $774F,x                 ; $8BF3  ; (not seen executing)
-	lda $7713,x                 ; $8BF6  ; (not seen executing)
+	sta snd_return_ptr_hi,x     ; $8BF3  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8BF6  ; (not seen executing)
 	ora #$20                    ; $8BF9  ; (not seen executing)
-	sta $7713,x                 ; $8BFB  ; (not seen executing)
+	sta snd_channel_flags,x     ; $8BFB  ; (not seen executing)
 	jmp ReloadChannelDataPtr    ; $8BFE  ; (not seen executing)
 @loc_1D_8C01:
-	lda $7749,x                 ; $8C01  ; (not seen executing)
-	sta $E0                     ; $8C04  ; (not seen executing)
-	lda $774F,x                 ; $8C06  ; (not seen executing)
+	lda snd_return_ptr_lo,x     ; $8C01  ; (not seen executing)
+	sta snd_data_ptr            ; $8C04  ; (not seen executing)
+	lda snd_return_ptr_hi,x     ; $8C06  ; (not seen executing)
 	sta $E1                     ; $8C09  ; (not seen executing)
-	lda $7713,x                 ; $8C0B  ; (not seen executing)
+	lda snd_channel_flags,x     ; $8C0B  ; (not seen executing)
 	and #$DF                    ; $8C0E  ; (not seen executing)
-	sta $7713,x                 ; $8C10  ; (not seen executing)
+	sta snd_channel_flags,x     ; $8C10  ; (not seen executing)
 	ldy #$00                    ; $8C13  ; (not seen executing)
 	jmp ParseChannelData        ; $8C15  ; (not seen executing)
 @loc_1D_8C18:
-	lda $7707,x                 ; $8C18
-	sta $E4                     ; $8C1B
+	lda snd_channel_sound,x     ; $8C18
+	sta snd_tmp2                ; $8C1B
 	lda #$00                    ; $8C1D
-	sta $7707,x                 ; $8C1F
+	sta snd_channel_sound,x     ; $8C1F
 	txa                         ; $8C22
 	asl a                       ; $8C23
 	tax                         ; $8C24
 	lda ChannelEndHandlers,x    ; $8C25
-	sta $E2                     ; $8C28
+	sta snd_tmp                 ; $8C28
 	inx                         ; $8C2A
 	lda ChannelEndHandlers,x    ; $8C2B
 	sta $E3                     ; $8C2E
-	ldx $7758                   ; $8C30
-	jmp ($00E2)                 ; $8C33
+	ldx snd_cur_channel         ; $8C30
+	jmp (snd_tmp)               ; $8C33
 	lda #$30                    ; $8C36
 	jsr ChannelRegisterOffset   ; $8C38
 	bcs @loc_1D_8C43            ; $8C3B
 	sta SQ1_VOL,x               ; $8C3D
 	jsr ApuDelay                ; $8C40
 @loc_1D_8C43:
-	ldx $7758                   ; $8C43
+	ldx snd_cur_channel         ; $8C43
 	rts                         ; $8C46
 
 ResetApu:
@@ -1571,7 +1571,7 @@ ResetApu:
 	lda #$0F                    ; $8C51
 	sta SND_CHN                 ; $8C53
 	rts                         ; $8C56
-	ldx $775D                   ; $8C57
+	ldx snd_cur_regofs          ; $8C57
 	lda #$30                    ; $8C5A
 	sta SQ1_VOL,x               ; $8C5C
 	jsr ApuDelay                ; $8C5F
@@ -1581,13 +1581,13 @@ ResetApu:
 	lda $7717                   ; $8C6A
 	and #$F9                    ; $8C6D
 	sta $7717                   ; $8C6F
-	stx $778A                   ; $8C72
-	lda $7707,x                 ; $8C75
+	stx snd_detune_ch4          ; $8C72
+	lda snd_channel_sound,x     ; $8C75
 	beq @loc_1D_8C80            ; $8C78
-	ldy $775D                   ; $8C7A
+	ldy snd_cur_regofs          ; $8C7A
 	jsr RestoreSq1Registers     ; $8C7D
 @loc_1D_8C80:
-	ldx $7758                   ; $8C80
+	ldx snd_cur_channel         ; $8C80
 	rts                         ; $8C83
 	.byte $C9, $30, $8D, $0C, $40, $40, $AA, $8C, $60             ; $8C84 unread
 
@@ -1595,20 +1595,20 @@ SaveChannelDataPtr:  ; $1825/$182B,x = ($E0) + y + 1
 	iny                         ; $8C8D
 	tya                         ; $8C8E
 	clc                         ; $8C8F
-	adc $E0                     ; $8C90
-	sta $7725,x                 ; $8C92
+	adc snd_data_ptr            ; $8C90
+	sta snd_ptr_lo,x            ; $8C92
 	lda #$00                    ; $8C95
 	adc $E1                     ; $8C97
-	sta $772B,x                 ; $8C99
+	sta snd_ptr_hi,x            ; $8C99
 	rts                         ; $8C9C
 
 ReadChannelDataPtr:
 	iny                         ; $8C9D  ; (not seen executing)
-	lda ($E0),y                 ; $8C9E  ; (not seen executing)
-	sta $7725,x                 ; $8CA0  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $8C9E  ; (not seen executing)
+	sta snd_ptr_lo,x            ; $8CA0  ; (not seen executing)
 	iny                         ; $8CA3  ; (not seen executing)
-	lda ($E0),y                 ; $8CA4  ; (not seen executing)
-	sta $772B,x                 ; $8CA6  ; (not seen executing)
+	lda (snd_data_ptr),y        ; $8CA4  ; (not seen executing)
+	sta snd_ptr_hi,x            ; $8CA6  ; (not seen executing)
 	rts                         ; $8CA9  ; (not seen executing)
 
 ApuDelay:  ; 10 nops: spacing between APU register writes
@@ -1636,7 +1636,7 @@ ApuDelay:  ; 10 nops: spacing between APU register writes
 	rts                         ; $8CCB
 @loc_1D_8CCC:
 	lda #$00                    ; $8CCC
-	sta $7707                   ; $8CCE
+	sta snd_channel_sound       ; $8CCE
 	sta $7708                   ; $8CD1
 	sta $7709                   ; $8CD4
 	sta $770A                   ; $8CD7
@@ -1655,10 +1655,10 @@ StartRequestedSound:  ; same as UM6578
 	rts                         ; $8CF5
 
 PlayDrumSound:  ; drum mapped to a sound number < $37: PlaySound it (noise sounds 1-5)
-	sta $77CB                   ; $8CF6  ; (not seen executing)
+	sta snd_drum_sound          ; $8CF6  ; (not seen executing)
 	lda #$3D                    ; $8CF9  ; (not seen executing)
 	jsr SoundIdCheckStub        ; $8CFB  ; (not seen executing)
-	lda $77CB                   ; $8CFE  ; (not seen executing)
+	lda snd_drum_sound          ; $8CFE  ; (not seen executing)
 	jsr PlaySound               ; $8D01  ; (not seen executing)
 	tay                         ; $8D04  ; (not seen executing)
 	lda #$07                    ; $8D05  ; (not seen executing)

@@ -11,7 +11,8 @@ Metrics (padding -- untouched runs of 256+ identical bytes -- is excluded from e
                rather than an automatic sub_/loc_/dat_/ptr_/ms_ one; branch targets private to one
                routine are cheap-local @labels and are not counted
   subs named   the same, for subroutines only (JSR targets)
-  overall      mean of the four
+  ram named    RAM addresses used by the code that have a name (high bytes of ram16 count)
+  overall      mean of the five
 """
 import os, re, sys
 
@@ -64,15 +65,34 @@ def measure(game):
             if r is not None:
                 jsr_targets.add(r)
     subs_named = sum(1 for o in jsr_targets if o in d.labels and not AUTO.match(d.labels[o]))
+    # RAM: every RAM address the code touches should have a name (or be the high byte of a ram16)
+    from opcodes import OPS
+    ram_used, ram_named = set(), 0
+    for o in range(d.n):
+        if d.is_code[o] != 1:
+            continue
+        mn, mode = OPS[d.op(o)]
+        if mode in ('zp', 'zpx', 'zpy', 'izx', 'izy'):
+            a = d.prg[o + 1]
+        elif mode in ('abs', 'abx', 'aby'):
+            a = d.prg[o + 1] | d.prg[o + 2] << 8
+        else:
+            continue
+        if a < (0x2000 if game == 'um6578' else 0x0800) or (game == 'vt03' and 0x6000 <= a < 0x8000):
+            ram_used.add(a)
+    for a in ram_used:
+        if a in d.sym.ram or (a - 1 in d.sym.ram and d.sym.ram[a - 1] in d.sym.words16):
+            ram_named += 1
     m = {
         'identified': 100.0 * ident / total,
         'code seen': 100.0 * seen / max(code, 1),
         'labels named': 100.0 * len(named) / max(len(labels), 1),
         'subs named': 100.0 * subs_named / max(len(jsr_targets), 1),
+        'ram named': 100.0 * ram_named / max(len(ram_used), 1),
     }
-    m['overall'] = sum(m.values()) / 4
-    m['_counts'] = '%d/%d bytes, %d/%d labels, %d/%d subroutines' % (ident, total, len(named), len(labels),
-                                                                     subs_named, len(jsr_targets))
+    m['overall'] = sum(m.values()) / 5
+    m['_counts'] = '%d/%d bytes, %d/%d labels, %d/%d subroutines, %d/%d RAM addresses' % (
+        ident, total, len(named), len(labels), subs_named, len(jsr_targets), ram_named, len(ram_used))
     return m
 
 
@@ -86,11 +106,12 @@ def main():
     for game in ('um6578', 'vt03'):
         m = measure(game)
         rows.append((game, m))
-    lines = ['| Version | Bytes identified | Code verified running | Labels named | Routines named | **Overall** |',
-             '|---------|-----------------|-----------------------|--------------|----------------|-------------|']
+    lines = ['| Version | Bytes identified | Code verified running | Labels named | Routines named | RAM named | **Overall** |',
+             '|---------|-----------------|-----------------------|--------------|----------------|-----------|-------------|']
     for game, m in rows:
-        lines.append('| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | **%.1f%%** %s |' % (
-            game, m['identified'], m['code seen'], m['labels named'], m['subs named'], m['overall'], bar(m['overall'])))
+        lines.append('| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.1f%% | **%.1f%%** %s |' % (
+            game, m['identified'], m['code seen'], m['labels named'], m['subs named'], m['ram named'],
+            m['overall'], bar(m['overall'])))
     lines.append('')
     for game, m in rows:
         lines.append('<sub>%s: %s</sub>  ' % (game, m['_counts']))
