@@ -18,6 +18,10 @@ class UM6578:
         return [[c, c + 1] for c in range(8, 32, 2)] + [[0, 1], [2, 3, 4, 5, 6, 7]]
 
     @staticmethod
+    def decode_op(b):
+        return b
+
+    @staticmethod
     def default_base(c):
         return 0x8000 + (c & 7) * 0x1000 if c < 8 else 0x8000 + (c & 1) * 0x1000
 
@@ -43,7 +47,8 @@ class UM6578:
 
     @staticmethod
     def word_ram(a):
-        return True
+        # allow 'name+1' for the high byte of a 16-bit variable, but never for I/O registers
+        return a < 0x2000 or 0x6000 <= a < 0x8000
 
     @staticmethod
     def chunk_note(d, c):
@@ -68,6 +73,12 @@ class VT03:
     @staticmethod
     def GROUPS(d):
         return [[0x1E, 0x1F]] if d.base[0x1E] == 0xC000 else []
+
+    @staticmethod
+    def decode_op(b):
+        # Jungletac (submapper 15): every opcode fetch has data bits 5 and 6 swapped.
+        # Operand bytes and data reads are not affected. The swap is its own inverse.
+        return b & 0x9F | (b & 0x20) << 1 | (b & 0x40) >> 1
 
     @staticmethod
     def default_base(c):
@@ -95,7 +106,8 @@ class VT03:
 
     @staticmethod
     def word_ram(a):
-        return True
+        # allow 'name+1' for the high byte of a 16-bit variable, but never for I/O registers
+        return a < 0x2000 or 0x6000 <= a < 0x8000
 
     @staticmethod
     def chunk_note(d, c):

@@ -1,0 +1,33 @@
+# Star Ally (VT03) symbol database -- read by tools/disasm.py
+.include common/nes_regs.txt
+
+# ---- VT03 / OneBus extensions (docs/hardware/vt03.md) ----
+ram 2010 VT_VIDEOCTRL      ; extended video modes (4bpp BG/sprites etc.)
+ram 2011 VT_LCDCTRL
+ram 2012 VT_CHR_1K_4       ; CHR bank regs (1K units, MMC3-style)
+ram 2013 VT_CHR_1K_5
+ram 2014 VT_CHR_1K_6
+ram 2015 VT_CHR_1K_7
+ram 2016 VT_CHR_2K_0
+ram 2017 VT_CHR_2K_2
+ram 2018 VT_CHR_HIGH       ; VA18-20, BKPAGE, VRWB
+ram 2019 VT_GUN
+ram 201A VT_CHR_OUTER
+ram 4100 VT_OUTERBANK
+ram 4101 VT_IRQLATCH
+ram 4102 VT_IRQRELOAD
+ram 4103 VT_IRQDISABLE
+ram 4104 VT_IRQENABLE
+ram 4105 VT_BANKMODE
+ram 4106 VT_MIRROR
+ram 4107 VT_PRG0           ; 8K PRG bank at $8000
+ram 4108 VT_PRG1           ; 8K PRG bank at $A000
+ram 4109 VT_PRG2
+ram 410A VT_PRG3
+ram 410B VT_PRGSIZE
+ram 4169 VT_ENCRYPT        ; Jungletac: b0=1 disables opcode scrambling (never written)
+
+# ---- RAM ----
+ram 6810 lives             ; indexed by player
+
+# ---- ROM ----

@@ -24,6 +24,7 @@ build/$(1)/%.o: $(1)/src/%.s $(wildcard $(1)/src/*.inc) | build/$(1)
 
 build/$(1)/starally_$(1).nes: $$(addprefix build/$(1)/,$$(addsuffix .o,$$(OBJS_$(1)))) $(1)/$(1).cfg
 	$$(LD65) -C $(1)/$(1).cfg -o $$@ --dbgfile build/$(1)/starally_$(1).dbg -m build/$(1)/starally_$(1).map $$(filter %.o,$$^)
+	$$(if $$(filter vt03,$(1)),$$(PY) tools/scramble.py $$@ build/$(1)/starally_$(1).dbg)
 
 build/$(1):
 	mkdir -p $$@

@@ -5,99 +5,97 @@
 
 ; ROM chunk $1D  file offset $3A010-$3C00F  mapped at $8000-$9FFF
 ; switchable 8K bank ($8000-$9FFF through $4107)
-; coverage: 2238 code bytes (1419 seen executing), 241 data bytes read, 0 gfx, 5649 never touched
+; coverage: 2930 code bytes (1419 seen executing), 241 data bytes read, 0 gfx, 5021 never touched
 
-	cmp #$00                    ; $8000
+
+sub_1D_8000:
+	lda #$00                    ; $8000
 	stx $E2                     ; $8002
-	dex                         ; $8004
+	tax                         ; $8004
 loc_1D_8005:
 	sta $7707,x                 ; $8005
 	inx                         ; $8008
 	cpx #$06                    ; $8009
 	bcc loc_1D_8005             ; $800B
 	sta $776A                   ; $800D
-	dec $E2                     ; $8010
-	cmp #$0B                    ; $8012
-	sta $4015                   ; $8014
-	cmp #$00                    ; $8017
-	sta $4008                   ; $8019
-	cmp #$0F                    ; $801C
-	sta $4015                   ; $801E
-	cmp #$30                    ; $8021
-	sta $4000                   ; $8023
-	rti                         ; $8026
-	.byte $AA, $8C                                                ; $8027 unread
-	sta $4004                   ; $8029
-	rti                         ; $802C
-	.byte $AA, $8C                                                ; $802D unread
-	sta $400C                   ; $802F
-	rti                         ; $8032
-	.byte $AA, $8C                                                ; $8033 unread
-	cmp #$7F                    ; $8035
-	rti                         ; $8037
-	.byte $AA, $8C                                                ; $8038 unread
-	sta $4001                   ; $803A
-	rti                         ; $803D
-	.byte $AA, $8C                                                ; $803E unread
-	sta $4005                   ; $8040
-	rts                         ; $8043
-	sta $775E                   ; $8044
-	lda #$37                    ; $8047
-	bcc loc_1D_804E             ; $8049
-	bit dat_1D_8566             ; $804B  ; (not seen executing)
-loc_1D_804E:
-	lda #$28                    ; $804E
-	bcc loc_1D_8055             ; $8050
-	rti                         ; $8052
-	.byte $00, $80                                                ; $8053 unread
-loc_1D_8055:
-	bit dat_1D_8058             ; $8055
+	ldx $E2                     ; $8010
 
-dat_1D_8058:
+sub_1D_8012:
+	lda #$0B                    ; $8012
+	sta SND_CHN                 ; $8014
+	lda #$00                    ; $8017
+	sta TRI_LINEAR              ; $8019
+	lda #$0F                    ; $801C
+	sta SND_CHN                 ; $801E
+	lda #$30                    ; $8021
+	sta SQ1_VOL                 ; $8023
+	jsr sub_1D_8CAA             ; $8026
+	sta SQ2_VOL                 ; $8029
+	jsr sub_1D_8CAA             ; $802C
+	sta NOISE_VOL               ; $802F
+	jsr sub_1D_8CAA             ; $8032
+	lda #$7F                    ; $8035
+	jsr sub_1D_8CAA             ; $8037
+	sta SQ1_SWEEP               ; $803A
+	jsr sub_1D_8CAA             ; $803D
+	sta SQ2_SWEEP               ; $8040
+	rts                         ; $8043
+
+sub_1D_8044:
+	sta $775E                   ; $8044
+	cmp #$37                    ; $8047
+	bcc loc_1D_804E             ; $8049
+	jmp loc_1D_8566             ; $804B  ; (not seen executing)
+loc_1D_804E:
+	cmp #$28                    ; $804E
+	bcc loc_1D_8055             ; $8050
+	jsr sub_1D_8000             ; $8052
+loc_1D_8055:
+	jmp loc_1D_8058             ; $8055
+loc_1D_8058:
 	stx $E4                     ; $8058
 	sty $E5                     ; $805A
-	cmp $775E                   ; $805C
+	lda $775E                   ; $805C
 	asl a                       ; $805F
-	iny                         ; $8060
-	cmp dat_1D_9028,y           ; $8061
+	tay                         ; $8060
+	lda dat_1D_9028,y           ; $8061
 	sta $E8                     ; $8064
-	tay                         ; $8066
-	cmp dat_1D_9028,y           ; $8067
+	iny                         ; $8066
+	lda dat_1D_9028,y           ; $8067
 	sta $E9                     ; $806A
-	cpy #$00                    ; $806C
-	cmp ($E8),y                 ; $806E
+	ldy #$00                    ; $806C
+	lda ($E8),y                 ; $806E
 	sta $EA                     ; $8070
-
-dat_1D_8072:
-	tay                         ; $8072
-	cmp ($E8),y                 ; $8073
-	dex                         ; $8075
-	cmp $775E                   ; $8076
-	lda $7707,x                 ; $8079
-	bne loc_1D_8083             ; $807C
-	tay                         ; $807E  ; (not seen executing)
-	tay                         ; $807F  ; (not seen executing)
-	bit dat_1D_80E9             ; $8080  ; (not seen executing)
+loc_1D_8072:
+	iny                         ; $8072
+	lda ($E8),y                 ; $8073
+	tax                         ; $8075
+	lda $775E                   ; $8076
+	cmp $7707,x                 ; $8079
+	bcs loc_1D_8083             ; $807C
+	iny                         ; $807E  ; (not seen executing)
+	iny                         ; $807F  ; (not seen executing)
+	jmp loc_1D_80E9             ; $8080  ; (not seen executing)
 loc_1D_8083:
-	tay                         ; $8083
-	cmp ($E8),y                 ; $8084
+	iny                         ; $8083
+	lda ($E8),y                 ; $8084
 	sta $7725,x                 ; $8086
 	sta $E6                     ; $8089
-	tay                         ; $808B
-	cmp ($E8),y                 ; $808C
+	iny                         ; $808B
+	lda ($E8),y                 ; $808C
 	sta $772B,x                 ; $808E
 	sta $E7                     ; $8091
-	cmp #$00                    ; $8093
+	lda #$00                    ; $8093
 	sta $7719,x                 ; $8095
-	cmp #$01                    ; $8098
+	lda #$01                    ; $8098
 	sta $7701,x                 ; $809A
 	cpx #$03                    ; $809D
 	beq loc_1D_80CD             ; $809F
-	cmp #$F8                    ; $80A1
+	lda #$F8                    ; $80A1
 	sta $7755,x                 ; $80A3
 	cpx #$05                    ; $80A6
 	beq loc_1D_80CD             ; $80A8
-	cmp #$00                    ; $80AA
+	lda #$00                    ; $80AA
 	sta $7772,x                 ; $80AC
 	sta $776D,x                 ; $80AF
 	sta $7786,x                 ; $80B2
@@ -107,16 +105,16 @@ loc_1D_8083:
 	cpx #$02                    ; $80BC
 	beq loc_1D_80CD             ; $80BE
 	sta $77B9,x                 ; $80C0
-	cmp #$01                    ; $80C3
+	lda #$01                    ; $80C3
 	sta $77AD,x                 ; $80C5
-	cmp #$80                    ; $80C8
+	lda #$80                    ; $80C8
 	sta $77BB,x                 ; $80CA
 loc_1D_80CD:
 	sty $E2                     ; $80CD
-	cpy #$00                    ; $80CF
-	cmp ($E6),y                 ; $80D1
-	tay                         ; $80D3
-	lda #$10                    ; $80D4
+	ldy #$00                    ; $80CF
+	lda ($E6),y                 ; $80D1
+	iny                         ; $80D3
+	cmp #$10                    ; $80D4
 	bcc loc_1D_80DD             ; $80D6
 	cpx #$04                    ; $80D8
 	beq loc_1D_80DD             ; $80DA
@@ -124,17 +122,16 @@ loc_1D_80CD:
 loc_1D_80DD:
 	tya                         ; $80DD
 	sta $7713,x                 ; $80DE
-	cpy $E2                     ; $80E1
-	cmp $775E                   ; $80E3
+	ldy $E2                     ; $80E1
+	lda $775E                   ; $80E3
 	sta $7707,x                 ; $80E6
-
-dat_1D_80E9:
-	ldx $EA                     ; $80E9
-	bvc loc_1D_80F0             ; $80EB
-	bit dat_1D_8072             ; $80ED
+loc_1D_80E9:
+	dec $EA                     ; $80E9
+	bmi loc_1D_80F0             ; $80EB
+	jmp loc_1D_8072             ; $80ED
 loc_1D_80F0:
-	dec $E4                     ; $80F0
-	cpy $E5                     ; $80F2
+	ldx $E4                     ; $80F0
+	ldy $E5                     ; $80F2
 	rts                         ; $80F4
 	.byte $8D, $5D, $77, $A9, $00, $F0, $03, $2C, $12, $80, $CD, $0B, $77, $B0, $0C, $CD; $80F5 unread
 	.byte $07, $77, $F0, $07, $C2, $00, $C0, $00, $40, $1B, $81, $60, $C9, $30, $9D, $00; $8105 unread
@@ -142,535 +139,787 @@ loc_1D_80F0:
 	.byte $DD, $5B, $77, $40, $85, $82, $C2, $00, $DD, $A9, $77, $99, $02, $40, $40, $AA; $8125 unread
 	.byte $8C, $DD, $55, $77, $09, $08, $99, $03, $40, $2C, $AA, $8C, $CD, $6A, $77, $F0; $8135 unread
 	.byte $11, $EE, $70, $77, $CD, $70, $77, $AD, $6A, $77, $B0, $06, $C9, $00, $8D, $70; $8145 unread
-	.byte $77, $60, $CD, $00, $77, $AD, $69, $77, $F0, $03, $40, $F5, $80, $C2, $00; $8155 unread
-	cpy #$00                    ; $8164
+	.byte $77, $60, $CD, $00, $77, $AD, $69, $77, $F0, $03, $40, $F5, $80; $8155 unread
 
-dat_1D_8166:
+sub_1D_8162:
+	ldx #$00                    ; $8162
+	ldy #$00                    ; $8164
+loc_1D_8166:
 	stx $7758                   ; $8166
 	sty $775D                   ; $8169
-	cmp $7707,x                 ; $816C
+	lda $7707,x                 ; $816C
 	beq loc_1D_8174             ; $816F
-	rti                         ; $8171
-	.byte $81, $81                                                ; $8172 unread
+	jsr sub_1D_8181             ; $8171
 loc_1D_8174:
 	inx                         ; $8174
 	cpx #$06                    ; $8175
 	beq loc_1D_8180             ; $8177
-	cmp dat_1D_8D23,x           ; $8179
-	iny                         ; $817C
-	bit dat_1D_8166             ; $817D
+	lda dat_1D_8D23,x           ; $8179
+	tay                         ; $817C
+	jmp loc_1D_8166             ; $817D
 loc_1D_8180:
 	rts                         ; $8180
-	rti                         ; $8181
-	.byte $08, $8D                                                ; $8182 unread
-	cmp $7769                   ; $8184
+
+sub_1D_8181:
+	jsr sub_1D_8D08             ; $8181
+	lda $7769                   ; $8184
 	beq loc_1D_8190             ; $8187
-	cmp $7707,x                 ; $8189  ; (not seen executing)
-	lda #$27                    ; $818C  ; (not seen executing)
-	bcs loc_1D_8180             ; $818E  ; (not seen executing)
+	lda $7707,x                 ; $8189  ; (not seen executing)
+	cmp #$27                    ; $818C  ; (not seen executing)
+	bne loc_1D_8180             ; $818E  ; (not seen executing)
 loc_1D_8190:
-	ldx $7701,y                 ; $8190
-	bcs loc_1D_81A7             ; $8193
-	cpy #$00                    ; $8195
-	cmp $7725,x                 ; $8197
+	dec $7701,x                 ; $8190
+	bne loc_1D_81A7             ; $8193
+	ldy #$00                    ; $8195
+	lda $7725,x                 ; $8197
 	sta $E0                     ; $819A
-	cmp $772B,x                 ; $819C
+	lda $772B,x                 ; $819C
 	sta $E1                     ; $819F
-	cmp $7713,x                 ; $81A1
-	bit dat_1D_84A5             ; $81A4
+	lda $7713,x                 ; $81A1
+	jmp loc_1D_84A5             ; $81A4
 loc_1D_81A7:
 	cpx #$02                    ; $81A7
 	beq loc_1D_821C             ; $81A9
-	bne loc_1D_8180             ; $81AB
-	cmp $7713,x                 ; $81AD
-	eor #$41                    ; $81B0
-	bcs loc_1D_8180             ; $81B2
-	cmp $77BB,x                 ; $81B4
-	bvc loc_1D_81DD             ; $81B7
-	cmp $770D,x                 ; $81B9  ; (not seen executing)
+	bcs loc_1D_8180             ; $81AB
+	lda $7713,x                 ; $81AD
+	and #$41                    ; $81B0
+	bne loc_1D_8180             ; $81B2
+	lda $77BB,x                 ; $81B4
+	bmi loc_1D_81DD             ; $81B7
+	lda $770D,x                 ; $81B9  ; (not seen executing)
 	sta $E2                     ; $81BC  ; (not seen executing)
-	cmp $77BB,x                 ; $81BE  ; (not seen executing)
-	eor #$10                    ; $81C1  ; (not seen executing)
+	lda $77BB,x                 ; $81BE  ; (not seen executing)
+	and #$10                    ; $81C1  ; (not seen executing)
 	beq loc_1D_81CA             ; $81C3  ; (not seen executing)
-	cmp $E2                     ; $81C5  ; (not seen executing)
+	lda $E2                     ; $81C5  ; (not seen executing)
 	asl a                       ; $81C7  ; (not seen executing)
 	sta $E2                     ; $81C8  ; (not seen executing)
 loc_1D_81CA:
-	cmp $7701,x                 ; $81CA  ; (not seen executing)
+	lda $7701,x                 ; $81CA  ; (not seen executing)
 loc_1D_81CD:
-	cli                         ; $81CD  ; (not seen executing)
+	sec                         ; $81CD  ; (not seen executing)
 	sbc $E2                     ; $81CE  ; (not seen executing)
 	beq loc_1D_820C             ; $81D0  ; (not seen executing)
-	bne loc_1D_81CD             ; $81D2  ; (not seen executing)
-	cmp $7713,x                 ; $81D4  ; (not seen executing)
-	eor #$06                    ; $81D7  ; (not seen executing)
-	lda #$06                    ; $81D9  ; (not seen executing)
+	bcs loc_1D_81CD             ; $81D2  ; (not seen executing)
+loc_1D_81D4:
+	lda $7713,x                 ; $81D4  ; (not seen executing)
+	and #$06                    ; $81D7  ; (not seen executing)
+	cmp #$06                    ; $81D9  ; (not seen executing)
 	beq loc_1D_81EC             ; $81DB  ; (not seen executing)
 loc_1D_81DD:
-	cmp $7772,x                 ; $81DD
-	eor #$10                    ; $81E0
+	lda $7772,x                 ; $81DD
+	and #$10                    ; $81E0
 	beq loc_1D_81EC             ; $81E2
-	ldx $77AD,y                 ; $81E4  ; (not seen executing)
-	bcs loc_1D_81EC             ; $81E7  ; (not seen executing)
+	dec $77AD,x                 ; $81E4  ; (not seen executing)
+	bne loc_1D_81EC             ; $81E7  ; (not seen executing)
 	inc $77AD,x                 ; $81E9  ; (not seen executing)
 loc_1D_81EC:
-	ldx $7799,y                 ; $81EC
-	bcs loc_1D_820B             ; $81EF
+	dec $7799,x                 ; $81EC
+	bne loc_1D_820B             ; $81EF
 	inc $7799,x                 ; $81F1
-	rti                         ; $81F4
-	.byte $0F, $83                                                ; $81F5 unread
-	cmp $7713,x                 ; $81F7
-	eor #$06                    ; $81FA
-	iny                         ; $81FC
-	cmp dat_1D_8D29,y           ; $81FD
+	jsr sub_1D_830F             ; $81F4
+	lda $7713,x                 ; $81F7
+	and #$06                    ; $81FA
+	tay                         ; $81FC
+	lda dat_1D_8D29,y           ; $81FD
 	sta $E2                     ; $8200
-	tay                         ; $8202
-	cmp dat_1D_8D29,y           ; $8203
+	iny                         ; $8202
+	lda dat_1D_8D29,y           ; $8203
 	sta $E3                     ; $8206
 	jmp ($00E2)                 ; $8208
 loc_1D_820B:
 	rts                         ; $820B  ; (not seen executing)
 loc_1D_820C:
-	cmp $7791,x                 ; $820C  ; (not seen executing)
+	lda $7791,x                 ; $820C  ; (not seen executing)
 	sta $EC                     ; $820F  ; (not seen executing)
-	cmp $7794,x                 ; $8211  ; (not seen executing)
+	lda $7794,x                 ; $8211  ; (not seen executing)
 	sta $ED                     ; $8214  ; (not seen executing)
-	rti                         ; $8216  ; (not seen executing)
-	.byte $31, $88, $2C, $D4, $81                                 ; $8217 unread
+	jsr sub_1D_8831             ; $8216  ; (not seen executing)
+	jmp loc_1D_81D4             ; $8219  ; (not seen executing)
 loc_1D_821C:
 	inc $7764                   ; $821C
-	cmp $7764                   ; $821F
-	eor #$40                    ; $8222
-	bcs loc_1D_8247             ; $8224
-	cmp $7764                   ; $8226
-	eor #$0F                    ; $8229
-	bcs loc_1D_8247             ; $822B
-	cmp $7761,x                 ; $822D
+	lda $7764                   ; $821F
+	and #$40                    ; $8222
+	bne loc_1D_8247             ; $8224
+	lda $7764                   ; $8226
+	and #$0F                    ; $8229
+	bne loc_1D_8247             ; $822B
+	lda $7761,x                 ; $822D
 	beq loc_1D_8247             ; $8230
-	lda #$80                    ; $8232
-	bne loc_1D_8247             ; $8234
-	cmp $7789                   ; $8236
-	cli                         ; $8239
+	cmp #$80                    ; $8232
+	bcs loc_1D_8247             ; $8234
+	lda $7789                   ; $8236
+	sec                         ; $8239
 	sbc #$40                    ; $823A
 	bcc loc_1D_8247             ; $823C
 	sta $7789                   ; $823E  ; (not seen executing)
-	sta $4008                   ; $8241  ; (not seen executing)
-	rti                         ; $8244  ; (not seen executing)
-	.byte $AA, $8C                                                ; $8245 unread
+	sta TRI_LINEAR              ; $8241  ; (not seen executing)
+	jsr sub_1D_8CAA             ; $8244  ; (not seen executing)
 loc_1D_8247:
 	rts                         ; $8247
-
-dat_1D_8248:
-	cmp $7797,x                 ; $8248
+loc_1D_8248:
+	lda $7797,x                 ; $8248
 	asl a                       ; $824B
-	iny                         ; $824C
-	cmp dat_1D_8DA1,y           ; $824D
+	tay                         ; $824C
+	lda dat_1D_8DA1,y           ; $824D
 	sta $E2                     ; $8250
-	tay                         ; $8252
-	cmp dat_1D_8DA1,y           ; $8253
+	iny                         ; $8252
+	lda dat_1D_8DA1,y           ; $8253
 	sta $E3                     ; $8256
-
-dat_1D_8258:
-	cmp $779B,x                 ; $8258
-	iny                         ; $825B
-	cmp ($E2),y                 ; $825C
-	lda #$FB                    ; $825E
-	bne loc_1D_82BD             ; $8260
-	lda #$10                    ; $8262
+loc_1D_8258:
+	lda $779B,x                 ; $8258
+	tay                         ; $825B
+	lda ($E2),y                 ; $825C
+	cmp #$FB                    ; $825E
+	bcs loc_1D_82BD             ; $8260
+	cmp #$10                    ; $8262
 	bcc loc_1D_826D             ; $8264
-	rol a                       ; $8266
-	rol a                       ; $8267
-	rol a                       ; $8268
-	rol a                       ; $8269
+	lsr a                       ; $8266
+	lsr a                       ; $8267
+	lsr a                       ; $8268
+	lsr a                       ; $8269
 	sta $7799,x                 ; $826A
 loc_1D_826D:
 	inc $779B,x                 ; $826D
-	cmp ($E2),y                 ; $8270
-	eor #$0F                    ; $8272
+	lda ($E2),y                 ; $8270
+	and #$0F                    ; $8272
 	beq loc_1D_8282             ; $8274
-	cli                         ; $8276
+	sec                         ; $8276
 	sbc $77BF,x                 ; $8277
 	bcc loc_1D_8280             ; $827A
 	beq loc_1D_8280             ; $827C
-	bcs loc_1D_8282             ; $827E
+	bne loc_1D_8282             ; $827E
 loc_1D_8280:
-	cmp #$01                    ; $8280  ; (not seen executing)
+	lda #$01                    ; $8280  ; (not seen executing)
 loc_1D_8282:
 	sta $775B,x                 ; $8282
-
-dat_1D_8285:
+loc_1D_8285:
 	ora $775B,x                 ; $8285
 	beq loc_1D_8292             ; $8288
-	cli                         ; $828A
+	sec                         ; $828A
 	sbc $776D,x                 ; $828B
 	bcc loc_1D_82AF             ; $828E
 	beq loc_1D_82AF             ; $8290
 loc_1D_8292:
 	sta $E2                     ; $8292
-	cmp $7772,x                 ; $8294
-	eor #$20                    ; $8297
-	bcs loc_1D_82B3             ; $8299
-	cmp $E2                     ; $829B
+	lda $7772,x                 ; $8294
+	and #$20                    ; $8297
+	bne loc_1D_82B3             ; $8299
+	lda $E2                     ; $829B
 	ora $7767,x                 ; $829D
-
-dat_1D_82A0:
-	rti                         ; $82A0
-	.byte $1F, $89                                                ; $82A1 unread
-	bne loc_1D_82AB             ; $82A3
-	sta $4000,x                 ; $82A5
-	rti                         ; $82A8
-	.byte $AA, $8C                                                ; $82A9 unread
+loc_1D_82A0:
+	jsr sub_1D_891F             ; $82A0
+	bcs loc_1D_82AB             ; $82A3
+	sta SQ1_VOL,x               ; $82A5
+	jsr sub_1D_8CAA             ; $82A8
 loc_1D_82AB:
-	dec $7758                   ; $82AB
+	ldx $7758                   ; $82AB
 	rts                         ; $82AE
 loc_1D_82AF:
-	cmp #$01                    ; $82AF  ; (not seen executing)
-	bcs loc_1D_8292             ; $82B1  ; (not seen executing)
+	lda #$01                    ; $82AF  ; (not seen executing)
+	bne loc_1D_8292             ; $82B1  ; (not seen executing)
 loc_1D_82B3:
-	cmp $77B9,x                 ; $82B3  ; (not seen executing)
-	eor #$F0                    ; $82B6  ; (not seen executing)
+	lda $77B9,x                 ; $82B3  ; (not seen executing)
+	and #$F0                    ; $82B6  ; (not seen executing)
 	ora $E2                     ; $82B8  ; (not seen executing)
-	bit dat_1D_82A0             ; $82BA  ; (not seen executing)
+	jmp loc_1D_82A0             ; $82BA  ; (not seen executing)
 loc_1D_82BD:
-	lda #$FE                    ; $82BD
+	cmp #$FE                    ; $82BD
 	beq loc_1D_82CF             ; $82BF
-	bne loc_1D_8342             ; $82C1
+	bcs loc_1D_8342             ; $82C1
 	inc $779B,x                 ; $82C3  ; (not seen executing)
-	cmp $779B,x                 ; $82C6  ; (not seen executing)
+	lda $779B,x                 ; $82C6  ; (not seen executing)
 	sta $779F,x                 ; $82C9  ; (not seen executing)
-	bit dat_1D_8258             ; $82CC  ; (not seen executing)
+	jmp loc_1D_8258             ; $82CC  ; (not seen executing)
 loc_1D_82CF:
-	tay                         ; $82CF  ; (not seen executing)
+	iny                         ; $82CF  ; (not seen executing)
 	inc $779D,x                 ; $82D0  ; (not seen executing)
-	cmp ($E2),y                 ; $82D3  ; (not seen executing)
-	lda $779D,x                 ; $82D5  ; (not seen executing)
-	bcs loc_1D_82EB             ; $82D8  ; (not seen executing)
-	cmp #$00                    ; $82DA  ; (not seen executing)
+	lda ($E2),y                 ; $82D3  ; (not seen executing)
+	cmp $779D,x                 ; $82D5  ; (not seen executing)
+	bne loc_1D_82EB             ; $82D8  ; (not seen executing)
+	lda #$00                    ; $82DA  ; (not seen executing)
 	sta $779D,x                 ; $82DC  ; (not seen executing)
 	sta $779F,x                 ; $82DF  ; (not seen executing)
 	inc $779B,x                 ; $82E2  ; (not seen executing)
 	inc $779B,x                 ; $82E5  ; (not seen executing)
-	bit dat_1D_8258             ; $82E8  ; (not seen executing)
+	jmp loc_1D_8258             ; $82E8  ; (not seen executing)
 loc_1D_82EB:
-	cmp $779F,x                 ; $82EB  ; (not seen executing)
+	lda $779F,x                 ; $82EB  ; (not seen executing)
 	sta $779B,x                 ; $82EE  ; (not seen executing)
-	bit dat_1D_8258             ; $82F1  ; (not seen executing)
-	ldx $779B,y                 ; $82F4  ; (not seen executing)
-	bvc loc_1D_8342             ; $82F7  ; (not seen executing)
-	ldx $775B,y                 ; $82F9  ; (not seen executing)
-	bvc loc_1D_8304             ; $82FC  ; (not seen executing)
-	cmp $775B,x                 ; $82FE  ; (not seen executing)
-	bit loc_1D_8282             ; $8301  ; (not seen executing)
-loc_1D_8304:
-	inc $775B,x                 ; $8304  ; (not seen executing)
-	rts                         ; $8307  ; (not seen executing)
-	cmp $7713,x                 ; $8308
-	eor #$02                    ; $830B
-	bcs loc_1D_8359             ; $830D
-	cmp $7713,x                 ; $830F
-	eor #$06                    ; $8312
-	lda #$06                    ; $8314
+	jmp loc_1D_8258             ; $82F1  ; (not seen executing)
+	.byte $BE, $9B, $77, $50, $49, $BE, $5B, $77, $50, $06, $DD, $5B, $77, $2C, $82, $82; $82F4 unread
+	.byte $FE, $5B, $77, $60                                      ; $8304 unread
+	lda $7713,x                 ; $8308
+	and #$02                    ; $830B
+	bne loc_1D_8359             ; $830D
+
+sub_1D_830F:
+	lda $7713,x                 ; $830F
+	and #$06                    ; $8312
+	cmp #$06                    ; $8314
 	beq loc_1D_834C             ; $8316
-	cmp $7701,x                 ; $8318
-	lda $77A1,x                 ; $831B
-	bne loc_1D_834C             ; $831E
-	cmp $7713,x                 ; $8320
+	lda $7701,x                 ; $8318
+	cmp $77A1,x                 ; $831B
+	bcs loc_1D_834C             ; $831E
+	lda $7713,x                 ; $8320
 	ora #$06                    ; $8323
 	sta $7713,x                 ; $8325
-	cmp $77B9,x                 ; $8328
-	eor #$0C                    ; $832B
-	bcs loc_1D_834D             ; $832D
-	bit dat_1D_8332             ; $832F
-
-dat_1D_8332:
-	cmp $77B9,x                 ; $8332
-	eor #$02                    ; $8335
+	lda $77B9,x                 ; $8328
+	and #$0C                    ; $832B
+	bne loc_1D_834D             ; $832D
+	jmp loc_1D_8332             ; $832F
+loc_1D_8332:
+	lda $77B9,x                 ; $8332
+	and #$02                    ; $8335
 	beq loc_1D_8341             ; $8337
-	cmp $7772,x                 ; $8339  ; (not seen executing)
+	lda $7772,x                 ; $8339  ; (not seen executing)
 	ora #$20                    ; $833C  ; (not seen executing)
 	sta $7772,x                 ; $833E  ; (not seen executing)
 loc_1D_8341:
 	rts                         ; $8341
 loc_1D_8342:
-	cmp $7713,x                 ; $8342
+	lda $7713,x                 ; $8342
 	ora #$04                    ; $8345
-	eor #$FD                    ; $8347
+	and #$FD                    ; $8347
 	sta $7713,x                 ; $8349
 loc_1D_834C:
 	rts                         ; $834C
 loc_1D_834D:
-	rol a                       ; $834D  ; (not seen executing)
-	rol a                       ; $834E  ; (not seen executing)
+	lsr a                       ; $834D  ; (not seen executing)
+	lsr a                       ; $834E  ; (not seen executing)
 	sta $E2                     ; $834F  ; (not seen executing)
-	rti                         ; $8351  ; (not seen executing)
-	.byte $32, $83, $C5, $E2, $2C, $82, $82                       ; $8352 unread
+	jsr loc_1D_8332             ; $8351  ; (not seen executing)
+	lda $E2                     ; $8354  ; (not seen executing)
+	jmp loc_1D_8282             ; $8356  ; (not seen executing)
 loc_1D_8359:
-	cmp $77BB,x                 ; $8359
-	bvc loc_1D_8388             ; $835C
+	lda $77BB,x                 ; $8359
+	bmi loc_1D_8388             ; $835C
 	sty $E2                     ; $835E  ; (not seen executing)
-	cmp $77BB,x                 ; $8360  ; (not seen executing)
-	eor #$0F                    ; $8363  ; (not seen executing)
+	lda $77BB,x                 ; $8360  ; (not seen executing)
+	and #$0F                    ; $8363  ; (not seen executing)
 	sta $E4                     ; $8365  ; (not seen executing)
-	cmp $77BD,x                 ; $8367  ; (not seen executing)
-	cli                         ; $836A  ; (not seen executing)
+	lda $77BD,x                 ; $8367  ; (not seen executing)
+	sec                         ; $836A  ; (not seen executing)
 	sbc #$01                    ; $836B  ; (not seen executing)
-	eor #$03                    ; $836D  ; (not seen executing)
-	cli                         ; $836F  ; (not seen executing)
+	and #$03                    ; $836D  ; (not seen executing)
+	sec                         ; $836F  ; (not seen executing)
 	sbc $E4                     ; $8370  ; (not seen executing)
-	eor #$03                    ; $8372  ; (not seen executing)
+	and #$03                    ; $8372  ; (not seen executing)
 	cpx #$01                    ; $8374  ; (not seen executing)
-	bcs loc_1D_837A             ; $8376  ; (not seen executing)
+	bne loc_1D_837A             ; $8376  ; (not seen executing)
 	ora #$04                    ; $8378  ; (not seen executing)
 loc_1D_837A:
-	iny                         ; $837A  ; (not seen executing)
-	cmp $77C1,y                 ; $837B  ; (not seen executing)
+	tay                         ; $837A  ; (not seen executing)
+	lda $77C1,y                 ; $837B  ; (not seen executing)
 	sta $EC                     ; $837E  ; (not seen executing)
-	cmp $77C9,y                 ; $8380  ; (not seen executing)
+	lda $77C9,y                 ; $8380  ; (not seen executing)
 	sta $ED                     ; $8383  ; (not seen executing)
-	rti                         ; $8385  ; (not seen executing)
-	.byte $04, $88                                                ; $8386 unread
+	jsr sub_1D_8804             ; $8385  ; (not seen executing)
 loc_1D_8388:
-	cmp $77B9,x                 ; $8388
-	eor #$0C                    ; $838B
-	bcs loc_1D_834C             ; $838D
-	cmp $7797,x                 ; $838F
-	bvc loc_1D_83B9             ; $8392
-	cmp $779B,x                 ; $8394
-	bvc loc_1D_83B9             ; $8397
-	ldx $77A7,y                 ; $8399
+	lda $77B9,x                 ; $8388
+	and #$0C                    ; $838B
+	bne loc_1D_834C             ; $838D
+	lda $7797,x                 ; $838F
+	bmi loc_1D_83B9             ; $8392
+	lda $779B,x                 ; $8394
+	bmi loc_1D_83B9             ; $8397
+	dec $77A7,x                 ; $8399
 	beq loc_1D_83A1             ; $839C
-	bit dat_1D_8248             ; $839E  ; (not seen executing)
+	jmp loc_1D_8248             ; $839E  ; (not seen executing)
 loc_1D_83A1:
 	inc $77BF,x                 ; $83A1
-	cmp $77BF,x                 ; $83A4
-	lda #$10                    ; $83A7
+	lda $77BF,x                 ; $83A4
+	cmp #$10                    ; $83A7
 	bcc loc_1D_83B0             ; $83A9
-	cmp #$0F                    ; $83AB  ; (not seen executing)
+	lda #$0F                    ; $83AB  ; (not seen executing)
 	sta $77BF,x                 ; $83AD  ; (not seen executing)
 loc_1D_83B0:
-	cmp $77A5,x                 ; $83B0
+	lda $77A5,x                 ; $83B0
 	sta $77A7,x                 ; $83B3
-	bit dat_1D_8248             ; $83B6
+	jmp loc_1D_8248             ; $83B6
 loc_1D_83B9:
-	ldx $77A7,y                 ; $83B9  ; (not seen executing)
-	bcs loc_1D_834C             ; $83BC  ; (not seen executing)
-	cmp $77A5,x                 ; $83BE  ; (not seen executing)
+	dec $77A7,x                 ; $83B9  ; (not seen executing)
+	bne loc_1D_834C             ; $83BC  ; (not seen executing)
+	lda $77A5,x                 ; $83BE  ; (not seen executing)
 	sta $77A7,x                 ; $83C1  ; (not seen executing)
-	ldx $775B,y                 ; $83C4  ; (not seen executing)
-	bvc loc_1D_83D2             ; $83C7  ; (not seen executing)
-	cmp #$01                    ; $83C9  ; (not seen executing)
-	lda $775B,x                 ; $83CB  ; (not seen executing)
+	dec $775B,x                 ; $83C4  ; (not seen executing)
+	bmi loc_1D_83D2             ; $83C7  ; (not seen executing)
+	lda #$01                    ; $83C9  ; (not seen executing)
+	cmp $775B,x                 ; $83CB  ; (not seen executing)
 	beq loc_1D_83D2             ; $83CE  ; (not seen executing)
-	bne loc_1D_83D8             ; $83D0  ; (not seen executing)
+	bcs loc_1D_83D8             ; $83D0  ; (not seen executing)
 loc_1D_83D2:
-	cmp $775B,x                 ; $83D2  ; (not seen executing)
-	bit dat_1D_8285             ; $83D5  ; (not seen executing)
+	lda $775B,x                 ; $83D2  ; (not seen executing)
+	jmp loc_1D_8285             ; $83D5  ; (not seen executing)
 loc_1D_83D8:
 	inc $775B,x                 ; $83D8  ; (not seen executing)
 	rts                         ; $83DB  ; (not seen executing)
-	.byte $DD, $B1, $77, $0A, $C8, $D9, $A1, $8D, $85, $E2, $A8, $D9, $A1, $8D, $85, $E3; $83DC unread
-	.byte $DD, $B3, $77, $C8, $D1, $E2, $A9, $FB, $D0, $72, $A9, $10, $90, $07, $2A, $2A; $83EC unread
-	.byte $2A, $2A, $9D, $AD, $77, $FE, $B3, $77, $D1, $E2, $49, $0F, $85, $E2, $A9, $08; $83FC unread
-	.byte $D0, $07, $40, $23, $84, $40, $38, $84, $60, $C9, $10, $58, $E5, $E2, $85, $E2; $840C unread
-	.byte $40, $23, $84, $40, $4E, $84, $60, $DD, $AF, $77, $CA, $C5, $E2, $AA, $F0, $06; $841C unread
-	.byte $18, $65, $E2, $2C, $29, $84, $CE, $58, $77, $85, $E2, $60, $18, $7D, $91, $77; $842C unread
-	.byte $85, $EC, $90, $08, $DD, $94, $77, $85, $ED, $E6, $ED, $60, $DD, $94, $77, $85; $843C unread
-	.byte $ED, $60, $DD, $91, $77, $58, $E5, $E2, $D0, $0A, $85, $EC, $DD, $94, $77, $85; $844C unread
-	.byte $ED, $A6, $ED, $60, $85, $EC, $DD, $94, $77, $85, $ED, $60, $A9, $FE, $F0, $0E; $845C unread
-	.byte $D0, $31, $FE, $B3, $77, $DD, $B3, $77, $9D, $B5, $77, $2C, $DC, $83, $A8, $FE; $846C unread
-	.byte $B7, $77, $D1, $E2, $BD, $B7, $77, $B0, $11, $C9, $00, $9D, $B7, $77, $9D, $B5; $847C unread
-	.byte $77, $FE, $B3, $77, $FE, $B3, $77, $2C, $DC, $83, $DD, $B5, $77, $9D, $B3, $77; $848C unread
-	.byte $2C, $DC, $83, $C9, $FF, $9D, $AD, $77, $60             ; $849C unread
+loc_1D_83DC:
+	lda $77B1,x                 ; $83DC  ; (not seen executing)
+	asl a                       ; $83DF  ; (not seen executing)
+	tay                         ; $83E0  ; (not seen executing)
+	lda dat_1D_8DA1,y           ; $83E1  ; (not seen executing)
+	sta $E2                     ; $83E4  ; (not seen executing)
+	iny                         ; $83E6  ; (not seen executing)
+	lda dat_1D_8DA1,y           ; $83E7  ; (not seen executing)
+	sta $E3                     ; $83EA  ; (not seen executing)
+	lda $77B3,x                 ; $83EC  ; (not seen executing)
+	tay                         ; $83EF  ; (not seen executing)
+	lda ($E2),y                 ; $83F0  ; (not seen executing)
+	cmp #$FB                    ; $83F2  ; (not seen executing)
+	bcs loc_1D_8468             ; $83F4  ; (not seen executing)
+	cmp #$10                    ; $83F6  ; (not seen executing)
+	bcc loc_1D_8401             ; $83F8  ; (not seen executing)
+	lsr a                       ; $83FA  ; (not seen executing)
+	lsr a                       ; $83FB  ; (not seen executing)
+	lsr a                       ; $83FC  ; (not seen executing)
+	lsr a                       ; $83FD  ; (not seen executing)
+	sta $77AD,x                 ; $83FE  ; (not seen executing)
+loc_1D_8401:
+	inc $77B3,x                 ; $8401  ; (not seen executing)
+	lda ($E2),y                 ; $8404  ; (not seen executing)
+	and #$0F                    ; $8406  ; (not seen executing)
+	sta $E2                     ; $8408  ; (not seen executing)
+	cmp #$08                    ; $840A  ; (not seen executing)
+	bcs loc_1D_8415             ; $840C  ; (not seen executing)
+	jsr sub_1D_8423             ; $840E  ; (not seen executing)
+	jsr sub_1D_8438             ; $8411  ; (not seen executing)
+	rts                         ; $8414  ; (not seen executing)
+loc_1D_8415:
+	lda #$10                    ; $8415  ; (not seen executing)
+	sec                         ; $8417  ; (not seen executing)
+	sbc $E2                     ; $8418  ; (not seen executing)
+	sta $E2                     ; $841A  ; (not seen executing)
+	jsr sub_1D_8423             ; $841C  ; (not seen executing)
+	jsr sub_1D_844E             ; $841F  ; (not seen executing)
+	rts                         ; $8422  ; (not seen executing)
 
-dat_1D_84A5:
-	rol a                       ; $84A5
+sub_1D_8423:
+	lda $77AF,x                 ; $8423  ; (not seen executing)
+	tax                         ; $8426  ; (not seen executing)
+	lda $E2                     ; $8427  ; (not seen executing)
+loc_1D_8429:
+	dex                         ; $8429  ; (not seen executing)
+	beq loc_1D_8432             ; $842A  ; (not seen executing)
+	clc                         ; $842C  ; (not seen executing)
+	adc $E2                     ; $842D  ; (not seen executing)
+	jmp loc_1D_8429             ; $842F  ; (not seen executing)
+loc_1D_8432:
+	ldx $7758                   ; $8432  ; (not seen executing)
+	sta $E2                     ; $8435  ; (not seen executing)
+	rts                         ; $8437  ; (not seen executing)
+
+sub_1D_8438:
+	clc                         ; $8438  ; (not seen executing)
+	adc $7791,x                 ; $8439  ; (not seen executing)
+	sta $EC                     ; $843C  ; (not seen executing)
+	bcc loc_1D_8448             ; $843E  ; (not seen executing)
+	lda $7794,x                 ; $8440  ; (not seen executing)
+	sta $ED                     ; $8443  ; (not seen executing)
+	inc $ED                     ; $8445  ; (not seen executing)
+	rts                         ; $8447  ; (not seen executing)
+loc_1D_8448:
+	lda $7794,x                 ; $8448  ; (not seen executing)
+	sta $ED                     ; $844B  ; (not seen executing)
+	rts                         ; $844D  ; (not seen executing)
+
+sub_1D_844E:
+	lda $7791,x                 ; $844E  ; (not seen executing)
+	sec                         ; $8451  ; (not seen executing)
+	sbc $E2                     ; $8452  ; (not seen executing)
+	bcs loc_1D_8460             ; $8454  ; (not seen executing)
+	sta $EC                     ; $8456  ; (not seen executing)
+	lda $7794,x                 ; $8458  ; (not seen executing)
+	sta $ED                     ; $845B  ; (not seen executing)
+	dec $ED                     ; $845D  ; (not seen executing)
+	rts                         ; $845F  ; (not seen executing)
+loc_1D_8460:
+	sta $EC                     ; $8460  ; (not seen executing)
+	lda $7794,x                 ; $8462  ; (not seen executing)
+	sta $ED                     ; $8465  ; (not seen executing)
+	rts                         ; $8467  ; (not seen executing)
+loc_1D_8468:
+	cmp #$FE                    ; $8468  ; (not seen executing)
+	beq loc_1D_847A             ; $846A  ; (not seen executing)
+	bcs loc_1D_849F             ; $846C  ; (not seen executing)
+	inc $77B3,x                 ; $846E  ; (not seen executing)
+	lda $77B3,x                 ; $8471  ; (not seen executing)
+	sta $77B5,x                 ; $8474  ; (not seen executing)
+	jmp loc_1D_83DC             ; $8477  ; (not seen executing)
+loc_1D_847A:
+	iny                         ; $847A  ; (not seen executing)
+	inc $77B7,x                 ; $847B  ; (not seen executing)
+	lda ($E2),y                 ; $847E  ; (not seen executing)
+	cmp $77B7,x                 ; $8480  ; (not seen executing)
+	bne loc_1D_8496             ; $8483  ; (not seen executing)
+	lda #$00                    ; $8485  ; (not seen executing)
+	sta $77B7,x                 ; $8487  ; (not seen executing)
+	sta $77B5,x                 ; $848A  ; (not seen executing)
+	inc $77B3,x                 ; $848D  ; (not seen executing)
+	inc $77B3,x                 ; $8490  ; (not seen executing)
+	jmp loc_1D_83DC             ; $8493  ; (not seen executing)
+loc_1D_8496:
+	lda $77B5,x                 ; $8496  ; (not seen executing)
+	sta $77B3,x                 ; $8499  ; (not seen executing)
+	jmp loc_1D_83DC             ; $849C  ; (not seen executing)
+loc_1D_849F:
+	lda #$FF                    ; $849F  ; (not seen executing)
+	sta $77AD,x                 ; $84A1  ; (not seen executing)
+	rts                         ; $84A4  ; (not seen executing)
+loc_1D_84A5:
+	lsr a                       ; $84A5
 	bcc loc_1D_84AB             ; $84A6
-	bit dat_1D_8597             ; $84A8  ; (not seen executing)
+	jmp loc_1D_8597             ; $84A8  ; (not seen executing)
 loc_1D_84AB:
-	cmp $7758                   ; $84AB
-	lda #$03                    ; $84AE
+	lda $7758                   ; $84AB
+	cmp #$03                    ; $84AE
 	beq loc_1D_84D8             ; $84B0
-	cmp ($E0),y                 ; $84B2
-	eor #$F0                    ; $84B4
-	lda #$C0                    ; $84B6
-	bne loc_1D_84BD             ; $84B8
-	bit dat_1D_872B             ; $84BA
+	lda ($E0),y                 ; $84B2
+	and #$F0                    ; $84B4
+	cmp #$C0                    ; $84B6
+	bcs loc_1D_84BD             ; $84B8
+	jmp loc_1D_872B             ; $84BA
 loc_1D_84BD:
-	eor #$30                    ; $84BD
-	rol a                       ; $84BF
-	rol a                       ; $84C0
-	rol a                       ; $84C1
-	dex                         ; $84C2
-	cmp dat_1D_8D3D,x           ; $84C3
+	and #$30                    ; $84BD
+	lsr a                       ; $84BF
+	lsr a                       ; $84C0
+	lsr a                       ; $84C1
+	tax                         ; $84C2
+	lda dat_1D_8D3D,x           ; $84C3
 	sta $E2                     ; $84C6
 	inx                         ; $84C8
-	cmp dat_1D_8D3D,x           ; $84C9
+	lda dat_1D_8D3D,x           ; $84C9
 	sta $E3                     ; $84CC
-	dec $7758                   ; $84CE
-	cmp ($E0),y                 ; $84D1
-	eor #$0F                    ; $84D3
+	ldx $7758                   ; $84CE
+	lda ($E0),y                 ; $84D1
+	and #$0F                    ; $84D3
 	jmp ($00E2)                 ; $84D5
 loc_1D_84D8:
-	cmp ($E0),y                 ; $84D8  ; (not seen executing)
-	eor #$F0                    ; $84DA  ; (not seen executing)
-	lda #$F0                    ; $84DC  ; (not seen executing)
-	bcs loc_1D_84EE             ; $84DE  ; (not seen executing)
-	cmp ($E0),y                 ; $84E0  ; (not seen executing)
-	eor #$0F                    ; $84E2  ; (not seen executing)
-	lda #$0B                    ; $84E4  ; (not seen executing)
-	bne loc_1D_84EB             ; $84E6  ; (not seen executing)
-	bit dat_1D_88A3             ; $84E8  ; (not seen executing)
+	lda ($E0),y                 ; $84D8  ; (not seen executing)
+	and #$F0                    ; $84DA  ; (not seen executing)
+	cmp #$F0                    ; $84DC  ; (not seen executing)
+	bne loc_1D_84EE             ; $84DE  ; (not seen executing)
+	lda ($E0),y                 ; $84E0  ; (not seen executing)
+	and #$0F                    ; $84E2  ; (not seen executing)
+	cmp #$0B                    ; $84E4  ; (not seen executing)
+	bcs loc_1D_84EB             ; $84E6  ; (not seen executing)
+	jmp loc_1D_88A3             ; $84E8  ; (not seen executing)
 loc_1D_84EB:
-	bit dat_1D_8B93             ; $84EB  ; (not seen executing)
+	jmp loc_1D_8B93             ; $84EB  ; (not seen executing)
 loc_1D_84EE:
-	lda #$E0                    ; $84EE  ; (not seen executing)
+	cmp #$E0                    ; $84EE  ; (not seen executing)
 	beq loc_1D_8534             ; $84F0  ; (not seen executing)
-	lda #$D0                    ; $84F2  ; (not seen executing)
+	cmp #$D0                    ; $84F2  ; (not seen executing)
 	beq loc_1D_84F9             ; $84F4  ; (not seen executing)
-	bit dat_1D_88A3             ; $84F6  ; (not seen executing)
+	jmp loc_1D_88A3             ; $84F6  ; (not seen executing)
 loc_1D_84F9:
-	cmp ($E0),y                 ; $84F9  ; (not seen executing)
-	eor #$0F                    ; $84FB  ; (not seen executing)
+	lda ($E0),y                 ; $84F9  ; (not seen executing)
+	and #$0F                    ; $84FB  ; (not seen executing)
 	sta $770D,x                 ; $84FD  ; (not seen executing)
-	cmp $7713,x                 ; $8500  ; (not seen executing)
-	eor #$7F                    ; $8503  ; (not seen executing)
+	lda $7713,x                 ; $8500  ; (not seen executing)
+	and #$7F                    ; $8503  ; (not seen executing)
 	sta $7713,x                 ; $8505  ; (not seen executing)
-	tay                         ; $8508  ; (not seen executing)
-	bit loc_1D_84D8             ; $8509  ; (not seen executing)
-	cmp ($E0),y                 ; $850C  ; (not seen executing)
-	rol a                       ; $850E  ; (not seen executing)
-	rol a                       ; $850F  ; (not seen executing)
-	rol a                       ; $8510  ; (not seen executing)
-	rol a                       ; $8511  ; (not seen executing)
-	lda #$0F                    ; $8512  ; (not seen executing)
-	bcs loc_1D_851C             ; $8514  ; (not seen executing)
-	cmp #$0F                    ; $8516  ; (not seen executing)
-	sta $4015                   ; $8518  ; (not seen executing)
+	iny                         ; $8508  ; (not seen executing)
+	jmp loc_1D_84D8             ; $8509  ; (not seen executing)
+loc_1D_850C:
+	lda ($E0),y                 ; $850C  ; (not seen executing)
+	lsr a                       ; $850E  ; (not seen executing)
+	lsr a                       ; $850F  ; (not seen executing)
+	lsr a                       ; $8510  ; (not seen executing)
+	lsr a                       ; $8511  ; (not seen executing)
+	cmp #$0F                    ; $8512  ; (not seen executing)
+	bne loc_1D_851C             ; $8514  ; (not seen executing)
+	lda #$0F                    ; $8516  ; (not seen executing)
+	sta SND_CHN                 ; $8518  ; (not seen executing)
 	rts                         ; $851B  ; (not seen executing)
 loc_1D_851C:
-	lda #$0C                    ; $851C  ; (not seen executing)
-	bcs loc_1D_8521             ; $851E  ; (not seen executing)
+	cmp #$0C                    ; $851C  ; (not seen executing)
+	bne loc_1D_8521             ; $851E  ; (not seen executing)
 	rts                         ; $8520  ; (not seen executing)
 loc_1D_8521:
-	.byte $CA, $CD, $16, $77, $50, $38, $DD, $17, $8D, $CE, $58, $77, $A9, $37, $D0, $35; $8521 unread
-	.byte $2C, $F6, $8C                                           ; $8531 unread
+	tax                         ; $8521  ; (not seen executing)
+	lda $7716                   ; $8522  ; (not seen executing)
+	bmi loc_1D_855F             ; $8525  ; (not seen executing)
+	lda dat_1D_8D17,x           ; $8527  ; (not seen executing)
+	ldx $7758                   ; $852A  ; (not seen executing)
+	cmp #$37                    ; $852D  ; (not seen executing)
+	bcs loc_1D_8566             ; $852F  ; (not seen executing)
+	jmp loc_1D_8CF6             ; $8531  ; (not seen executing)
 loc_1D_8534:
-	.byte $DD, $13, $77, $09, $80, $9D, $13, $77, $D1, $E0, $49, $0F, $A9, $04, $B0, $09; $8534 unread
-	.byte $C9, $03, $8D, $84, $77, $A8, $2C, $D8, $84, $A9, $03, $B0, $05, $C9, $0F, $8D; $8544 unread
-	.byte $84, $77, $B0, $F1, $C9, $1B, $8D, $84, $77, $B0, $EA, $8A, $18, $6D, $84, $77; $8554 unread
-	.byte $B0, $09                                                ; $8564 unread
-dat_1D_8566:
-	.byte $58, $E9, $35, $8D, $5E, $77, $CD, $5E, $77, $0A, $0A, $CA, $C9, $0F, $8D, $15; $8566 unread
-	.byte $40, $DD, $6B, $8F, $8D, $10, $40, $DD, $6C, $8F, $8D, $11, $40, $DD, $6D, $8F; $8576 unread
-	.byte $8D, $12, $40, $DD, $6E, $8F, $8D, $13, $40, $C9, $1F, $8D, $15, $40, $C2, $03; $8586 unread
-	.byte $60                                                     ; $8596 unread
-dat_1D_8597:
-	.byte $D1, $E0, $A9, $E6, $D0, $03, $2C, $B5, $85, $A9, $F0, $90, $0D, $49, $0F, $A9; $8597 unread
-	.byte $0B, $90, $03, $2C, $93, $8B, $D1, $E0, $B0, $04, $E0, $05, $F0, $00, $49, $F0; $85A7 unread
-	.byte $A9, $00, $B0, $73, $D1, $E0, $49, $0F, $B0, $03, $2C, $2E, $86, $9D, $0D, $77; $85B7 unread
-	.byte $DD, $13, $77, $49, $F9, $9D, $13, $77, $A8, $D1, $E0, $E0, $02, $F0, $46, $E0; $85C7 unread
-	.byte $05, $B0, $08, $C9, $30, $9D, $67, $77, $2C, $26, $86, $9D, $67, $77, $A8, $D1; $85D7 unread
-	.byte $E0, $A9, $88, $F0, $23, $DD, $13, $77, $09, $80, $9D, $13, $77, $D1, $E0, $E0; $85E7 unread
-	.byte $04, $B0, $03, $8D, $7A, $77, $40, $1F, $89, $D0, $06, $9D, $01, $40, $40, $AA; $85F7 unread
-	.byte $8C, $CE, $58, $77, $A8, $2C, $97, $85, $DD, $13, $77, $49, $7F, $9D, $13, $77; $8607 unread
-	.byte $C9, $7F, $2C, $F6, $85, $8D, $08, $40, $40, $AA, $8C, $A8, $2C, $97, $85, $A9; $8617 unread
-	.byte $00, $B0, $E2, $A8, $2C, $97, $85, $E0, $05, $B0, $07, $D1, $E0, $A9, $10, $B0; $8627 unread
-	.byte $01, $A8, $DD, $0D, $77, $9D, $01, $77, $D1, $E0, $E0, $02, $F0, $23, $2A, $2A; $8637 unread
-	.byte $2A, $2A, $9D, $61, $77, $E0, $05, $F0, $0A, $DD, $67, $77, $49, $10, $F0, $2D; $8647 unread
-	.byte $DD, $61, $77, $1D, $67, $77, $40, $1F, $89, $D0, $06, $9D, $00, $40, $40, $AA; $8657 unread
-	.byte $8C, $CE, $58, $77, $D1, $E0, $49, $0F, $E0, $05, $F0, $09, $85, $ED, $D1, $E0; $8667 unread
-	.byte $F0, $03, $A8, $D1, $E0, $85, $EC, $40, $D3, $87, $2C, $8D, $8C, $DD, $67, $77; $8677 unread
-	.byte $2C, $5D, $86                                           ; $8687 unread
-
-dat_1D_868A:
-	cmp ($E0),y                 ; $868A
-	eor #$0F                    ; $868C
-	dex                         ; $868E
+	lda $7713,x                 ; $8534  ; (not seen executing)
+	ora #$80                    ; $8537  ; (not seen executing)
+	sta $7713,x                 ; $8539  ; (not seen executing)
+	lda ($E0),y                 ; $853C  ; (not seen executing)
+	and #$0F                    ; $853E  ; (not seen executing)
+	cmp #$04                    ; $8540  ; (not seen executing)
+	bne loc_1D_854D             ; $8542  ; (not seen executing)
+	lda #$03                    ; $8544  ; (not seen executing)
+	sta $7784                   ; $8546  ; (not seen executing)
+loc_1D_8549:
+	iny                         ; $8549  ; (not seen executing)
+	jmp loc_1D_84D8             ; $854A  ; (not seen executing)
+loc_1D_854D:
+	cmp #$03                    ; $854D  ; (not seen executing)
+	bne loc_1D_8556             ; $854F  ; (not seen executing)
+	lda #$0F                    ; $8551  ; (not seen executing)
+	sta $7784                   ; $8553  ; (not seen executing)
+loc_1D_8556:
+	bne loc_1D_8549             ; $8556  ; (not seen executing)
+	lda #$1B                    ; $8558  ; (not seen executing)
+	sta $7784                   ; $855A  ; (not seen executing)
+	bne loc_1D_8549             ; $855D  ; (not seen executing)
+loc_1D_855F:
+	txa                         ; $855F  ; (not seen executing)
+	clc                         ; $8560  ; (not seen executing)
+	adc $7784                   ; $8561  ; (not seen executing)
+	bne loc_1D_856F             ; $8564  ; (not seen executing)
+loc_1D_8566:
+	sec                         ; $8566  ; (not seen executing)
+	sbc #$35                    ; $8567  ; (not seen executing)
+	sta $775E                   ; $8569  ; (not seen executing)
+	lda $775E                   ; $856C  ; (not seen executing)
+loc_1D_856F:
+	asl a                       ; $856F  ; (not seen executing)
+	asl a                       ; $8570  ; (not seen executing)
+	tax                         ; $8571  ; (not seen executing)
+	lda #$0F                    ; $8572  ; (not seen executing)
+	sta SND_CHN                 ; $8574  ; (not seen executing)
+	lda dat_1D_8F6B,x           ; $8577  ; (not seen executing)
+	sta DMC_FREQ                ; $857A  ; (not seen executing)
+	lda dat_1D_8F6C,x           ; $857D  ; (not seen executing)
+	sta DMC_RAW                 ; $8580  ; (not seen executing)
+	lda dat_1D_8F6D,x           ; $8583  ; (not seen executing)
+	sta DMC_START               ; $8586  ; (not seen executing)
+	lda dat_1D_8F6E,x           ; $8589  ; (not seen executing)
+	sta DMC_LEN                 ; $858C  ; (not seen executing)
+	lda #$1F                    ; $858F  ; (not seen executing)
+	sta SND_CHN                 ; $8591  ; (not seen executing)
+	ldx #$03                    ; $8594  ; (not seen executing)
+	rts                         ; $8596  ; (not seen executing)
+loc_1D_8597:
+	lda ($E0),y                 ; $8597  ; (not seen executing)
+	cmp #$E6                    ; $8599  ; (not seen executing)
+	bcs loc_1D_85A0             ; $859B  ; (not seen executing)
+	jmp loc_1D_85B5             ; $859D  ; (not seen executing)
+loc_1D_85A0:
+	cmp #$F0                    ; $85A0  ; (not seen executing)
+	bcc loc_1D_85B1             ; $85A2  ; (not seen executing)
+	and #$0F                    ; $85A4  ; (not seen executing)
+	cmp #$0B                    ; $85A6  ; (not seen executing)
+	bcc loc_1D_85AD             ; $85A8  ; (not seen executing)
+	jmp loc_1D_8B93             ; $85AA  ; (not seen executing)
+loc_1D_85AD:
+	lda ($E0),y                 ; $85AD  ; (not seen executing)
+	bne loc_1D_85B5             ; $85AF  ; (not seen executing)
+loc_1D_85B1:
+	cpx #$05                    ; $85B1  ; (not seen executing)
+	beq loc_1D_85B5             ; $85B3  ; (not seen executing)
+loc_1D_85B5:
+	and #$F0                    ; $85B5  ; (not seen executing)
+	cmp #$00                    ; $85B7  ; (not seen executing)
+	bne loc_1D_862E             ; $85B9  ; (not seen executing)
+	lda ($E0),y                 ; $85BB  ; (not seen executing)
+	and #$0F                    ; $85BD  ; (not seen executing)
+	bne loc_1D_85C4             ; $85BF  ; (not seen executing)
+	jmp loc_1D_862E             ; $85C1  ; (not seen executing)
+loc_1D_85C4:
+	sta $770D,x                 ; $85C4  ; (not seen executing)
+	lda $7713,x                 ; $85C7  ; (not seen executing)
+	and #$F9                    ; $85CA  ; (not seen executing)
+	sta $7713,x                 ; $85CC  ; (not seen executing)
+	iny                         ; $85CF  ; (not seen executing)
+	lda ($E0),y                 ; $85D0  ; (not seen executing)
+	cpx #$02                    ; $85D2  ; (not seen executing)
+	beq loc_1D_861C             ; $85D4  ; (not seen executing)
+	cpx #$05                    ; $85D6  ; (not seen executing)
+	bne loc_1D_85E2             ; $85D8  ; (not seen executing)
+	lda #$30                    ; $85DA  ; (not seen executing)
+	sta $7767,x                 ; $85DC  ; (not seen executing)
+	jmp loc_1D_8626             ; $85DF  ; (not seen executing)
+loc_1D_85E2:
+	sta $7767,x                 ; $85E2  ; (not seen executing)
+	iny                         ; $85E5  ; (not seen executing)
+	lda ($E0),y                 ; $85E6  ; (not seen executing)
+	cmp #$88                    ; $85E8  ; (not seen executing)
+	beq loc_1D_860F             ; $85EA  ; (not seen executing)
+	lda $7713,x                 ; $85EC  ; (not seen executing)
+	ora #$80                    ; $85EF  ; (not seen executing)
+	sta $7713,x                 ; $85F1  ; (not seen executing)
+	lda ($E0),y                 ; $85F4  ; (not seen executing)
+loc_1D_85F6:
+	cpx #$04                    ; $85F6  ; (not seen executing)
+	bne loc_1D_85FD             ; $85F8  ; (not seen executing)
+	sta $777A                   ; $85FA  ; (not seen executing)
+loc_1D_85FD:
+	jsr sub_1D_891F             ; $85FD  ; (not seen executing)
+	bcs loc_1D_8608             ; $8600  ; (not seen executing)
+	sta SQ1_SWEEP,x             ; $8602  ; (not seen executing)
+	jsr sub_1D_8CAA             ; $8605  ; (not seen executing)
+loc_1D_8608:
+	ldx $7758                   ; $8608  ; (not seen executing)
+	iny                         ; $860B  ; (not seen executing)
+loc_1D_860C:
+	jmp loc_1D_8597             ; $860C  ; (not seen executing)
+loc_1D_860F:
+	lda $7713,x                 ; $860F  ; (not seen executing)
+	and #$7F                    ; $8612  ; (not seen executing)
+	sta $7713,x                 ; $8614  ; (not seen executing)
+	lda #$7F                    ; $8617  ; (not seen executing)
+	jmp loc_1D_85F6             ; $8619  ; (not seen executing)
+loc_1D_861C:
+	sta TRI_LINEAR              ; $861C  ; (not seen executing)
+	jsr sub_1D_8CAA             ; $861F  ; (not seen executing)
+	iny                         ; $8622  ; (not seen executing)
+	jmp loc_1D_8597             ; $8623  ; (not seen executing)
+loc_1D_8626:
+	cmp #$00                    ; $8626  ; (not seen executing)
+	bne loc_1D_860C             ; $8628  ; (not seen executing)
+	iny                         ; $862A  ; (not seen executing)
+	jmp loc_1D_8597             ; $862B  ; (not seen executing)
+loc_1D_862E:
+	cpx #$05                    ; $862E  ; (not seen executing)
+	bne loc_1D_8639             ; $8630  ; (not seen executing)
+	lda ($E0),y                 ; $8632  ; (not seen executing)
+	cmp #$10                    ; $8634  ; (not seen executing)
+	bne loc_1D_8639             ; $8636  ; (not seen executing)
+	iny                         ; $8638  ; (not seen executing)
+loc_1D_8639:
+	lda $770D,x                 ; $8639  ; (not seen executing)
+	sta $7701,x                 ; $863C  ; (not seen executing)
+	lda ($E0),y                 ; $863F  ; (not seen executing)
+	cpx #$02                    ; $8641  ; (not seen executing)
+	beq loc_1D_8668             ; $8643  ; (not seen executing)
+	lsr a                       ; $8645  ; (not seen executing)
+	lsr a                       ; $8646  ; (not seen executing)
+	lsr a                       ; $8647  ; (not seen executing)
+	lsr a                       ; $8648  ; (not seen executing)
+	sta $7761,x                 ; $8649  ; (not seen executing)
+	cpx #$05                    ; $864C  ; (not seen executing)
+	beq loc_1D_865A             ; $864E  ; (not seen executing)
+	lda $7767,x                 ; $8650  ; (not seen executing)
+	and #$10                    ; $8653  ; (not seen executing)
+	beq loc_1D_8684             ; $8655  ; (not seen executing)
+	lda $7761,x                 ; $8657  ; (not seen executing)
+loc_1D_865A:
+	ora $7767,x                 ; $865A  ; (not seen executing)
+loc_1D_865D:
+	jsr sub_1D_891F             ; $865D  ; (not seen executing)
+	bcs loc_1D_8668             ; $8660  ; (not seen executing)
+	sta SQ1_VOL,x               ; $8662  ; (not seen executing)
+	jsr sub_1D_8CAA             ; $8665  ; (not seen executing)
+loc_1D_8668:
+	ldx $7758                   ; $8668  ; (not seen executing)
+	lda ($E0),y                 ; $866B  ; (not seen executing)
+	and #$0F                    ; $866D  ; (not seen executing)
+	cpx #$05                    ; $866F  ; (not seen executing)
+	beq loc_1D_867C             ; $8671  ; (not seen executing)
+	sta $ED                     ; $8673  ; (not seen executing)
+	lda ($E0),y                 ; $8675  ; (not seen executing)
+	beq loc_1D_867C             ; $8677  ; (not seen executing)
+	iny                         ; $8679  ; (not seen executing)
+	lda ($E0),y                 ; $867A  ; (not seen executing)
+loc_1D_867C:
+	sta $EC                     ; $867C  ; (not seen executing)
+	jsr sub_1D_87D3             ; $867E  ; (not seen executing)
+	jmp loc_1D_8C8D             ; $8681  ; (not seen executing)
+loc_1D_8684:
+	lda $7767,x                 ; $8684  ; (not seen executing)
+	jmp loc_1D_865D             ; $8687  ; (not seen executing)
+loc_1D_868A:
+	lda ($E0),y                 ; $868A
+	and #$0F                    ; $868C
+	tax                         ; $868E
 	inx                         ; $868F
-	cmp #$00                    ; $8690
+	lda #$00                    ; $8690
 	sta $7764                   ; $8692
-	cmp $7763                   ; $8695
+	lda $7763                   ; $8695
 	sta $E2                     ; $8698
 	beq loc_1D_86B3             ; $869A
-	lda #$80                    ; $869C
-	bne loc_1D_86CA             ; $869E
+	cmp #$80                    ; $869C
+	bcs loc_1D_86CA             ; $869E
 	inc $E2                     ; $86A0
-	cmp $E2                     ; $86A2
-
-dat_1D_86A4:
-	tax                         ; $86A4
+	lda $E2                     ; $86A2
+loc_1D_86A4:
+	dex                         ; $86A4
 	beq loc_1D_86AF             ; $86A5
 	clc                         ; $86A7
 	adc $E2                     ; $86A8
-	bne loc_1D_86B3             ; $86AA
-	bit dat_1D_86A4             ; $86AC
+	bcs loc_1D_86B3             ; $86AA
+	jmp loc_1D_86A4             ; $86AC
 loc_1D_86AF:
-	lda #$80                    ; $86AF
+	cmp #$80                    ; $86AF
 	bcc loc_1D_86B5             ; $86B1
 loc_1D_86B3:
-	cmp #$90                    ; $86B3  ; (not seen executing)
+	lda #$90                    ; $86B3  ; (not seen executing)
 loc_1D_86B5:
-	sta $4008                   ; $86B5
-	rti                         ; $86B8
-	.byte $AA, $8C                                                ; $86B9 unread
+	sta TRI_LINEAR              ; $86B5
+	jsr sub_1D_8CAA             ; $86B8
 	sta $7789                   ; $86BB
-	dec $7758                   ; $86BE
-	cmp $7772,x                 ; $86C1
+	ldx $7758                   ; $86BE
+	lda $7772,x                 ; $86C1
 	bpl loc_1D_86C7             ; $86C4
 	rts                         ; $86C6  ; (not seen executing)
 loc_1D_86C7:
-	bit dat_1D_8768             ; $86C7
+	jmp loc_1D_8768             ; $86C7
 loc_1D_86CA:
-	cli                         ; $86CA  ; (not seen executing)
+	sec                         ; $86CA  ; (not seen executing)
 	sbc #$80                    ; $86CB  ; (not seen executing)
-	bit loc_1D_86B5             ; $86CD  ; (not seen executing)
+	jmp loc_1D_86B5             ; $86CD  ; (not seen executing)
 loc_1D_86D0:
-	cmp #$01                    ; $86D0  ; (not seen executing)
+	lda #$01                    ; $86D0  ; (not seen executing)
 	sta $7799,x                 ; $86D2  ; (not seen executing)
-	cmp $7761,x                 ; $86D5  ; (not seen executing)
-	rti                         ; $86D8  ; (not seen executing)
-	.byte $82, $82, $DD, $97, $77, $49, $0F, $9D, $9B, $77, $DD, $13, $77, $49, $BB, $09; $86D9 unread
-	.byte $02, $9D, $13, $77, $DD, $72, $77, $49, $DF, $9D, $72, $77, $2C, $68, $87; $86E9 unread
-	cmp $7772,x                 ; $86F8
-	eor #$DF                    ; $86FB
+	lda $7761,x                 ; $86D5  ; (not seen executing)
+	jsr loc_1D_8282             ; $86D8  ; (not seen executing)
+	lda $7797,x                 ; $86DB  ; (not seen executing)
+	and #$0F                    ; $86DE  ; (not seen executing)
+	sta $779B,x                 ; $86E0  ; (not seen executing)
+	lda $7713,x                 ; $86E3  ; (not seen executing)
+	and #$BB                    ; $86E6  ; (not seen executing)
+	ora #$02                    ; $86E8  ; (not seen executing)
+	sta $7713,x                 ; $86EA  ; (not seen executing)
+	lda $7772,x                 ; $86ED  ; (not seen executing)
+	and #$DF                    ; $86F0  ; (not seen executing)
+	sta $7772,x                 ; $86F2  ; (not seen executing)
+	jmp loc_1D_8768             ; $86F5  ; (not seen executing)
+
+sub_1D_86F8:
+	lda $7772,x                 ; $86F8
+	and #$DF                    ; $86FB
 	sta $7772,x                 ; $86FD
-	cmp $77B9,x                 ; $8700
-	rol a                       ; $8703
+	lda $77B9,x                 ; $8700
+	lsr a                       ; $8703
 	bcc loc_1D_870E             ; $8704
-	cmp $7772,x                 ; $8706  ; (not seen executing)
+	lda $7772,x                 ; $8706  ; (not seen executing)
 	ora #$20                    ; $8709  ; (not seen executing)
 	sta $7772,x                 ; $870B  ; (not seen executing)
 loc_1D_870E:
 	rts                         ; $870E
 loc_1D_870F:
-	eor #$7F                    ; $870F  ; (not seen executing)
+	and #$7F                    ; $870F  ; (not seen executing)
 	sta $E4                     ; $8711  ; (not seen executing)
 	txa                         ; $8713  ; (not seen executing)
-	cli                         ; $8714  ; (not seen executing)
+	sec                         ; $8714  ; (not seen executing)
 	sbc $E4                     ; $8715  ; (not seen executing)
-	bne loc_1D_8781             ; $8717  ; (not seen executing)
-	cli                         ; $8719  ; (not seen executing)
+	bcs loc_1D_8781             ; $8717  ; (not seen executing)
+	sec                         ; $8719  ; (not seen executing)
 	sbc #$E8                    ; $871A  ; (not seen executing)
-	dex                         ; $871C  ; (not seen executing)
-	cmp dat_1D_8D45,x           ; $871D  ; (not seen executing)
+	tax                         ; $871C  ; (not seen executing)
+	lda dat_1D_8D45,x           ; $871D  ; (not seen executing)
 	sta $EC                     ; $8720  ; (not seen executing)
 	inx                         ; $8722  ; (not seen executing)
-	cmp dat_1D_8D45,x           ; $8723  ; (not seen executing)
+	lda dat_1D_8D45,x           ; $8723  ; (not seen executing)
 	sta $ED                     ; $8726  ; (not seen executing)
-	bit dat_1D_878D             ; $8728  ; (not seen executing)
-
-dat_1D_872B:
-	rti                         ; $872B
-	.byte $A3, $88                                                ; $872C unread
+	jmp loc_1D_878D             ; $8728  ; (not seen executing)
+loc_1D_872B:
+	jsr loc_1D_88A3             ; $872B
 	cpx #$02                    ; $872E
-	bcs loc_1D_8735             ; $8730
-	bit dat_1D_868A             ; $8732
+	bne loc_1D_8735             ; $8730
+	jmp loc_1D_868A             ; $8732
 loc_1D_8735:
-	rti                         ; $8735
-	.byte $F8, $86                                                ; $8736 unread
-	cmp $7797,x                 ; $8738
-	bvc loc_1D_86D0             ; $873B
-	cmp #$00                    ; $873D
+	jsr sub_1D_86F8             ; $8735
+	lda $7797,x                 ; $8738
+	bmi loc_1D_86D0             ; $873B
+	lda #$00                    ; $873D
 	sta $77BF,x                 ; $873F
 	sta $779B,x                 ; $8742
 	sta $779F,x                 ; $8745
@@ -678,143 +927,170 @@ loc_1D_8735:
 	sta $7799,x                 ; $874B
 	inc $7799,x                 ; $874E
 	sty $E4                     ; $8751
-	rti                         ; $8753
-	.byte $48, $82                                                ; $8754 unread
-	cpy $E4                     ; $8756
-	cmp $7713,x                 ; $8758
-	eor #$B9                    ; $875B
+	jsr loc_1D_8248             ; $8753
+	ldy $E4                     ; $8756
+	lda $7713,x                 ; $8758
+	and #$B9                    ; $875B
 	sta $7713,x                 ; $875D
-	cmp $7772,x                 ; $8760
-	eor #$DF                    ; $8763
+	lda $7772,x                 ; $8760
+	and #$DF                    ; $8763
 	sta $7772,x                 ; $8765
-
-dat_1D_8768:
-	cmp ($E0),y                 ; $8768
-	eor #$F0                    ; $876A
-	rol a                       ; $876C
-	rol a                       ; $876D
-	rol a                       ; $876E
-	dex                         ; $876F
+loc_1D_8768:
+	lda ($E0),y                 ; $8768
+	and #$F0                    ; $876A
+	lsr a                       ; $876C
+	lsr a                       ; $876D
+	lsr a                       ; $876E
+	tax                         ; $876F
 	tya                         ; $8770
-	plp                         ; $8771
-	cpy $7758                   ; $8772
-	cmp $778E,y                 ; $8775
+	pha                         ; $8771
+	ldy $7758                   ; $8772
+	lda $778E,y                 ; $8775
 	beq loc_1D_8782             ; $8778
-	bvc loc_1D_870F             ; $877A
+	bmi loc_1D_870F             ; $877A
 	txa                         ; $877C
 	clc                         ; $877D
 	adc $778E,y                 ; $877E
 loc_1D_8781:
-	dex                         ; $8781
+	tax                         ; $8781
 loc_1D_8782:
-	cmp dat_1D_8D5D,x           ; $8782
+	lda dat_1D_8D5D,x           ; $8782
 	sta $EC                     ; $8785
 	inx                         ; $8787
-	cmp dat_1D_8D5D,x           ; $8788
+	lda dat_1D_8D5D,x           ; $8788
 	sta $ED                     ; $878B
-
-dat_1D_878D:
+loc_1D_878D:
 	pla                         ; $878D
-	iny                         ; $878E
-	dec $7758                   ; $878F
-	cmp $778B,x                 ; $8792
-	dex                         ; $8795
+	tay                         ; $878E
+	ldx $7758                   ; $878F
+	lda $778B,x                 ; $8792
+	tax                         ; $8795
 loc_1D_8796:
 	cpx #$05                    ; $8796
 	beq loc_1D_87A1             ; $8798
-	rol $ED                     ; $879A
+	lsr $ED                     ; $879A
 	ror $EC                     ; $879C
 	inx                         ; $879E
-	bcs loc_1D_8796             ; $879F
+	bne loc_1D_8796             ; $879F
 loc_1D_87A1:
-	dec $7758                   ; $87A1
-	cmp $EC                     ; $87A4
+	ldx $7758                   ; $87A1
+	lda $EC                     ; $87A4
 	sta $7791,x                 ; $87A6
-	cmp $ED                     ; $87A9
+	lda $ED                     ; $87A9
 	sta $7794,x                 ; $87AB
 	cpx #$02                    ; $87AE
 	beq loc_1D_87CD             ; $87B0
-	cmp $77BB,x                 ; $87B2
-	bvc loc_1D_87BA             ; $87B5
-	rti                         ; $87B7  ; (not seen executing)
-	.byte $31, $88                                                ; $87B8 unread
+	lda $77BB,x                 ; $87B2
+	bmi loc_1D_87BA             ; $87B5
+	jsr sub_1D_8831             ; $87B7  ; (not seen executing)
 loc_1D_87BA:
-	cmp $7772,x                 ; $87BA
-	eor #$10                    ; $87BD
+	lda $7772,x                 ; $87BA
+	and #$10                    ; $87BD
 	beq loc_1D_87CD             ; $87BF
-	cmp $77AB,x                 ; $87C1  ; (not seen executing)
-	bcs loc_1D_87CD             ; $87C4  ; (not seen executing)
+	lda $77AB,x                 ; $87C1  ; (not seen executing)
+	bne loc_1D_87CD             ; $87C4  ; (not seen executing)
 	tya                         ; $87C6  ; (not seen executing)
-	plp                         ; $87C7  ; (not seen executing)
-	rti                         ; $87C8  ; (not seen executing)
-	.byte $DC, $83, $68, $C8                                      ; $87C9 unread
+	pha                         ; $87C7  ; (not seen executing)
+	jsr loc_1D_83DC             ; $87C8  ; (not seen executing)
+	pla                         ; $87CB  ; (not seen executing)
+	tay                         ; $87CC  ; (not seen executing)
 loc_1D_87CD:
-	rti                         ; $87CD
-	.byte $D3, $87                                                ; $87CE unread
-	bit dat_1D_8C8D             ; $87D0
+	jsr sub_1D_87D3             ; $87CD
+	jmp loc_1D_8C8D             ; $87D0
+
+sub_1D_87D3:
 	cpx #$05                    ; $87D3
-	beq loc_1D_8804             ; $87D5
-	rti                         ; $87D7
-	.byte $77, $88                                                ; $87D8 unread
+	beq sub_1D_8804             ; $87D5
+	jsr sub_1D_8877             ; $87D7
 	cpx #$02                    ; $87DA
-	beq loc_1D_8804             ; $87DC
-	cmp $7772,x                 ; $87DE
-	eor #$10                    ; $87E1
+	beq sub_1D_8804             ; $87DC
+	lda $7772,x                 ; $87DE
+	and #$10                    ; $87E1
 	beq loc_1D_87ED             ; $87E3
-	cmp $77AD,x                 ; $87E5  ; (not seen executing)
-	lda #$FF                    ; $87E8  ; (not seen executing)
-	bcs loc_1D_87ED             ; $87EA  ; (not seen executing)
+	lda $77AD,x                 ; $87E5  ; (not seen executing)
+	cmp #$FF                    ; $87E8  ; (not seen executing)
+	bne loc_1D_87ED             ; $87EA  ; (not seen executing)
 	rts                         ; $87EC  ; (not seen executing)
 loc_1D_87ED:
-	cmp $ED                     ; $87ED
-	lda $7755,x                 ; $87EF
-	bcs loc_1D_8806             ; $87F2
-	cmp $7713,x                 ; $87F4
-	eor #$81                    ; $87F7
-	lda #$81                    ; $87F9
-	beq loc_1D_8804             ; $87FB
-	cmp $7767,x                 ; $87FD
-	eor #$10                    ; $8800
-	bcs loc_1D_8816             ; $8802
-loc_1D_8804:
-	cmp $ED                     ; $8804
+	lda $ED                     ; $87ED
+	cmp $7755,x                 ; $87EF
+	bne loc_1D_8806             ; $87F2
+	lda $7713,x                 ; $87F4
+	and #$81                    ; $87F7
+	cmp #$81                    ; $87F9
+	beq sub_1D_8804             ; $87FB
+	lda $7767,x                 ; $87FD
+	and #$10                    ; $8800
+	bne loc_1D_8816             ; $8802
+
+sub_1D_8804:
+	lda $ED                     ; $8804
 loc_1D_8806:
 	sta $7755,x                 ; $8806
 	ora #$08                    ; $8809
-	rti                         ; $880B
-	.byte $1F, $89                                                ; $880C unread
-	bne loc_1D_8816             ; $880E
-	sta $4003,x                 ; $8810
-	rti                         ; $8813
-	.byte $AA, $8C                                                ; $8814 unread
+	jsr sub_1D_891F             ; $880B
+	bcs loc_1D_8816             ; $880E
+	sta SQ1_HI,x                ; $8810
+	jsr sub_1D_8CAA             ; $8813
 loc_1D_8816:
-	cmp $EC                     ; $8816
-	dec $7758                   ; $8818
+	lda $EC                     ; $8816
+	ldx $7758                   ; $8818
 	cpx #$02                    ; $881B
-	bne loc_1D_8822             ; $881D
+	bcs loc_1D_8822             ; $881D
 	sta $77A9,x                 ; $881F
 loc_1D_8822:
-	rti                         ; $8822
-	.byte $1F, $89                                                ; $8823 unread
-	bne loc_1D_882D             ; $8825
-	sta $4002,x                 ; $8827
-	rti                         ; $882A
-	.byte $AA, $8C                                                ; $882B unread
+	jsr sub_1D_891F             ; $8822
+	bcs loc_1D_882D             ; $8825
+	sta SQ1_LO,x                ; $8827
+	jsr sub_1D_8CAA             ; $882A
 loc_1D_882D:
-	dec $7758                   ; $882D
+	ldx $7758                   ; $882D
 	rts                         ; $8830
-	.byte $84, $E2, $DD, $BD, $77, $E0, $01, $B0, $02, $09, $04, $C8, $C5, $ED, $99, $C9; $8831 unread
-	.byte $77, $C5, $EC, $99, $C1, $77, $DD, $BB, $77, $49, $40, $F0, $1B, $DD, $BB, $77; $8841 unread
-	.byte $49, $BF, $9D, $BB, $77, $C9, $03, $85, $E4, $A8, $C5, $ED, $99, $C9, $77, $C5; $8851 unread
-	.byte $EC, $99, $C1, $77, $A6, $E4, $B0, $F1, $C4, $E2, $FE, $BD, $77, $DD, $BD, $77; $8861 unread
-	.byte $49, $03, $9D, $BD, $77, $60                            ; $8871 unread
-	cmp $7786,x                 ; $8877
+
+sub_1D_8831:
+	sty $E2                     ; $8831  ; (not seen executing)
+	lda $77BD,x                 ; $8833  ; (not seen executing)
+	cpx #$01                    ; $8836  ; (not seen executing)
+	bne loc_1D_883C             ; $8838  ; (not seen executing)
+	ora #$04                    ; $883A  ; (not seen executing)
+loc_1D_883C:
+	tay                         ; $883C  ; (not seen executing)
+	lda $ED                     ; $883D  ; (not seen executing)
+	sta $77C9,y                 ; $883F  ; (not seen executing)
+	lda $EC                     ; $8842  ; (not seen executing)
+	sta $77C1,y                 ; $8844  ; (not seen executing)
+	lda $77BB,x                 ; $8847  ; (not seen executing)
+	and #$40                    ; $884A  ; (not seen executing)
+	beq loc_1D_8869             ; $884C  ; (not seen executing)
+	lda $77BB,x                 ; $884E  ; (not seen executing)
+	and #$BF                    ; $8851  ; (not seen executing)
+	sta $77BB,x                 ; $8853  ; (not seen executing)
+	lda #$03                    ; $8856  ; (not seen executing)
+	sta $E4                     ; $8858  ; (not seen executing)
+loc_1D_885A:
+	iny                         ; $885A  ; (not seen executing)
+	lda $ED                     ; $885B  ; (not seen executing)
+	sta $77C9,y                 ; $885D  ; (not seen executing)
+	lda $EC                     ; $8860  ; (not seen executing)
+	sta $77C1,y                 ; $8862  ; (not seen executing)
+	dec $E4                     ; $8865  ; (not seen executing)
+	bne loc_1D_885A             ; $8867  ; (not seen executing)
+loc_1D_8869:
+	ldy $E2                     ; $8869  ; (not seen executing)
+	inc $77BD,x                 ; $886B  ; (not seen executing)
+	lda $77BD,x                 ; $886E  ; (not seen executing)
+	and #$03                    ; $8871  ; (not seen executing)
+	sta $77BD,x                 ; $8873  ; (not seen executing)
+	rts                         ; $8876  ; (not seen executing)
+
+sub_1D_8877:
+	lda $7786,x                 ; $8877
 	sta $E2                     ; $887A
 	beq loc_1D_888F             ; $887C
 	bpl loc_1D_8890             ; $887E  ; (not seen executing)
-	eor #$7F                    ; $8880  ; (not seen executing)
+	and #$7F                    ; $8880  ; (not seen executing)
 	sta $E2                     ; $8882  ; (not seen executing)
-	cmp $EC                     ; $8884  ; (not seen executing)
+	lda $EC                     ; $8884  ; (not seen executing)
 	clc                         ; $8886  ; (not seen executing)
 	adc $E2                     ; $8887  ; (not seen executing)
 	sta $EC                     ; $8889  ; (not seen executing)
@@ -823,43 +1099,45 @@ loc_1D_882D:
 loc_1D_888F:
 	rts                         ; $888F
 loc_1D_8890:
-	cmp $EC                     ; $8890  ; (not seen executing)
-	cli                         ; $8892  ; (not seen executing)
+	lda $EC                     ; $8890  ; (not seen executing)
+	sec                         ; $8892  ; (not seen executing)
 	sbc $E2                     ; $8893  ; (not seen executing)
 	sta $EC                     ; $8895  ; (not seen executing)
-	bne loc_1D_889B             ; $8897  ; (not seen executing)
-	ldx $ED                     ; $8899  ; (not seen executing)
+	bcs loc_1D_889B             ; $8897  ; (not seen executing)
+	dec $ED                     ; $8899  ; (not seen executing)
 loc_1D_889B:
 	rts                         ; $889B  ; (not seen executing)
 loc_1D_889C:
-	rti                         ; $889C  ; (not seen executing)
-	.byte $8D, $8C, $88, $2C, $0C, $85                            ; $889D unread
+	jsr loc_1D_8C8D             ; $889C  ; (not seen executing)
+	dey                         ; $889F  ; (not seen executing)
+	jmp loc_1D_850C             ; $88A0  ; (not seen executing)
+loc_1D_88A3:
+	lda ($E0),y                 ; $88A3
+	and #$0F                    ; $88A5
 
-dat_1D_88A3:
-	cmp ($E0),y                 ; $88A3
-	eor #$0F                    ; $88A5
+sub_1D_88A7:
 	sta $E2                     ; $88A7
 	beq loc_1D_88B8             ; $88A9
-	cmp $770D,x                 ; $88AB
+	lda $770D,x                 ; $88AB
 loc_1D_88AE:
 	clc                         ; $88AE
 	adc $770D,x                 ; $88AF
-	ldx $E2                     ; $88B2
-	bcs loc_1D_88AE             ; $88B4
+	dec $E2                     ; $88B2
+	bne loc_1D_88AE             ; $88B4
 	beq loc_1D_88BB             ; $88B6
 loc_1D_88B8:
-	cmp $770D,x                 ; $88B8
+	lda $770D,x                 ; $88B8
 loc_1D_88BB:
 	sta $7701,x                 ; $88BB
 	cpx #$02                    ; $88BE
-	bne loc_1D_88DD             ; $88C0
-	cmp $7772,x                 ; $88C2
-	eor #$10                    ; $88C5
+	bcs loc_1D_88DD             ; $88C0
+	lda $7772,x                 ; $88C2
+	and #$10                    ; $88C5
 	beq loc_1D_88DD             ; $88C7
-	cmp $77AB,x                 ; $88C9  ; (not seen executing)
+	lda $77AB,x                 ; $88C9  ; (not seen executing)
 	sta $77AD,x                 ; $88CC  ; (not seen executing)
 	inc $77AD,x                 ; $88CF  ; (not seen executing)
-	cmp #$00                    ; $88D2  ; (not seen executing)
+	lda #$00                    ; $88D2  ; (not seen executing)
 	sta $77B3,x                 ; $88D4  ; (not seen executing)
 	sta $77B7,x                 ; $88D7  ; (not seen executing)
 	sta $77B5,x                 ; $88DA  ; (not seen executing)
@@ -868,154 +1146,151 @@ loc_1D_88DD:
 	beq loc_1D_88F3             ; $88DF
 	cpx #$03                    ; $88E1
 	beq loc_1D_889C             ; $88E3
-	cmp $77A3,x                 ; $88E5
-	rti                         ; $88E8
-	.byte $F4, $88                                                ; $88E9 unread
+	lda $77A3,x                 ; $88E5
+	jsr sub_1D_88F4             ; $88E8
 	sta $77A1,x                 ; $88EB
-	cmp #$01                    ; $88EE
+	lda #$01                    ; $88EE
 	sta $77A7,x                 ; $88F0
 loc_1D_88F3:
 	rts                         ; $88F3
-	eor #$0F                    ; $88F4
+
+sub_1D_88F4:
+	and #$0F                    ; $88F4
 	sta $E2                     ; $88F6
-	cmp #$00                    ; $88F8
+	lda #$00                    ; $88F8
 	sta $E4                     ; $88FA
 	sta $E5                     ; $88FC
 loc_1D_88FE:
-	ldx $E2                     ; $88FE
-	bvc loc_1D_8910             ; $8900
+	dec $E2                     ; $88FE
+	bmi loc_1D_8910             ; $8900
 	clc                         ; $8902
-	cmp $7701,x                 ; $8903
+	lda $7701,x                 ; $8903
 	adc $E4                     ; $8906
 	sta $E4                     ; $8908
 	bcc loc_1D_88FE             ; $890A
 	inc $E5                     ; $890C  ; (not seen executing)
-	bcs loc_1D_88FE             ; $890E  ; (not seen executing)
+	bne loc_1D_88FE             ; $890E  ; (not seen executing)
 loc_1D_8910:
 	asl a                       ; $8910
-	lsr $E5                     ; $8911
+	rol $E5                     ; $8911
 	asl a                       ; $8913
-	lsr $E5                     ; $8914
+	rol $E5                     ; $8914
 	asl a                       ; $8916
-	lsr $E5                     ; $8917
+	rol $E5                     ; $8917
 	asl a                       ; $8919
-	lsr $E5                     ; $891A
-	cmp $E5                     ; $891C
+	rol $E5                     ; $891A
+	lda $E5                     ; $891C
 	rts                         ; $891E
-	plp                         ; $891F
+
+sub_1D_891F:
+	pha                         ; $891F
 	cpx #$00                    ; $8920
 	beq loc_1D_892B             ; $8922
 loc_1D_8924:
 	clc                         ; $8924
 loc_1D_8925:
-	cmp dat_1D_8D23,x           ; $8925
-	dex                         ; $8928
+	lda dat_1D_8D23,x           ; $8925
+	tax                         ; $8928
 	pla                         ; $8929
 	rts                         ; $892A
 loc_1D_892B:
-	cmp $770B                   ; $892B
+	lda $770B                   ; $892B
 	beq loc_1D_8924             ; $892E
-	cli                         ; $8930  ; (not seen executing)
-	bcs loc_1D_8925             ; $8931  ; (not seen executing)
-	rti                         ; $8933
-	.byte $A7, $88                                                ; $8934 unread
-	cmp #$00                    ; $8936
+	sec                         ; $8930  ; (not seen executing)
+	bne loc_1D_8925             ; $8931  ; (not seen executing)
+	jsr sub_1D_88A7             ; $8933
+	lda #$00                    ; $8936
 	cpx #$02                    ; $8938
-	bcs loc_1D_8942             ; $893A
-	rti                         ; $893C
-	.byte $47, $8C                                                ; $893D unread
-	bit dat_1D_894F             ; $893F
+	bne loc_1D_8942             ; $893A
+	jsr sub_1D_8C47             ; $893C
+	jmp loc_1D_894F             ; $893F
 loc_1D_8942:
-	cmp #$30                    ; $8942
-	rti                         ; $8944
-	.byte $1F, $89                                                ; $8945 unread
-	bne dat_1D_894F             ; $8947
-	sta $4000,x                 ; $8949
-	rti                         ; $894C
-	.byte $AA, $8C                                                ; $894D unread
-
-dat_1D_894F:
-	dec $7758                   ; $894F
-	cmp $7713,x                 ; $8952
+	lda #$30                    ; $8942
+	jsr sub_1D_891F             ; $8944
+	bcs loc_1D_894F             ; $8947
+	sta SQ1_VOL,x               ; $8949
+	jsr sub_1D_8CAA             ; $894C
+loc_1D_894F:
+	ldx $7758                   ; $894F
+	lda $7713,x                 ; $8952
 	ora #$40                    ; $8955
 	sta $7713,x                 ; $8957
-	bit dat_1D_8C8D             ; $895A
+	jmp loc_1D_8C8D             ; $895A
 	sta $770D,x                 ; $895D
-	tay                         ; $8960
-	cmp ($E0),y                 ; $8961
+	iny                         ; $8960
+	lda ($E0),y                 ; $8961
 	cpx #$02                    ; $8963
 	beq loc_1D_89BC             ; $8965
-	eor #$F0                    ; $8967
+	and #$F0                    ; $8967
 	sta $7767,x                 ; $8969
-	cmp ($E0),y                 ; $896C
-	eor #$0F                    ; $896E
+	lda ($E0),y                 ; $896C
+	and #$0F                    ; $896E
 	sta $7761,x                 ; $8970
-	tay                         ; $8973
-	cmp ($E0),y                 ; $8974
-	eor #$40                    ; $8976
-	bcs loc_1D_897F             ; $8978
-	cmp ($E0),y                 ; $897A
-	bit dat_1D_898B             ; $897C
+	iny                         ; $8973
+	lda ($E0),y                 ; $8974
+	and #$40                    ; $8976
+	bne loc_1D_897F             ; $8978
+	lda ($E0),y                 ; $897A
+	jmp loc_1D_898B             ; $897C
 loc_1D_897F:
-	cmp $7772,x                 ; $897F  ; (not seen executing)
+	lda $7772,x                 ; $897F  ; (not seen executing)
 	ora #$80                    ; $8982  ; (not seen executing)
 	sta $7772,x                 ; $8984  ; (not seen executing)
-	cmp ($E0),y                 ; $8987  ; (not seen executing)
-	eor #$BF                    ; $8989  ; (not seen executing)
-
-dat_1D_898B:
+	lda ($E0),y                 ; $8987  ; (not seen executing)
+	and #$BF                    ; $8989  ; (not seen executing)
+loc_1D_898B:
 	sta $7797,x                 ; $898B
 	bpl loc_1D_8994             ; $898E
-	cmp #$00                    ; $8990  ; (not seen executing)
+	lda #$00                    ; $8990  ; (not seen executing)
 	beq loc_1D_8997             ; $8992  ; (not seen executing)
 loc_1D_8994:
-	cmp $7761,x                 ; $8994
+	lda $7761,x                 ; $8994
 loc_1D_8997:
 	sta $776D,x                 ; $8997
-	tay                         ; $899A
-	cmp ($E0),y                 ; $899B
-	eor #$0F                    ; $899D
+	iny                         ; $899A
+	lda ($E0),y                 ; $899B
+	and #$0F                    ; $899D
 	sta $77A3,x                 ; $899F
-	cmp ($E0),y                 ; $89A2
-	rol a                       ; $89A4
-	rol a                       ; $89A5
-	rol a                       ; $89A6
-	rol a                       ; $89A7
+	lda ($E0),y                 ; $89A2
+	lsr a                       ; $89A4
+	lsr a                       ; $89A5
+	lsr a                       ; $89A6
+	lsr a                       ; $89A7
 	sta $77A5,x                 ; $89A8
-	cmp $77A5,x                 ; $89AB
-	bcs loc_1D_89B5             ; $89AE
-	cmp #$01                    ; $89B0  ; (not seen executing)
+	lda $77A5,x                 ; $89AB
+	bne loc_1D_89B5             ; $89AE
+	lda #$01                    ; $89B0  ; (not seen executing)
 	sta $77A5,x                 ; $89B2  ; (not seen executing)
 loc_1D_89B5:
 	sta $77A7,x                 ; $89B5
-	tay                         ; $89B8
-	bit loc_1D_84AB             ; $89B9
+	iny                         ; $89B8
+	jmp loc_1D_84AB             ; $89B9
 loc_1D_89BC:
 	sta $7763                   ; $89BC
-	tay                         ; $89BF
-	bit loc_1D_84AB             ; $89C0
+	iny                         ; $89BF
+	jmp loc_1D_84AB             ; $89C0
 	sta $E2                     ; $89C3
-	cmp $7772,x                 ; $89C5
-	eor #$7F                    ; $89C8
+	lda $7772,x                 ; $89C5
+	and #$7F                    ; $89C8
 	sta $7772,x                 ; $89CA
-	cmp $E2                     ; $89CD
-	lda #$06                    ; $89CF
-	bne loc_1D_89DA             ; $89D1
+	lda $E2                     ; $89CD
+	cmp #$06                    ; $89CF
+	bcs loc_1D_89DA             ; $89D1
 	sta $778B,x                 ; $89D3
-	tay                         ; $89D6
-	bit loc_1D_84AB             ; $89D7
+	iny                         ; $89D6
+	jmp loc_1D_84AB             ; $89D7
 loc_1D_89DA:
-	eor #$0F                    ; $89DA
-	cli                         ; $89DC
+	and #$0F                    ; $89DA
+	sec                         ; $89DC
 	sbc #$06                    ; $89DD
 	asl a                       ; $89DF
-	dex                         ; $89E0
-	cmp dat_1D_89F2,x           ; $89E1
+	tax                         ; $89E0
+	lda dat_1D_89F2,x           ; $89E1
 	sta $E2                     ; $89E4
 	inx                         ; $89E6
-	cmp dat_1D_89F2,x           ; $89E7
+	lda dat_1D_89F2,x           ; $89E7
 	sta $E3                     ; $89EA
-	dec $7758                   ; $89EC
+	ldx $7758                   ; $89EC
 	jmp ($00E2)                 ; $89EF
 dat_1D_89F2:
 	.byte $06, $8A, $1D, $8A, $2F, $8A                            ; $89F2 unread
@@ -1024,270 +1299,234 @@ dat_1D_89F2:
 	.byte $DD, $72, $77, $10, $08, $DD, $0D, $77, $49, $0F, $9D, $0D, $77, $A8, $2C, $AB; $8A0C unread
 	.byte $84, $A8, $D1, $E0, $9D, $97, $77, $DD, $72, $77, $49, $7F, $9D, $72, $77, $A8; $8A1C unread
 	.byte $2C, $AB, $84, $A8, $2C, $9B, $89                       ; $8A2C unread
-	tay                         ; $8A33
-	cmp ($E0),y                 ; $8A34
+	iny                         ; $8A33
+	lda ($E0),y                 ; $8A34
 	beq loc_1D_8A4D             ; $8A36
-	eor #$0F                    ; $8A38
+	and #$0F                    ; $8A38
 	beq loc_1D_8A5D             ; $8A3A
-	cmp ($E0),y                 ; $8A3C  ; (not seen executing)
+	lda ($E0),y                 ; $8A3C  ; (not seen executing)
 	sta $77B9,x                 ; $8A3E  ; (not seen executing)
-	cmp $7772,x                 ; $8A41  ; (not seen executing)
+	lda $7772,x                 ; $8A41  ; (not seen executing)
 	ora #$20                    ; $8A44  ; (not seen executing)
 	sta $7772,x                 ; $8A46  ; (not seen executing)
-
-dat_1D_8A49:
-	tay                         ; $8A49
-	bit loc_1D_84AB             ; $8A4A
+loc_1D_8A49:
+	iny                         ; $8A49
+	jmp loc_1D_84AB             ; $8A4A
 loc_1D_8A4D:
-	cmp $7772,x                 ; $8A4D  ; (not seen executing)
-	eor #$DF                    ; $8A50  ; (not seen executing)
+	lda $7772,x                 ; $8A4D  ; (not seen executing)
+	and #$DF                    ; $8A50  ; (not seen executing)
 	sta $7772,x                 ; $8A52  ; (not seen executing)
-	cmp #$00                    ; $8A55  ; (not seen executing)
+	lda #$00                    ; $8A55  ; (not seen executing)
 	sta $77B9,x                 ; $8A57  ; (not seen executing)
-	bit dat_1D_8A49             ; $8A5A  ; (not seen executing)
+	jmp loc_1D_8A49             ; $8A5A  ; (not seen executing)
 loc_1D_8A5D:
-	cmp ($E0),y                 ; $8A5D
+	lda ($E0),y                 ; $8A5D
 	sta $7767,x                 ; $8A5F
-	bit dat_1D_8A49             ; $8A62
-	tay                         ; $8A65
-	cmp ($E0),y                 ; $8A66
-	bvc loc_1D_8A72             ; $8A68
+	jmp loc_1D_8A49             ; $8A62
+	iny                         ; $8A65
+	lda ($E0),y                 ; $8A66
+	bmi loc_1D_8A72             ; $8A68
 	asl a                       ; $8A6A
-
-dat_1D_8A6B:
+loc_1D_8A6B:
 	sta $778E,x                 ; $8A6B
-	tay                         ; $8A6E
-	bit loc_1D_84AB             ; $8A6F
+	iny                         ; $8A6E
+	jmp loc_1D_84AB             ; $8A6F
 loc_1D_8A72:
 	asl a                       ; $8A72  ; (not seen executing)
 	ora #$80                    ; $8A73  ; (not seen executing)
-	bit dat_1D_8A6B             ; $8A75  ; (not seen executing)
-	tay                         ; $8A78  ; (not seen executing)
-	cmp ($E0),y                 ; $8A79  ; (not seen executing)
-	beq loc_1D_8ABC             ; $8A7B  ; (not seen executing)
-	cli                         ; $8A7D  ; (not seen executing)
-	sbc #$50                    ; $8A7E  ; (not seen executing)
-	sta $77B1,x                 ; $8A80  ; (not seen executing)
-	cmp $7772,x                 ; $8A83  ; (not seen executing)
-	ora #$10                    ; $8A86  ; (not seen executing)
-	sta $7772,x                 ; $8A88  ; (not seen executing)
-	tay                         ; $8A8B  ; (not seen executing)
-	cmp ($E0),y                 ; $8A8C  ; (not seen executing)
-	eor #$F0                    ; $8A8E  ; (not seen executing)
-	rol a                       ; $8A90  ; (not seen executing)
-	rol a                       ; $8A91  ; (not seen executing)
-	rol a                       ; $8A92  ; (not seen executing)
-	rol a                       ; $8A93  ; (not seen executing)
-	lda #$00                    ; $8A94  ; (not seen executing)
-	beq loc_1D_8AAE             ; $8A96  ; (not seen executing)
-	sta $E2                     ; $8A98  ; (not seen executing)
-	ldx $E2                     ; $8A9A  ; (not seen executing)
-	beq loc_1D_8AAB             ; $8A9C  ; (not seen executing)
-	cmp $770D,x                 ; $8A9E  ; (not seen executing)
-	clc                         ; $8AA1  ; (not seen executing)
-loc_1D_8AA2:
-	adc $770D,x                 ; $8AA2  ; (not seen executing)
-	ldx $E2                     ; $8AA5  ; (not seen executing)
-	bcs loc_1D_8AA2             ; $8AA7  ; (not seen executing)
-	beq loc_1D_8AAE             ; $8AA9  ; (not seen executing)
-loc_1D_8AAB:
-	cmp $770D,x                 ; $8AAB  ; (not seen executing)
-loc_1D_8AAE:
-	sta $77AB,x                 ; $8AAE  ; (not seen executing)
-	cmp ($E0),y                 ; $8AB1  ; (not seen executing)
-	eor #$0F                    ; $8AB3  ; (not seen executing)
-	sta $77AF,x                 ; $8AB5  ; (not seen executing)
-	tay                         ; $8AB8  ; (not seen executing)
-	bit loc_1D_84AB             ; $8AB9  ; (not seen executing)
-loc_1D_8ABC:
-	cmp $7772,x                 ; $8ABC  ; (not seen executing)
-	eor #$EF                    ; $8ABF  ; (not seen executing)
-	sta $7772,x                 ; $8AC1  ; (not seen executing)
-	tay                         ; $8AC4  ; (not seen executing)
-	bit loc_1D_84AB             ; $8AC5  ; (not seen executing)
-	tay                         ; $8AC8  ; (not seen executing)
-	cmp $7772,x                 ; $8AC9  ; (not seen executing)
-	bpl loc_1D_8AD6             ; $8ACC  ; (not seen executing)
-	cmp ($E0),y                 ; $8ACE  ; (not seen executing)
-	eor #$0F                    ; $8AD0  ; (not seen executing)
-	beq loc_1D_8AF1             ; $8AD2  ; (not seen executing)
-	bcs loc_1D_8ADA             ; $8AD4  ; (not seen executing)
-loc_1D_8AD6:
-	cmp ($E0),y                 ; $8AD6  ; (not seen executing)
-	beq loc_1D_8AF1             ; $8AD8  ; (not seen executing)
-loc_1D_8ADA:
-	lda #$04                    ; $8ADA  ; (not seen executing)
-	bcc loc_1D_8AE3             ; $8ADC  ; (not seen executing)
-	cli                         ; $8ADE  ; (not seen executing)
-	sbc #$03                    ; $8ADF  ; (not seen executing)
-	ora #$10                    ; $8AE1  ; (not seen executing)
-loc_1D_8AE3:
-	ora #$40                    ; $8AE3  ; (not seen executing)
-	sta $77BB,x                 ; $8AE5  ; (not seen executing)
-	cmp #$00                    ; $8AE8  ; (not seen executing)
-	sta $77BD,x                 ; $8AEA  ; (not seen executing)
-loc_1D_8AED:
-	tay                         ; $8AED  ; (not seen executing)
-	bit loc_1D_84AB             ; $8AEE  ; (not seen executing)
-loc_1D_8AF1:
-	cmp #$80                    ; $8AF1  ; (not seen executing)
-	sta $77BB,x                 ; $8AF3  ; (not seen executing)
-	bcs loc_1D_8AED             ; $8AF6  ; (not seen executing)
-	tay                         ; $8AF8  ; (not seen executing)
-	cmp ($E0),y                 ; $8AF9  ; (not seen executing)
-	sta $7786,x                 ; $8AFB  ; (not seen executing)
-	cmp $7713,x                 ; $8AFE  ; (not seen executing)
-	tay                         ; $8B01  ; (not seen executing)
-	bit loc_1D_84AB             ; $8B02  ; (not seen executing)
-	tay                         ; $8B05  ; (not seen executing)
-	cmp ($E0),y                 ; $8B06  ; (not seen executing)
-	sta $776A                   ; $8B08  ; (not seen executing)
-	cmp #$00                    ; $8B0B  ; (not seen executing)
-	sta $7770                   ; $8B0D  ; (not seen executing)
-	tay                         ; $8B10  ; (not seen executing)
-	bit loc_1D_84AB             ; $8B11  ; (not seen executing)
+	jmp loc_1D_8A6B             ; $8A75  ; (not seen executing)
+	.byte $A8, $D1, $E0, $F0, $3F, $58, $E9, $50, $9D, $B1, $77, $DD, $72, $77, $09, $10; $8A78 unread
+	.byte $9D, $72, $77, $A8, $D1, $E0, $49, $F0, $2A, $2A, $2A, $2A, $A9, $00, $F0, $16; $8A88 unread
+	.byte $85, $E2, $A6, $E2, $F0, $0D, $DD, $0D, $77, $18, $7D, $0D, $77, $A6, $E2, $B0; $8A98 unread
+	.byte $F9, $F0, $03, $DD, $0D, $77, $9D, $AB, $77, $D1, $E0, $49, $0F, $9D, $AF, $77; $8AA8 unread
+	.byte $A8, $2C, $AB, $84, $DD, $72, $77, $49, $EF, $9D, $72, $77, $A8, $2C, $AB, $84; $8AB8 unread
+	.byte $A8, $DD, $72, $77, $10, $08, $D1, $E0, $49, $0F, $F0, $1D, $B0, $04, $D1, $E0; $8AC8 unread
+	.byte $F0, $17, $A9, $04, $90, $05, $58, $E9, $03, $09, $10, $09, $40, $9D, $BB, $77; $8AD8 unread
+	.byte $C9, $00, $9D, $BD, $77, $A8, $2C, $AB, $84, $C9, $80, $9D, $BB, $77, $B0, $F5; $8AE8 unread
+	.byte $A8, $D1, $E0, $9D, $86, $77, $DD, $13, $77, $A8, $2C, $AB, $84, $A8, $D1, $E0; $8AF8 unread
+	.byte $8D, $6A, $77, $C9, $00, $8D, $70, $77, $A8, $2C, $AB, $84; $8B08 unread
 loc_1D_8B14:
-	cmp $7731,x                 ; $8B14  ; (not seen executing)
+	lda $7731,x                 ; $8B14  ; (not seen executing)
 	sta $7725,x                 ; $8B17  ; (not seen executing)
-	cmp $7737,x                 ; $8B1A  ; (not seen executing)
+	lda $7737,x                 ; $8B1A  ; (not seen executing)
 	sta $772B,x                 ; $8B1D  ; (not seen executing)
-	bit dat_1D_8B56             ; $8B20  ; (not seen executing)
+	jmp loc_1D_8B56             ; $8B20  ; (not seen executing)
 loc_1D_8B23:
-	tay                         ; $8B23  ; (not seen executing)
-	cmp ($E0),y                 ; $8B24  ; (not seen executing)
-	lda #$FF                    ; $8B26  ; (not seen executing)
-	bcs loc_1D_8B4C             ; $8B28  ; (not seen executing)
-	tay                         ; $8B2A  ; (not seen executing)
-	cmp ($E0),y                 ; $8B2B  ; (not seen executing)
+	iny                         ; $8B23  ; (not seen executing)
+	lda ($E0),y                 ; $8B24  ; (not seen executing)
+	cmp #$FF                    ; $8B26  ; (not seen executing)
+	bne loc_1D_8B4C             ; $8B28  ; (not seen executing)
+	iny                         ; $8B2A  ; (not seen executing)
+	lda ($E0),y                 ; $8B2B  ; (not seen executing)
 	sta $7725,x                 ; $8B2D  ; (not seen executing)
 	sta $E2                     ; $8B30  ; (not seen executing)
-	tay                         ; $8B32  ; (not seen executing)
-	cmp ($E0),y                 ; $8B33  ; (not seen executing)
+	iny                         ; $8B32  ; (not seen executing)
+	lda ($E0),y                 ; $8B33  ; (not seen executing)
 	sta $772B,x                 ; $8B35  ; (not seen executing)
 	sta $E1                     ; $8B38  ; (not seen executing)
-	cmp $E2                     ; $8B3A  ; (not seen executing)
+	lda $E2                     ; $8B3A  ; (not seen executing)
 	sta $E0                     ; $8B3C  ; (not seen executing)
-	cpy #$00                    ; $8B3E  ; (not seen executing)
+	ldy #$00                    ; $8B3E  ; (not seen executing)
 loc_1D_8B40:
-	cmp $7713,x                 ; $8B40  ; (not seen executing)
-	rol a                       ; $8B43  ; (not seen executing)
-	bne loc_1D_8B49             ; $8B44  ; (not seen executing)
-	bit loc_1D_84AB             ; $8B46  ; (not seen executing)
+	lda $7713,x                 ; $8B40  ; (not seen executing)
+	lsr a                       ; $8B43  ; (not seen executing)
+	bcs loc_1D_8B49             ; $8B44  ; (not seen executing)
+	jmp loc_1D_84AB             ; $8B46  ; (not seen executing)
 loc_1D_8B49:
-	bit dat_1D_8597             ; $8B49  ; (not seen executing)
+	jmp loc_1D_8597             ; $8B49  ; (not seen executing)
 loc_1D_8B4C:
 	inc $7719,x                 ; $8B4C  ; (not seen executing)
-	lda $7719,x                 ; $8B4F  ; (not seen executing)
+	cmp $7719,x                 ; $8B4F  ; (not seen executing)
 	beq loc_1D_8B64             ; $8B52  ; (not seen executing)
-	bne loc_1D_8B14             ; $8B54  ; (not seen executing)
-
-dat_1D_8B56:
-	cpy #$00                    ; $8B56  ; (not seen executing)
-	cmp $7725,x                 ; $8B58  ; (not seen executing)
+	bcs loc_1D_8B14             ; $8B54  ; (not seen executing)
+loc_1D_8B56:
+	ldy #$00                    ; $8B56  ; (not seen executing)
+	lda $7725,x                 ; $8B58  ; (not seen executing)
 	sta $E0                     ; $8B5B  ; (not seen executing)
-	cmp $772B,x                 ; $8B5D  ; (not seen executing)
+	lda $772B,x                 ; $8B5D  ; (not seen executing)
 	sta $E1                     ; $8B60  ; (not seen executing)
-	bcs loc_1D_8B40             ; $8B62  ; (not seen executing)
+	bne loc_1D_8B40             ; $8B62  ; (not seen executing)
 loc_1D_8B64:
-	cmp #$00                    ; $8B64  ; (not seen executing)
+	lda #$00                    ; $8B64  ; (not seen executing)
 	sta $7719,x                 ; $8B66  ; (not seen executing)
-	cmp $7713,x                 ; $8B69  ; (not seen executing)
-	eor #$F7                    ; $8B6C  ; (not seen executing)
+	lda $7713,x                 ; $8B69  ; (not seen executing)
+	and #$F7                    ; $8B6C  ; (not seen executing)
 	sta $7713,x                 ; $8B6E  ; (not seen executing)
-	tay                         ; $8B71  ; (not seen executing)
+	iny                         ; $8B71  ; (not seen executing)
 	tya                         ; $8B72  ; (not seen executing)
 	clc                         ; $8B73  ; (not seen executing)
 	adc $E0                     ; $8B74  ; (not seen executing)
 	sta $E0                     ; $8B76  ; (not seen executing)
-	cmp #$00                    ; $8B78  ; (not seen executing)
-	iny                         ; $8B7A  ; (not seen executing)
+	lda #$00                    ; $8B78  ; (not seen executing)
+	tay                         ; $8B7A  ; (not seen executing)
 	adc $E1                     ; $8B7B  ; (not seen executing)
 	sta $E1                     ; $8B7D  ; (not seen executing)
-	cmp $7713,x                 ; $8B7F  ; (not seen executing)
-	rol a                       ; $8B82  ; (not seen executing)
-	bne loc_1D_8B88             ; $8B83  ; (not seen executing)
-	bit loc_1D_84AB             ; $8B85  ; (not seen executing)
+	lda $7713,x                 ; $8B7F  ; (not seen executing)
+	lsr a                       ; $8B82  ; (not seen executing)
+	bcs loc_1D_8B88             ; $8B83  ; (not seen executing)
+	jmp loc_1D_84AB             ; $8B85  ; (not seen executing)
 loc_1D_8B88:
-	cmp $7713,x                 ; $8B88  ; (not seen executing)
-	eor #$FB                    ; $8B8B  ; (not seen executing)
+	lda $7713,x                 ; $8B88  ; (not seen executing)
+	and #$FB                    ; $8B8B  ; (not seen executing)
 	sta $7713,x                 ; $8B8D  ; (not seen executing)
-	bit dat_1D_8597             ; $8B90  ; (not seen executing)
-
-dat_1D_8B93:
-	lda #$0E                    ; $8B93  ; (not seen executing)
+	jmp loc_1D_8597             ; $8B90  ; (not seen executing)
+loc_1D_8B93:
+	cmp #$0E                    ; $8B93  ; (not seen executing)
 	beq loc_1D_8B23             ; $8B95  ; (not seen executing)
 	bcc loc_1D_8B9C             ; $8B97  ; (not seen executing)
-	bit dat_1D_8C18             ; $8B99  ; (not seen executing)
+	jmp loc_1D_8C18             ; $8B99  ; (not seen executing)
 loc_1D_8B9C:
-	lda #$0D                    ; $8B9C  ; (not seen executing)
+	cmp #$0D                    ; $8B9C  ; (not seen executing)
 	beq loc_1D_8BD9             ; $8B9E  ; (not seen executing)
-	lda #$0C                    ; $8BA0  ; (not seen executing)
+	cmp #$0C                    ; $8BA0  ; (not seen executing)
 	beq loc_1D_8BCD             ; $8BA2  ; (not seen executing)
-	lda #$0B                    ; $8BA4  ; (not seen executing)
+	cmp #$0B                    ; $8BA4  ; (not seen executing)
 	beq loc_1D_8BB3             ; $8BA6  ; (not seen executing)
-	cmp ($E0),y                 ; $8BA8  ; (not seen executing)
-	eor #$0F                    ; $8BAA  ; (not seen executing)
+	lda ($E0),y                 ; $8BA8  ; (not seen executing)
+	and #$0F                    ; $8BAA  ; (not seen executing)
 	sta $776D,x                 ; $8BAC  ; (not seen executing)
-	tay                         ; $8BAF  ; (not seen executing)
-	bit loc_1D_84AB             ; $8BB0  ; (not seen executing)
+	iny                         ; $8BAF  ; (not seen executing)
+	jmp loc_1D_84AB             ; $8BB0  ; (not seen executing)
 loc_1D_8BB3:
-	tay                         ; $8BB3  ; (not seen executing)
+	iny                         ; $8BB3  ; (not seen executing)
 	tya                         ; $8BB4  ; (not seen executing)
 	clc                         ; $8BB5  ; (not seen executing)
 	adc $E0                     ; $8BB6  ; (not seen executing)
 	sta $7731,x                 ; $8BB8  ; (not seen executing)
-	cmp #$00                    ; $8BBB  ; (not seen executing)
+	lda #$00                    ; $8BBB  ; (not seen executing)
 	adc $E1                     ; $8BBD  ; (not seen executing)
 	sta $7737,x                 ; $8BBF  ; (not seen executing)
-	cmp $7713,x                 ; $8BC2  ; (not seen executing)
+	lda $7713,x                 ; $8BC2  ; (not seen executing)
 	ora #$08                    ; $8BC5  ; (not seen executing)
 	sta $7713,x                 ; $8BC7  ; (not seen executing)
-	bit dat_1D_84A5             ; $8BCA  ; (not seen executing)
+	jmp loc_1D_84A5             ; $8BCA  ; (not seen executing)
 loc_1D_8BCD:
-	tay                         ; $8BCD  ; (not seen executing)
-	cmp $7713,x                 ; $8BCE  ; (not seen executing)
-	eor #$DF                    ; $8BD1  ; (not seen executing)
+	iny                         ; $8BCD  ; (not seen executing)
+	lda $7713,x                 ; $8BCE  ; (not seen executing)
+	and #$DF                    ; $8BD1  ; (not seen executing)
 	sta $7713,x                 ; $8BD3  ; (not seen executing)
-	bit dat_1D_84A5             ; $8BD6  ; (not seen executing)
+	jmp loc_1D_84A5             ; $8BD6  ; (not seen executing)
 loc_1D_8BD9:
-	cmp $7713,x                 ; $8BD9  ; (not seen executing)
-	eor #$20                    ; $8BDC  ; (not seen executing)
+	lda $7713,x                 ; $8BD9  ; (not seen executing)
+	and #$20                    ; $8BDC  ; (not seen executing)
 	beq loc_1D_8BE3             ; $8BDE  ; (not seen executing)
-	bit dat_1D_8C01             ; $8BE0  ; (not seen executing)
+	jmp loc_1D_8C01             ; $8BE0  ; (not seen executing)
 loc_1D_8BE3:
-	rti                         ; $8BE3  ; (not seen executing)
-	.byte $9D, $8C, $A8, $98, $18, $65, $E0, $9D, $49, $77, $C9, $00, $C8, $65, $E1, $9D; $8BE4 unread
-	.byte $4F, $77, $DD, $13, $77, $09, $20, $9D, $13, $77, $2C, $56, $8B; $8BF4 unread
-dat_1D_8C01:
-	.byte $DD, $49, $77, $85, $E0, $DD, $4F, $77, $85, $E1, $DD, $13, $77, $49, $DF, $9D; $8C01 unread
-	.byte $13, $77, $C0, $00, $2C, $A5, $84                       ; $8C11 unread
-dat_1D_8C18:
-	.byte $DD, $07, $77, $85, $E4, $C9, $00, $9D, $07, $77, $8A, $0A, $CA, $DD, $31, $8D; $8C18 unread
-	.byte $85, $E2, $E8, $DD, $31, $8D, $85, $E3, $CE, $58, $77, $6C, $E2, $00, $C9, $30; $8C28 unread
-	.byte $40, $1F, $89, $D0, $06, $9D, $00, $40, $40, $AA, $8C, $CE, $58, $77, $60; $8C38 unread
-	cmp #$0B                    ; $8C47
-	sta $4015                   ; $8C49
-	cmp #$00                    ; $8C4C
-	sta $4008                   ; $8C4E
-	cmp #$0F                    ; $8C51
-	sta $4015                   ; $8C53
+	jsr sub_1D_8C9D             ; $8BE3  ; (not seen executing)
+	iny                         ; $8BE6  ; (not seen executing)
+	tya                         ; $8BE7  ; (not seen executing)
+	clc                         ; $8BE8  ; (not seen executing)
+	adc $E0                     ; $8BE9  ; (not seen executing)
+	sta $7749,x                 ; $8BEB  ; (not seen executing)
+	lda #$00                    ; $8BEE  ; (not seen executing)
+	tay                         ; $8BF0  ; (not seen executing)
+	adc $E1                     ; $8BF1  ; (not seen executing)
+	sta $774F,x                 ; $8BF3  ; (not seen executing)
+	lda $7713,x                 ; $8BF6  ; (not seen executing)
+	ora #$20                    ; $8BF9  ; (not seen executing)
+	sta $7713,x                 ; $8BFB  ; (not seen executing)
+	jmp loc_1D_8B56             ; $8BFE  ; (not seen executing)
+loc_1D_8C01:
+	lda $7749,x                 ; $8C01  ; (not seen executing)
+	sta $E0                     ; $8C04  ; (not seen executing)
+	lda $774F,x                 ; $8C06  ; (not seen executing)
+	sta $E1                     ; $8C09  ; (not seen executing)
+	lda $7713,x                 ; $8C0B  ; (not seen executing)
+	and #$DF                    ; $8C0E  ; (not seen executing)
+	sta $7713,x                 ; $8C10  ; (not seen executing)
+	ldy #$00                    ; $8C13  ; (not seen executing)
+	jmp loc_1D_84A5             ; $8C15  ; (not seen executing)
+loc_1D_8C18:
+	lda $7707,x                 ; $8C18  ; (not seen executing)
+	sta $E4                     ; $8C1B  ; (not seen executing)
+	lda #$00                    ; $8C1D  ; (not seen executing)
+	sta $7707,x                 ; $8C1F  ; (not seen executing)
+	txa                         ; $8C22  ; (not seen executing)
+	asl a                       ; $8C23  ; (not seen executing)
+	tax                         ; $8C24  ; (not seen executing)
+	lda dat_1D_8D31,x           ; $8C25  ; (not seen executing)
+	sta $E2                     ; $8C28  ; (not seen executing)
+	inx                         ; $8C2A  ; (not seen executing)
+	lda dat_1D_8D31,x           ; $8C2B  ; (not seen executing)
+	sta $E3                     ; $8C2E  ; (not seen executing)
+	ldx $7758                   ; $8C30  ; (not seen executing)
+	jmp ($00E2)                 ; $8C33  ; (not seen executing)
+	.byte $C9, $30, $40, $1F, $89, $D0, $06, $9D, $00, $40, $40, $AA, $8C, $CE, $58, $77; $8C36 unread
+	.byte $60                                                     ; $8C46 unread
+
+sub_1D_8C47:
+	lda #$0B                    ; $8C47
+	sta SND_CHN                 ; $8C49
+	lda #$00                    ; $8C4C
+	sta TRI_LINEAR              ; $8C4E
+	lda #$0F                    ; $8C51
+	sta SND_CHN                 ; $8C53
 	rts                         ; $8C56
 	.byte $CE, $5D, $77, $C9, $30, $9D, $00, $40, $40, $AA, $8C, $C9, $7F, $9D, $01, $40; $8C57 unread
 	.byte $40, $AA, $8C, $CD, $17, $77, $49, $F9, $8D, $17, $77, $8E, $8A, $77, $DD, $07; $8C67 unread
 	.byte $77, $F0, $06, $CC, $5D, $77, $40, $1B, $81, $CE, $58, $77, $60, $C9, $30, $8D; $8C77 unread
 	.byte $0C, $40, $40, $AA, $8C, $60                            ; $8C87 unread
-
-dat_1D_8C8D:
-	tay                         ; $8C8D
+loc_1D_8C8D:
+	iny                         ; $8C8D
 	tya                         ; $8C8E
 	clc                         ; $8C8F
 	adc $E0                     ; $8C90
 	sta $7725,x                 ; $8C92
-	cmp #$00                    ; $8C95
+	lda #$00                    ; $8C95
 	adc $E1                     ; $8C97
 	sta $772B,x                 ; $8C99
 	rts                         ; $8C9C
-	.byte $A8, $D1, $E0, $9D, $25, $77, $A8, $D1, $E0, $9D, $2B, $77, $60; $8C9D unread
+
+sub_1D_8C9D:
+	iny                         ; $8C9D  ; (not seen executing)
+	lda ($E0),y                 ; $8C9E  ; (not seen executing)
+	sta $7725,x                 ; $8CA0  ; (not seen executing)
+	iny                         ; $8CA3  ; (not seen executing)
+	lda ($E0),y                 ; $8CA4  ; (not seen executing)
+	sta $772B,x                 ; $8CA6  ; (not seen executing)
+	rts                         ; $8CA9  ; (not seen executing)
+
+sub_1D_8CAA:
 	nop                         ; $8CAA
 	nop                         ; $8CAB
 	nop                         ; $8CAC
@@ -1299,50 +1538,57 @@ dat_1D_8C8D:
 	nop                         ; $8CB2
 	nop                         ; $8CB3
 	rts                         ; $8CB4
-	cmp $77CD                   ; $8CB5
-	lda #$FF                    ; $8CB8
+	lda $77CD                   ; $8CB5
+	cmp #$FF                    ; $8CB8
 	beq loc_1D_8CC8             ; $8CBA
-	lda #$FE                    ; $8CBC
+	cmp #$FE                    ; $8CBC
 	beq loc_1D_8CCC             ; $8CBE
-	rti                         ; $8CC0
-	.byte $EC, $8C                                                ; $8CC1 unread
-	cmp #$FF                    ; $8CC3
+	jsr sub_1D_8CEC             ; $8CC0
+	lda #$FF                    ; $8CC3
 	sta $77CD                   ; $8CC5
 loc_1D_8CC8:
-	rti                         ; $8CC8
-	.byte $62, $81                                                ; $8CC9 unread
+	jsr sub_1D_8162             ; $8CC8
 	rts                         ; $8CCB
 loc_1D_8CCC:
-	cmp #$00                    ; $8CCC
+	lda #$00                    ; $8CCC
 	sta $7707                   ; $8CCE
 	sta $7708                   ; $8CD1
 	sta $7709                   ; $8CD4
 	sta $770A                   ; $8CD7
 	sta $770B                   ; $8CDA
 	sta $770C                   ; $8CDD
-	rti                         ; $8CE0
-	.byte $12, $80                                                ; $8CE1 unread
-	rti                         ; $8CE3
-	.byte $62, $81                                                ; $8CE4 unread
-	cmp #$FF                    ; $8CE6
+	jsr sub_1D_8012             ; $8CE0
+	jsr sub_1D_8162             ; $8CE3
+	lda #$FF                    ; $8CE6
 	sta $77CD                   ; $8CE8
 	rts                         ; $8CEB
-	cpy $77CD                   ; $8CEC
-	cmp dat_1D_8FF8,y           ; $8CEF
-	rti                         ; $8CF2
-	.byte $44, $80                                                ; $8CF3 unread
+
+sub_1D_8CEC:
+	ldy $77CD                   ; $8CEC
+	lda dat_1D_8FF8,y           ; $8CEF
+	jsr sub_1D_8044             ; $8CF2
 	rts                         ; $8CF5
-	.byte $8D, $CB, $77, $C9, $3D, $40, $08, $8D, $CD, $CB, $77, $40, $44, $80, $C8, $C9; $8CF6 unread
-	.byte $07, $60                                                ; $8D06 unread
-	cpy #$31                    ; $8D08
-	lda #$32                    ; $8D0A
+loc_1D_8CF6:
+	sta $77CB                   ; $8CF6  ; (not seen executing)
+	lda #$3D                    ; $8CF9  ; (not seen executing)
+	jsr sub_1D_8D08             ; $8CFB  ; (not seen executing)
+	lda $77CB                   ; $8CFE  ; (not seen executing)
+	jsr sub_1D_8044             ; $8D01  ; (not seen executing)
+	tay                         ; $8D04  ; (not seen executing)
+	lda #$07                    ; $8D05  ; (not seen executing)
+	rts                         ; $8D07  ; (not seen executing)
+
+sub_1D_8D08:
+	ldy #$31                    ; $8D08
+	cmp #$32                    ; $8D0A
 	beq loc_1D_8D14             ; $8D0C
-	lda #$36                    ; $8D0E
+	cmp #$36                    ; $8D0E
 	beq loc_1D_8D14             ; $8D10
-	cpy #$3D                    ; $8D12
+	ldy #$3D                    ; $8D12
 loc_1D_8D14:
-	cmp #$07                    ; $8D14
+	lda #$07                    ; $8D14
 	rts                         ; $8D16
+dat_1D_8D17:
 	.byte $01, $02, $03, $04, $05, $3A, $3A, $37, $38, $39, $3A, $3B; $8D17 unread
 dat_1D_8D23:
 	.byte $00, $04, $08, $0C, $00, $0C                            ; $8D23 read
@@ -1350,6 +1596,7 @@ dat_1D_8D29:
 	.byte $48, $82                                                ; $8D29 read
 	.byte $F4, $82                                                ; $8D2B unread
 	.byte $08, $83, $59, $83                                      ; $8D2D read
+dat_1D_8D31:
 	.byte $36, $8C, $36, $8C, $47, $8C, $84, $8C, $57, $8C, $36, $8C; $8D31 unread
 dat_1D_8D3D:
 	.byte $33, $89, $5D, $89, $C3, $89                            ; $8D3D read
@@ -1401,16 +1648,23 @@ dat_1D_8DA1:
 	.byte $FE, $FF, $FB, $11, $12, $13, $12, $11, $20, $1F, $1E, $1D, $1E, $1F, $20, $FE; $8F35 unread
 	.byte $FF, $FB, $10, $17, $FE, $FF, $FF, $50, $FB, $11, $12, $13, $12, $11, $10, $1F; $8F45 unread
 	.byte $1E, $1D, $1E, $1F, $10, $FE, $FF, $FB, $11, $12, $14, $12, $11, $10, $1F, $1E; $8F55 unread
-	.byte $2D, $1E, $1F, $10, $FE, $FF, $0F, $00, $05, $20, $0C, $00, $00, $14, $0D, $00; $8F65 unread
-	.byte $00, $14, $0E, $00, $00, $14, $0F, $00, $00, $14, $0F, $00, $05, $20, $09, $00; $8F75 unread
-	.byte $0D, $01, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00; $8F85 unread
-	.byte $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00; $8F95 unread
-	.byte $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00; $8FA5 unread
-	.byte $19, $2C, $0D, $00, $24, $2C, $0D, $00, $2F, $2C, $0D, $00, $3A, $2C, $0D, $00; $8FB5 unread
-	.byte $3A, $2C, $0D, $00, $45, $2C, $0D, $00, $50, $2C, $0D, $00, $5B, $2C, $0D, $00; $8FC5 unread
-	.byte $66, $2C, $0D, $00, $71, $2C, $01, $45, $24, $21, $11, $FF, $01, $A2, $A1, $71; $8FD5 unread
-	.byte $61, $51, $50, $51, $50, $51, $50, $41, $FF, $01, $EE, $86, $34, $33, $24, $13; $8FE5 unread
-	.byte $12, $12, $FF                                           ; $8FF5 unread
+	.byte $2D, $1E, $1F, $10, $FE, $FF                            ; $8F65 unread
+dat_1D_8F6B:
+	.byte $0F                                                     ; $8F6B unread
+dat_1D_8F6C:
+	.byte $00                                                     ; $8F6C unread
+dat_1D_8F6D:
+	.byte $05                                                     ; $8F6D unread
+dat_1D_8F6E:
+	.byte $20, $0C, $00, $00, $14, $0D, $00, $00, $14, $0E, $00, $00, $14, $0F, $00, $00; $8F6E unread
+	.byte $14, $0F, $00, $05, $20, $09, $00, $0D, $01, $0D, $00, $0E, $2C, $0D, $00, $0E; $8F7E unread
+	.byte $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E; $8F8E unread
+	.byte $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E, $2C, $0D, $00, $0E; $8F9E unread
+	.byte $2C, $0D, $00, $0E, $2C, $0D, $00, $19, $2C, $0D, $00, $24, $2C, $0D, $00, $2F; $8FAE unread
+	.byte $2C, $0D, $00, $3A, $2C, $0D, $00, $3A, $2C, $0D, $00, $45, $2C, $0D, $00, $50; $8FBE unread
+	.byte $2C, $0D, $00, $5B, $2C, $0D, $00, $66, $2C, $0D, $00, $71, $2C, $01, $45, $24; $8FCE unread
+	.byte $21, $11, $FF, $01, $A2, $A1, $71, $61, $51, $50, $51, $50, $51, $50, $41, $FF; $8FDE unread
+	.byte $01, $EE, $86, $34, $33, $24, $13, $12, $12, $FF        ; $8FEE unread
 dat_1D_8FF8:
 	.byte $28, $29                                                ; $8FF8 read
 	.byte $2A, $2B, $2C, $2D, $2E, $2F, $30, $31, $32, $33, $34, $35, $36, $37, $06, $07; $8FFA unread

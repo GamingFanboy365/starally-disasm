@@ -1,4 +1,62 @@
 ; generated from symbols.txt (RAM, registers)
 .ifndef SYMBOLS_INC
 SYMBOLS_INC = 1
+lives                    = $0992
+PPUCTRL                  = $2000
+PPUMASK                  = $2001
+PPUSTATUS                = $2002
+OAMADDR                  = $2003
+OAMDATA                  = $2004
+PPUSCROLL                = $2005
+PPUADDR                  = $2006
+PPUDATA                  = $2007
+UM_PPUMODE               = $2008  ; b7 4bpp BG, b0 nametable page, b2-3 sprite CHR page
+UM_PALETTE               = $2040  ; $2040-$207F: 64 palette entries, CPU-writable directly
+SQ1_VOL                  = $4000
+SQ1_SWEEP                = $4001
+SQ1_LO                   = $4002
+SQ1_HI                   = $4003
+SQ2_VOL                  = $4004
+SQ2_SWEEP                = $4005
+SQ2_LO                   = $4006
+SQ2_HI                   = $4007
+TRI_LINEAR               = $4008
+TRI_LO                   = $400A
+TRI_HI                   = $400B
+NOISE_VOL                = $400C
+NOISE_LO                 = $400E
+NOISE_HI                 = $400F
+DMC_FREQ                 = $4010
+DMC_RAW                  = $4011
+DMC_START                = $4012
+DMC_LEN                  = $4013
+OAMDMA                   = $4014
+SND_CHN                  = $4015
+JOY1                     = $4016
+JOY2                     = $4017
+UM_KBD                   = $4020  ; keyboard / misc
+UM_IO                    = $4026
+UM_PCM                   = $4027  ; 8-bit PCM DAC
+UM_UNLOCK                = $4031  ; written $65,$76 at boot
+UM_IRQMASK               = $4032
+UM_IRQSTAT               = $4033
+UM_TIMERCTRL             = $4034
+UM_TIMERLATCH            = $4035
+UM_TIMERVAL              = $4036
+UM_PRG0                  = $4040  ; 4K PRG bank at $8000
+UM_PRG1                  = $4041  ; 4K PRG bank at $9000
+UM_PRG2                  = $4042
+UM_PRG3                  = $4043
+UM_PRG4                  = $4044
+UM_PRG5                  = $4045
+UM_PRG6                  = $4046
+UM_PRG7                  = $4047
+UM_DMACTRL               = $4048  ; b7 start, b6 speed, b5 1=to CPU RAM / 0=to VRAM
+UM_DMAPAGE               = $4049  ; 32K ROM page for sources >= $8000
+UM_DMASRC_LO             = $404A
+UM_DMASRC_HI             = $404B
+UM_DMADST_LO             = $404C
+UM_DMADST_HI             = $404D
+UM_DMALEN_LO             = $404E
+UM_DMALEN_HI             = $404F
 .endif

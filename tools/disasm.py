@@ -28,14 +28,16 @@ F_OP, F_OPND, F_DATA, F_DUMMY, F_PPU, F_DMA, F_2007 = 1, 2, 4, 8, 0x10, 0x20, 0x
 
 
 def load_cdl(path, size):
+    """CDL file: flags[n] u8, exec addr[n] u16, data addr[n] u16, reader pc[n] u16 (older logs lack the last)."""
     if not path or not os.path.exists(path):
-        return bytearray(size), [0] * size, [0] * size
+        return bytearray(size), [0] * size, [0] * size, [0] * size
     raw = open(path, 'rb').read()
-    assert len(raw) == size * 5, 'CDL size mismatch'
+    assert len(raw) in (size * 5, size * 7), 'CDL size mismatch'
     flags = bytearray(raw[:size])
     a = memoryview(raw[size:size * 3]).cast('H').tolist()
-    d = memoryview(raw[size * 3:]).cast('H').tolist()
-    return flags, a, d
+    d = memoryview(raw[size * 3:size * 5]).cast('H').tolist()
+    r = memoryview(raw[size * 5:size * 7]).cast('H').tolist() if len(raw) == size * 7 else [0] * size
+    return flags, a, d, r
 
 
 class Symbols:
@@ -52,7 +54,13 @@ class Symbols:
         self.code, self.data, self.words = set(), [], []
         if not os.path.exists(path):
             return
+        self.load(path)
+
+    def load(self, path):
         for ln in open(path, encoding='utf-8'):
+            if ln.startswith('.include'):
+                self.load(os.path.join(ROOT, ln.split()[1]))
+                continue
             ln = ln.rstrip('\n')
             if not ln.strip() or ln.lstrip().startswith('#'):
                 continue
@@ -81,7 +89,7 @@ class Disasm:
         self.g = g
         self.hdr, self.prg = rom[:16], rom[16:]
         self.n = len(self.prg)
-        self.flags, self.caddr, self.daddr = cdl
+        self.flags, self.caddr, self.daddr, self.rpc = cdl
         self.sym = Symbols(os.path.join(ROOT, g.DIR, 'symbols.txt'))
         self.cs = g.CHUNK
         self.nchunks = self.n // self.cs
@@ -113,6 +121,10 @@ class Disasm:
                 self.kind[c] = 'fill'
             else:
                 self.kind[c] = 'prg'
+
+    def op(self, o):
+        """Opcode byte at o as the CPU sees it (VT03 Jungletac carts scramble opcode bits)."""
+        return self.g.decode_op(self.prg[o])
 
     def chunk_of(self, o):
         return o // self.cs
@@ -171,21 +183,32 @@ class Disasm:
                     entries.append(t)
                     vectors.append((t, nm))
         self.static_only = set()
-        seen = set()
-        work = list(entries)
-        verified = set(o for o in range(n) if self.flags[o] & F_OP)
+        self.seen = set()
+        self.verified = set(o for o in range(n) if self.flags[o] & F_OP)
+        self.auto_tables = {}
+        self.flood(entries)
+        for _ in range(20):
+            new = self.find_tables()
+            if not new:
+                break
+            self.flood(new)
+        for t, nm in vectors:
+            self.add_label(t, nm + '_Handler' if nm != 'RESET' else 'Reset', 'sub')
+
+    def flood(self, work):
+        work = list(work)
         while work:
             o = work.pop()
-            if o in seen:
+            if o in self.seen:
                 continue
-            path = self.trace_path(o, verified)
-            seen.add(o)
+            path = self.trace_path(o, self.verified)
+            self.seen.add(o)
             if path is None:
                 continue
             for p, targets in path:
                 if self.is_code[p] == 1:
                     continue
-                op = self.prg[p]
+                op = self.op(p)
                 ln = SIZE[OPS[op][1]]
                 self.is_code[p] = 1
                 for k in range(1, ln):
@@ -193,10 +216,87 @@ class Disasm:
                 if not (self.flags[p] & F_OP):
                     self.static_only.add(p)
                 for t in targets:
-                    if t not in seen:
+                    if t not in self.seen:
                         work.append(t)
-        for t, nm in vectors:
-            self.add_label(t, nm + '_Handler' if nm != 'RESET' else 'Reset', 'sub')
+
+    def insns_after(self, o, count):
+        out = []
+        while len(out) < count and o < self.n and self.is_code[o] == 1:
+            out.append(o)
+            o += SIZE[OPS[self.op(o)][1]]
+        return out
+
+    @property
+    def ind_vectors(self):
+        if not hasattr(self, '_iv'):
+            self._iv = set()
+        iv = set()
+        for o in range(self.n):
+            if self.is_code[o] == 1 and self.op(o) == 0x6C:
+                iv.add(self.prg[o + 1] | self.prg[o + 2] << 8)
+        self._iv = iv
+        return iv
+
+    def find_tables(self):
+        """Find interleaved pointer tables: lda T,r / ... / lda T+1,r, used for jmp (zp) or data.
+        Returns new code entry points."""
+        new = []
+        iv = self.ind_vectors
+        for o in range(self.n):
+            if self.is_code[o] != 1 or self.op(o) not in (0xB9, 0xBD):
+                continue
+            t = self.prg[o + 1] | self.prg[o + 2] << 8
+            if t < 0x8000:
+                continue
+            nxt = self.insns_after(o, 8)
+            hit = None
+            for k, p in enumerate(nxt[1:5], 1):
+                if self.op(p) == self.op(o) and (self.prg[p + 1] | self.prg[p + 2] << 8) == t + 1:
+                    hit = k
+                    break
+            if hit is None:
+                continue
+            # a jump table if the pointer is then used by jmp (zp) -- here or anywhere else
+            stores = [self.prg[p + 1] | (self.prg[p + 2] << 8 if self.op(p) == 0x8D else 0)
+                      for p in nxt[1:hit + 3] if self.op(p) in (0x85, 0x8D)]
+            is_jump = any(self.op(p) == 0x6C for p in nxt[hit:hit + 4]) or \
+                any(z in iv for z in stores)
+            T = self.resolve(t, o)
+            if T is None or T in self.auto_tables or T in self.word_tables:
+                continue
+            ce = (self.chunk_of(T) + 1) * self.cs
+            cand = []                       # (target offset, entry read?, target executed?)
+            while T + 2 * len(cand) + 1 < ce and len(cand) < 128:
+                e = T + 2 * len(cand)
+                if self.is_code[e] or self.is_code[e + 1] or self.forced_data[e]:
+                    break
+                if cand and (e in self.labels or e in self.sym.rom):
+                    break
+                a = self.prg[e] | self.prg[e + 1] << 8
+                r = self.resolve(a, e)
+                if r is None or (is_jump and self.op(r) not in OPS):
+                    break
+                cand.append((r, bool(self.flags[e] & F_DATA or self.flags[e + 1] & F_DATA), bool(self.flags[r] & F_OP)))
+            # length: up to the last entry the game was seen using, then any plausible continuation
+            used = [k for k, (r, rd, ex) in enumerate(cand) if rd or (is_jump and ex)]
+            cnt = used[-1] + 1 if used else 0
+            while is_jump and cnt < len(cand) and (cand[cnt][2] or self.static_plausible(cand[cnt][0])):
+                cnt += 1
+            ents = [r for r, _, _ in cand[:cnt]]
+            if not cnt:
+                continue
+            self.auto_tables[T] = (cnt, is_jump)
+            self.word_tables[T] = cnt
+            for k in range(cnt * 2):
+                self.forced_data[T + k] = 1
+            if is_jump:
+                new += ents
+                self.jump_targets = getattr(self, 'jump_targets', set()) | set(ents)
+        return new
+
+    def static_plausible(self, r):
+        p = self.trace_path(r, self.verified)
+        return p is not None and len(p) >= 2
 
     def trace_path(self, start, verified):
         """Follow straight-line code from start; returns [(off, [branch targets])] or None if it
@@ -211,7 +311,7 @@ class Disasm:
                 return out
             if self.is_code[o] == 2:
                 return None if o not in verified else out
-            op = self.prg[o]
+            op = self.op(o)
             if op not in OPS:
                 return None if start not in verified and not out else (out if all(p in verified for p, _ in out) else None)
             mn, mode = OPS[op]
@@ -244,6 +344,9 @@ class Disasm:
             o += ln
 
     def add_label(self, off, name=None, kind='loc'):
+        for ts, cnt in self.word_tables.items():
+            if ts < off < ts + 2 * cnt and (off - ts) % 2 == 1 and off not in self.sym.rom:
+                return
         if off in self.sym.rom:
             self.labels[off] = self.sym.rom[off]
             return
@@ -264,7 +367,7 @@ class Disasm:
         for o in range(self.n):
             if self.is_code[o] != 1:
                 continue
-            mn, mode = OPS[self.prg[o]]
+            mn, mode = OPS[self.op(o)]
             if mode == 'rel':
                 d = self.prg[o + 1]
                 t = (self.cpu_of(o) + 2 + (d - 256 if d > 127 else d)) & 0xFFFF
@@ -317,7 +420,7 @@ class Disasm:
         return None
 
     def fmt_operand(self, o):
-        op = self.prg[o]
+        op = self.op(o)
         mn, mode = OPS[op]
         ln = SIZE[mode]
         if ln == 1:
@@ -441,7 +544,7 @@ class Disasm:
                 c_ = self.sym.romc.get(o)
                 L.append('%s:%s' % (self.labels[o], ('  ; ' + c_) if c_ else ''))
             if self.is_code[o] == 1:
-                op = self.prg[o]
+                op = self.op(o)
                 ln = SIZE[OPS[op][1]]
                 # labels pointing inside this instruction
                 for k in range(1, ln):

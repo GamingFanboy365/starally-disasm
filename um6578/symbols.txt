@@ -1,0 +1,37 @@
+# Star Ally (UM6578) symbol database -- read by tools/disasm.py
+# see docs/CONTRIBUTING.md for the format
+.include common/nes_regs.txt
+
+# ---- UM6578 extensions (docs/hardware/um6578.md) ----
+ram 2008 UM_PPUMODE        ; b7 4bpp BG, b0 nametable page, b2-3 sprite CHR page
+ram 2040 UM_PALETTE        ; $2040-$207F: 64 palette entries, CPU-writable directly
+ram 4020 UM_KBD            ; keyboard / misc
+ram 4026 UM_IO
+ram 4027 UM_PCM            ; 8-bit PCM DAC
+ram 4031 UM_UNLOCK         ; written $65,$76 at boot
+ram 4032 UM_IRQMASK
+ram 4033 UM_IRQSTAT
+ram 4034 UM_TIMERCTRL
+ram 4035 UM_TIMERLATCH
+ram 4036 UM_TIMERVAL
+ram 4040 UM_PRG0           ; 4K PRG bank at $8000
+ram 4041 UM_PRG1           ; 4K PRG bank at $9000
+ram 4042 UM_PRG2
+ram 4043 UM_PRG3
+ram 4044 UM_PRG4
+ram 4045 UM_PRG5
+ram 4046 UM_PRG6
+ram 4047 UM_PRG7
+ram 4048 UM_DMACTRL        ; b7 start, b6 speed, b5 1=to CPU RAM / 0=to VRAM
+ram 4049 UM_DMAPAGE        ; 32K ROM page for sources >= $8000
+ram 404A UM_DMASRC_LO
+ram 404B UM_DMASRC_HI
+ram 404C UM_DMADST_LO
+ram 404D UM_DMADST_HI
+ram 404E UM_DMALEN_LO
+ram 404F UM_DMALEN_HI
+
+# ---- RAM ----
+ram 0992 lives
+
+# ---- ROM ----
