@@ -54,7 +54,7 @@ PlayerState0:
 	jsr PlayerLaunchMove        ; $8085
 	rts                         ; $8088
 @loc_1C_8089:
-	ldy $96                     ; $8089
+	ldy player_speed            ; $8089
 	ldx cur_player              ; $808B
 	lda joy_held,x              ; $808E
 	and #$03                    ; $8091
@@ -1282,7 +1282,7 @@ EnemyShotType8_Update:
 	lda #$01                    ; $89BF
 	sta game_loop_exit          ; $89C1
 	lda #$01                    ; $89C3
-	sta $6825                   ; $89C5
+	sta game_ended              ; $89C5
 @loc_1C_89C8:
 	rts                         ; $89C8
 

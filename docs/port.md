@@ -1,7 +1,8 @@
 # Porting Star Ally to a standard NES cartridge
 
-Status: **planning** — the port starts once the disassembly is complete enough that every
-routine touching UM6578/VT03-only hardware is identified. This document records the
+Status: **ready to start** — every routine, label and RAM address in both versions is named
+(see the README's progress table), so every touch point of UM6578/VT03-only hardware is
+identifiable by name. This document records the
 target, the reference we are borrowing techniques from, and every hardware difference that
 has to be bridged.
 
@@ -43,6 +44,33 @@ work RAM — see below).
 **Graphics come from UM6578** (already 2bpp NES-format tiles; VT03's 4bpp art would have to
 be re-drawn). **Memory layout ideas come from VT03**, which already relocated the game state
 from UM6578's extended RAM into `$6000-$7FFF` — the same move the port needs.
+
+## Measurements
+
+`tools/port_analyze.py` read emulator dumps taken once a second through a complete UM6578
+play-through and counted what is on screen during play (playfield = the 32-row two-byte
+nametable at PPU `$2000`):
+
+| Stage | Screens sampled | BG tiles on one screen (max) | BG tiles in the whole stage | BG palettes on one screen (max) | 16x16 cells mixing palettes | Sprite tile pairs on one frame (max) | in the whole stage |
+|---|---|---|---|---|---|---|---|
+| 1 | 181 | 266 | 269 | 11 | 13.6% | 24 | 83 |
+| 2 | 167 | 132 | 207 | 9 | 4.9% | 22 | 85 |
+| 3 | 201 | 146 | 250 | 10 | 27.5% | 21 | 82 |
+| 4 | 219 | 116 | 228 | 9 | 1.6% | 23 | 79 |
+
+What this means for the port:
+
+* **Tiles are not the problem.** Every stage needs at most ~270 distinct background tiles in
+  total, so one 4 KiB pattern table per stage plus a few MMC3 1 KiB bank swaps (or a mid-screen
+  CHR switch like Gun Nac's) covers it; stage 1 is the only one that brushes the 256 limit, and
+  only by counting the two off-screen rows being built.
+* **Sprites fit easily:** at most 24 sprite tile pairs on screen and ~85 per stage — well inside
+  one 4 KiB sprite pattern table.
+* **Palettes are the real work.** Stages show up to 9-11 background palettes at once (the NES has 4)
+  and stage 3 mixes palettes inside 27.5% of 16x16 cells. The conversion has to (a) merge
+  palettes that differ only in colours that never appear together, (b) re-colour tiles so a 16x16
+  cell uses one palette, and (c) for what remains, redraw — stage 3 (the nebula / flesh corridor)
+  needs the most hand work, stage 4 almost none.
 
 ## Differences to bridge (UM6578 → MMC3)
 

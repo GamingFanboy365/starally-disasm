@@ -639,8 +639,8 @@ ram16 0056 spr_x                   ; = UM6578 $0056 (3/3 votes)
 ram16 0058 spr_y                   ; = UM6578 $0058 (3/3 votes)
 ram 005E oam_index               ; = UM6578 $005E (10/10 votes)
 ram 005F oam_rotation            ; = UM6578 $005F (2/2 votes)
-ram 0060 scroll_x                ; = UM6578 $0060 (5/6 votes)
-ram 0062 scroll_y                ; = UM6578 $0062 (10/12 votes)
+ram16 0060 scroll_x                ; = UM6578 $0060 (5/6 votes)
+ram16 0062 scroll_y                ; = UM6578 $0062 (10/12 votes)
 ram16 0084 script_ptr              ; = UM6578 $0084 (13/13 votes)
 ram 0086 script_enabled          ; = UM6578 $0086 (5/5 votes)
 ram 0089 script_wait             ; = UM6578 $0089 (3/3 votes)
@@ -652,12 +652,12 @@ ram 0098 player_flags            ; = UM6578 $0098: per player (18/19 votes)
 ram 009A player_state            ; = UM6578 $009A: per player (5/6 votes)
 ram 00A0 pshot_active            ; = UM6578 $00A0: 16 player-shot slots, bit 7 active, bit 6 piercing, low nibble = sprite flags (20/20 votes)
 ram 00B0 obj_active              ; = UM6578 $00B0: 32 slots, bit 7 = active (30/30 votes)
-ram 00E0 snd_data_ptr            ; = UM6578 $00E0: (2) current channel's data pointer while parsing (43/43 votes)
-ram 00E2 snd_tmp                 ; = UM6578 $00E2: (2) scratch; also the indirect-jump vector for the handler tables (51/51 votes)
+ram16 00E0 snd_data_ptr            ; = UM6578 $00E0: (2) current channel's data pointer while parsing (43/43 votes)
+ram16 00E2 snd_tmp                 ; = UM6578 $00E2: (2) scratch; also the indirect-jump vector for the handler tables (51/51 votes)
 ram 00E4 snd_tmp2                ; = UM6578 $00E4: scratch (saved x in PlaySound, loop/echo temps) (14/14 votes)
 ram 00E5 snd_tmp3                ; = UM6578 $00E5: scratch (saved y in PlaySound, ComputeReleasePoint high byte) (9/9 votes)
-ram 00E6 snd_init_ptr            ; = UM6578 $00E6: (2) PlaySound: channel data pointer being installed (2/2 votes)
-ram 00E8 snd_header_ptr          ; = UM6578 $00E8: (2) PlaySound: pointer to the sound header (5/5 votes)
+ram16 00E6 snd_init_ptr            ; = UM6578 $00E6: (2) PlaySound: channel data pointer being installed (2/2 votes)
+ram16 00E8 snd_header_ptr          ; = UM6578 $00E8: (2) PlaySound: pointer to the sound header (5/5 votes)
 ram 00EA snd_header_count        ; = UM6578 $00EA: PlaySound: channels left in the header (2/2 votes)
 ram 00EC snd_period_lo           ; = UM6578 $00EC: period being built/written (noise: period index) (17/17 votes)
 ram 00ED snd_period_hi           ; = UM6578 $00ED (19/19 votes)
@@ -802,9 +802,9 @@ ram 0200 oam_buf                 ; = UM6578 $0200: 256-byte OAM shadow (DMAed vi
 ram 0202 oam_buf_attr            ; = UM6578 $0202: OAM entry byte 2 (2/2 votes)
 ram 0203 oam_buf_x               ; = UM6578 $0203: OAM entry byte 3 (1/1 votes)
 ram 7E02 palette_src_spr0_c2     ; = UM6578 $0312: palette_src+$12: PaletteEffect0 restores palette_buf_spr0_c2 from it (1/1 votes)
-ram 7E00 palette_src_spr1_c1     ; = UM6578 $0315: palette_src+$15: sprite palette 1 colour 1 (LoadObjectPalette) (1/1 votes)
+ram 7E00 palette_src_spr0         ; base of the sprite palette source copy (LoadObjectPalette indexes it with x = 1-3, 5-7)
 ram 0311 palette_buf_spr0_c1     ; = UM6578 $0351: sprite palette 0 colour 1 (FindFreeSlots) (1/1 votes)
-ram 0310 palette_buf_spr1_c1     ; = UM6578 $0355: sprite palette 1 colour 1 (LoadObjectPalette, SetupPaletteSlot2) (1/1 votes)
+ram 0310 palette_buf_spr0         ; base of sprite palette 0 (LoadObjectPalette: x = 1-3 sprite palette 0, x = 5-7 sprite palette 1)
 ram 040A fill_rows_left          ; = UM6578 $0408: FillStageScreen: rows left (32 down); also the column-build entry counter (unused column path) (1/1 votes)
 ram 041A scroll_y_cell           ; = UM6578 $041B: scroll_y & $F8 after a vertical scroll step (4/4 votes)
 ram 041B built_row_y             ; = UM6578 $041D: scroll_y_cell of the last row built; BuildNewRow runs when they differ (2/2 votes)
@@ -862,3 +862,299 @@ ram 7F14 rank_b_digit6           ; = UM6578 $1344: compare buffer B: digit 6 (le
 ram 770B snd_ch4_sound           ; = UM6578 $180B: snd_channel_sound+4: channel 4 (SQ1 sfx); nonzero = channel 0's SQ1 writes are skipped (1/1 votes)
 ram 7716 snd_ch3_flags           ; = UM6578 $1816: snd_channel_flags+3: drum channel flags (b7 = DMC kit) (1/1 votes)
 ram 7717 snd_ch4_flags           ; = UM6578 $1817: snd_channel_flags+4: SQ1 sfx channel flags (b1-2 cleared when it ends) (2/2 votes)
+
+# RAM names (merged)
+ram16 0008 stage_palette_ptr       ; = UM6578 $0008: $8045+2s (ReadStageHeader): stage palette, copied to copy_src_ptr by LoadStagePalette
+ram 000C fade_delay                ; = UM6578 fade_delay ($0380): frames per fade step; written (4 by ChangeStage, 2 by the module-loop setup at $E015) but never read: FadeIn/FadeOut are instant on VT03
+ram16 0018 chr_reg_ptr             ; RunCHRBankList: address of the CHR bank register being written (from CHRBankRegTable: $2016/$2017/$2012-$2015), stored through with (chr_reg_ptr),y
+ram 0040 cur_bank                  ; = UM6578 $0040: 8K bank paged at $8000 (SetPrgBank and the Select*Bank routines write it with VT_PRG0); NMI_Handler / CallSoundDriver save and restore it
+ram16 0042 name_entry_ptr          ; = UM6578 $0042: ranking entry being written (set by BeginNameEntry: $6400 + 10*row), StoreNameLetter stores through it
+ram 0050 metasprite_id             ; DrawMetaspriteFromTable: metasprite number, index into the $8000 pointer table of the paged bank (set by DrawModuleObject from ModuleObjSpriteTable)
+ram 0052 draw_x_hi                 ; draw_x+1: cleared by DrawModuleObject, never read (DrawMetasprite zeroes spr_x+1 itself)
+ram 0054 draw_y_hi                 ; draw_y+1: cleared by DrawModuleObject, never read
+ram 0064 module_saved_scroll_x     ; RunModule: scroll_x saved before the module runs, restored after it
+ram 0065 module_saved_scroll_y     ; RunModule: scroll_y saved before the module runs, restored after it
+ram 0068 aux_scroll_x              ; zeroed (with PPUSCROLL, scroll_y_ppu and $6A) by the module-loop setup at $E015; RunModule saves/restores it in module_saved_aux_x; never otherwise used
+ram 006A aux_scroll_y              ; zeroed with aux_scroll_x at $E015; RunModule saves/restores it in module_saved_aux_y; never otherwise used
+ram 006C module_saved_aux_x        ; RunModule: aux_scroll_x saved before the module runs, restored after it
+ram 006D module_saved_aux_y        ; RunModule: aux_scroll_y saved before the module runs, restored after it
+ram 0071 mul_a_byte1               ; Divide32By16: byte 1 of the 32-bit dividend/quotient mul_a..$73 (CalcFillRowPosition / CalcScrollYInScreen put the high byte of fill_y / scroll_y here; CalcMapRowPtr clears it)
+ram 0072 mul_a_byte2               ; Divide32By16: byte 2 of the 32-bit dividend/quotient (only rotated)
+ram 0073 mul_a_byte3               ; Divide32By16: byte 3 (most significant) of the 32-bit dividend/quotient (only rotated)
+ram 0075 mul_b_hi                  ; Divide32By16: high byte of the 16-bit divisor mul_b (callers set 0; CalcMapRowPtr also clears it)
+ram 0096 player_speed              ; = UM6578 $0096: index passed in y to the PlayerSteer routines (PlayerState0); InitStageScript sets 2
+ram 00B1 obj_active_01             ; obj_active+1 (slot 1): title menu item object; ModuleB0 sets $80, HandleTitleChoice lsr deactivates; also the base of SetTitleItemActive's $00B1,y (y = menu item 0-3 -> slots 1-4)
+ram 00B2 obj_active_02             ; obj_active+2 (slot 2): title menu item object (ModuleB0 / HandleTitleChoice)
+ram 00B3 obj_active_03             ; obj_active+3 (slot 3): title menu item object (ModuleB0 / HandleTitleChoice)
+ram 00B4 obj_active_04             ; obj_active+4 (slot 4): title menu item object (ModuleB0 / HandleTitleChoice)
+ram 00EF upload_saved_sp           ; UploadScoreP1/P2, UploadLivesP1/P2: stack pointer saved while the stack pointer is aimed at the page-1 tile buffer for the pla copy
+ram 6000 ranking_screen_buf        ; ranking-screen nametable image of PPU $2100-$2280 ($181 bytes, UploadRankingTable); DrawRanking writes row r at $6008+$40*r (name letters, 2 tile rows); also a RAM-clear page base (ResetMain)
+ram 6008 rank_scr_r0_l0_top        ; ranking_screen_buf+$008: row 0 name letter 0, upper tile (ModuleObjAnim0 re-uploads it to PPU $2108)
+ram 6009 rank_scr_r0_l1_top        ; ranking_screen_buf+$009: row 0 name letter 1, upper tile (ModuleObjAnim0 re-uploads it to PPU $2109)
+ram 600A rank_scr_r0_l2_top        ; ranking_screen_buf+$00A: row 0 name letter 2, upper tile (ModuleObjAnim0 re-uploads it to PPU $210A)
+ram 6028 rank_scr_r0_l0_bot        ; ranking_screen_buf+$028: row 0 name letter 0, lower tile (ModuleObjAnim0 re-uploads it to PPU $2128)
+ram 6029 rank_scr_r0_l1_bot        ; ranking_screen_buf+$029: row 0 name letter 1, lower tile (ModuleObjAnim0 re-uploads it to PPU $2129)
+ram 602A rank_scr_r0_l2_bot        ; ranking_screen_buf+$02A: row 0 name letter 2, lower tile (ModuleObjAnim0 re-uploads it to PPU $212A)
+ram 6048 rank_scr_r1_l0_top        ; ranking_screen_buf+$048: row 1 name letter 0, upper tile (ModuleObjAnim1 re-uploads it to PPU $2148)
+ram 6049 rank_scr_r1_l1_top        ; ranking_screen_buf+$049: row 1 name letter 1, upper tile (ModuleObjAnim1 re-uploads it to PPU $2149)
+ram 604A rank_scr_r1_l2_top        ; ranking_screen_buf+$04A: row 1 name letter 2, upper tile (ModuleObjAnim1 re-uploads it to PPU $214A)
+ram 6068 rank_scr_r1_l0_bot        ; ranking_screen_buf+$068: row 1 name letter 0, lower tile (ModuleObjAnim1 re-uploads it to PPU $2168)
+ram 6069 rank_scr_r1_l1_bot        ; ranking_screen_buf+$069: row 1 name letter 1, lower tile (ModuleObjAnim1 re-uploads it to PPU $2169)
+ram 606A rank_scr_r1_l2_bot        ; ranking_screen_buf+$06A: row 1 name letter 2, lower tile (ModuleObjAnim1 re-uploads it to PPU $216A)
+ram 6088 rank_scr_r2_l0_top        ; ranking_screen_buf+$088: row 2 name letter 0, upper tile (ModuleObjAnim2 re-uploads it to PPU $2188)
+ram 6089 rank_scr_r2_l1_top        ; ranking_screen_buf+$089: row 2 name letter 1, upper tile (ModuleObjAnim2 re-uploads it to PPU $2189)
+ram 608A rank_scr_r2_l2_top        ; ranking_screen_buf+$08A: row 2 name letter 2, upper tile (ModuleObjAnim2 re-uploads it to PPU $218A)
+ram 60A8 rank_scr_r2_l0_bot        ; ranking_screen_buf+$0A8: row 2 name letter 0, lower tile (ModuleObjAnim2 re-uploads it to PPU $21A8)
+ram 60A9 rank_scr_r2_l1_bot        ; ranking_screen_buf+$0A9: row 2 name letter 1, lower tile (ModuleObjAnim2 re-uploads it to PPU $21A9)
+ram 60AA rank_scr_r2_l2_bot        ; ranking_screen_buf+$0AA: row 2 name letter 2, lower tile (ModuleObjAnim2 re-uploads it to PPU $21AA)
+ram 60C8 rank_scr_r3_l0_top        ; ranking_screen_buf+$0C8: row 3 name letter 0, upper tile (ModuleObjAnim3 re-uploads it to PPU $21C8)
+ram 60C9 rank_scr_r3_l1_top        ; ranking_screen_buf+$0C9: row 3 name letter 1, upper tile (ModuleObjAnim3 re-uploads it to PPU $21C9)
+ram 60CA rank_scr_r3_l2_top        ; ranking_screen_buf+$0CA: row 3 name letter 2, upper tile (ModuleObjAnim3 re-uploads it to PPU $21CA)
+ram 60E8 rank_scr_r3_l0_bot        ; ranking_screen_buf+$0E8: row 3 name letter 0, lower tile (ModuleObjAnim3 re-uploads it to PPU $21E8)
+ram 60E9 rank_scr_r3_l1_bot        ; ranking_screen_buf+$0E9: row 3 name letter 1, lower tile (ModuleObjAnim3 re-uploads it to PPU $21E9)
+ram 60EA rank_scr_r3_l2_bot        ; ranking_screen_buf+$0EA: row 3 name letter 2, lower tile (ModuleObjAnim3 re-uploads it to PPU $21EA)
+ram 6100 rank_scr_row4             ; ranking_screen_buf+$100: start of ranking row 4; used by name only as a RAM-clear page base (ResetMain)
+ram 6108 rank_scr_r4_l0_top        ; ranking_screen_buf+$108: row 4 name letter 0, upper tile (ModuleObjAnim4 re-uploads it to PPU $2208)
+ram 6109 rank_scr_r4_l1_top        ; ranking_screen_buf+$109: row 4 name letter 1, upper tile (ModuleObjAnim4 re-uploads it to PPU $2209)
+ram 610A rank_scr_r4_l2_top        ; ranking_screen_buf+$10A: row 4 name letter 2, upper tile (ModuleObjAnim4 re-uploads it to PPU $220A)
+ram 6128 rank_scr_r4_l0_bot        ; ranking_screen_buf+$128: row 4 name letter 0, lower tile (ModuleObjAnim4 re-uploads it to PPU $2228)
+ram 6129 rank_scr_r4_l1_bot        ; ranking_screen_buf+$129: row 4 name letter 1, lower tile (ModuleObjAnim4 re-uploads it to PPU $2229)
+ram 612A rank_scr_r4_l2_bot        ; ranking_screen_buf+$12A: row 4 name letter 2, lower tile (ModuleObjAnim4 re-uploads it to PPU $222A)
+ram 6148 rank_scr_r5_l0_top        ; ranking_screen_buf+$148: row 5 name letter 0, upper tile (ModuleObjAnim5 re-uploads it to PPU $2248)
+ram 6149 rank_scr_r5_l1_top        ; ranking_screen_buf+$149: row 5 name letter 1, upper tile (ModuleObjAnim5 re-uploads it to PPU $2249)
+ram 614A rank_scr_r5_l2_top        ; ranking_screen_buf+$14A: row 5 name letter 2, upper tile (ModuleObjAnim5 re-uploads it to PPU $224A)
+ram 6168 rank_scr_r5_l0_bot        ; ranking_screen_buf+$168: row 5 name letter 0, lower tile (ModuleObjAnim5 re-uploads it to PPU $2268)
+ram 6169 rank_scr_r5_l1_bot        ; ranking_screen_buf+$169: row 5 name letter 1, lower tile (ModuleObjAnim5 re-uploads it to PPU $2269)
+ram 616A rank_scr_r5_l2_bot        ; ranking_screen_buf+$16A: row 5 name letter 2, lower tile (ModuleObjAnim5 re-uploads it to PPU $226A)
+ram 6200 ram_page_62              ; page base used only by the RAM-clear loop in ResetMain
+ram 6300 ram_page_63              ; page base used only by the RAM-clear loop in ResetMain
+ram 6500 ram_page_65              ; page base used only by the RAM-clear loop in ResetMain
+ram 6600 ram_page_66              ; page base used only by the RAM-clear loop in ResetMain
+ram 6700 ram_page_67              ; page base used only by the RAM-clear loop in ResetMain
+ram 6A00 ram_page_6A              ; page base used only by the RAM-clear loop in ResetMain
+ram 6B00 ram_page_6B              ; page base used only by the RAM-clear loop in ResetMain
+ram 6C00 ram_page_6C              ; page base used only by the RAM-clear loop in ResetMain
+ram 6D00 ram_page_6D              ; page base used only by the RAM-clear loop in ResetMain
+ram 6E00 ram_page_6E              ; page base used only by the RAM-clear loop in ResetMain
+ram 7000 ram_page_70              ; page base used only by the RAM-clear loop in ResetMain
+ram 7100 ram_page_71              ; page base used only by the RAM-clear loop in ResetMain
+ram 7200 ram_page_72              ; page base used only by the RAM-clear loop in ResetMain
+ram 7300 ram_page_73              ; page base used only by the RAM-clear loop in ResetMain
+ram 7400 ram_page_74              ; page base used only by the RAM-clear loop in ResetMain
+ram 7500 ram_page_75              ; page base used only by the RAM-clear loop in ResetMain
+ram 7600 ram_page_76              ; page base used only by the RAM-clear loop in ResetMain
+ram 7800 ram_page_78              ; page base used only by the RAM-clear loop in ResetMain
+ram 7900 ram_page_79              ; page base used only by the RAM-clear loop in ResetMain
+ram 7A00 ram_page_7A              ; page base used only by the RAM-clear loop in ResetMain
+ram 7B00 ram_page_7B              ; page base used only by the RAM-clear loop in ResetMain
+ram 7700 snd_pause_request         ; = UM6578 $1800: compared with snd_pause_flag by the undisassembled copy of Unref_02_8141 ($815A area, .byte); also the base of ResetMain's $7700 page clear
+ram 6811 lives_p2                  ; lives+1: player 2's lives (InitLives2P, BuildLivesP2)
+ram 6814 spawn_arg_flag            ; ScriptOpSpawnArg: cleared when an arg>=$80 object (player marker) is dropped in a 1-player game; never read
+ram 6820 module_done               ; = UM6578 $09A2: set by ModuleD0/D1 to leave the module (title/ranking) loop (ModuleB2), cleared by ModuleB0/B1 and on exit
+ram 6821 module_input_timer        ; = UM6578 $09A3: module loop frame counter (init $80 at $E02D); joypads not read on the frame it reaches 0
+ram 6825 game_ended                ; 1 = the game is over (EnemyShotType8_Update game-over timer, ScriptOp2F_Handler game clear): GameMain goes on to the ending/ranking; 0 (ScriptOpNextStage) = start the next stage
+ram 6F03 multicart_param_01ff      ; copied from $01FF at reset (left by the multicart menu, like chr_high_shadow/chr_bank_base from $01FD/$01FE); never read
+ram 6F04 chr_bank_add              ; RunCHRBankList: chr_bank_base shifted left once (twice for the 1K registers in 2bpp-sprite mode), added to each bank value of the list
+ram 7708 snd_ch1_sound             ; = UM6578 $1808: snd_channel_sound+1: channel 1 (music SQ2); cleared by sound $FE
+ram 7709 snd_ch2_sound             ; = UM6578 $1809: snd_channel_sound+2: channel 2 (music TRI); cleared by sound $FE
+ram 770A snd_ch3_sound             ; = UM6578 $180A: snd_channel_sound+3: channel 3 (drums); cleared by sound $FE
+ram 770C snd_ch5_sound             ; = UM6578 $180C: snd_channel_sound+5: channel 5 (noise sfx); cleared by sound $FE
+ram 7731 snd_loop_ptr_lo           ; = UM6578 $1831: [6] $FB loop start (set by CmdLoop's mark, reloaded into snd_ptr_lo at $8B14)
+ram 7737 snd_loop_ptr_hi           ; = UM6578 $1837: [6]
+ram 7E01 obj_pal_backup_c1         ; copy of sprite colour $0311 kept by LoadObjectPalette ($7E00,x, x = 1-3); PaletteEffect0 restores palette_buf_spr0_c1 from it after the boss-hit flash
+ram 7E10 obj_pal_backup_hi         ; array, index x = colour 1-3: LoadObjectPalette's copy of the second-half palette bytes $0391-$0393 ($0390,x)
+ram 7E11 obj_pal_backup_hi_c1      ; obj_pal_backup_hi+1: PaletteEffect0 restores $0391 from it
+ram 7E12 obj_pal_backup_hi_c2      ; obj_pal_backup_hi+2: PaletteEffect0 restores $0392 from it
+ram 0101 row_dma_buf_01 ; row_dma_buf+$01: top tile row, tile column 1 (BuildRowDMABuffer copies row_buf_b)
+ram 0102 row_dma_buf_02 ; row_dma_buf+$02: top tile row, tile column 2 (BuildRowDMABuffer copies row_buf_a+$1)
+ram 0103 row_dma_buf_03 ; row_dma_buf+$03: top tile row, tile column 3 (BuildRowDMABuffer copies row_buf_b+$1)
+ram 0104 row_dma_buf_04 ; row_dma_buf+$04: top tile row, tile column 4 (BuildRowDMABuffer copies row_buf_a+$2)
+ram 0105 row_dma_buf_05 ; row_dma_buf+$05: top tile row, tile column 5 (BuildRowDMABuffer copies row_buf_b+$2)
+ram 0106 row_dma_buf_06 ; row_dma_buf+$06: top tile row, tile column 6 (BuildRowDMABuffer copies row_buf_a+$3)
+ram 0107 row_dma_buf_07 ; row_dma_buf+$07: top tile row, tile column 7 (BuildRowDMABuffer copies row_buf_b+$3)
+ram 0108 row_dma_buf_08 ; row_dma_buf+$08: top tile row, tile column 8 (BuildRowDMABuffer copies row_buf_a+$4)
+ram 0109 row_dma_buf_09 ; row_dma_buf+$09: top tile row, tile column 9 (BuildRowDMABuffer copies row_buf_b+$4)
+ram 010A row_dma_buf_0a ; row_dma_buf+$0A: top tile row, tile column 10 (BuildRowDMABuffer copies row_buf_a+$5)
+ram 010B row_dma_buf_0b ; row_dma_buf+$0B: top tile row, tile column 11 (BuildRowDMABuffer copies row_buf_b+$5)
+ram 010C row_dma_buf_0c ; row_dma_buf+$0C: top tile row, tile column 12 (BuildRowDMABuffer copies row_buf_a+$6)
+ram 010D row_dma_buf_0d ; row_dma_buf+$0D: top tile row, tile column 13 (BuildRowDMABuffer copies row_buf_b+$6)
+ram 010E row_dma_buf_0e ; row_dma_buf+$0E: top tile row, tile column 14 (BuildRowDMABuffer copies row_buf_a+$7)
+ram 010F row_dma_buf_0f ; row_dma_buf+$0F: top tile row, tile column 15 (BuildRowDMABuffer copies row_buf_b+$7)
+ram 0110 row_dma_buf_10 ; row_dma_buf+$10: top tile row, tile column 16 (BuildRowDMABuffer copies row_buf_a+$8)
+ram 0111 row_dma_buf_11 ; row_dma_buf+$11: top tile row, tile column 17 (BuildRowDMABuffer copies row_buf_b+$8)
+ram 0112 row_dma_buf_12 ; row_dma_buf+$12: top tile row, tile column 18 (BuildRowDMABuffer copies row_buf_a+$9)
+ram 0113 row_dma_buf_13 ; row_dma_buf+$13: top tile row, tile column 19 (BuildRowDMABuffer copies row_buf_b+$9)
+ram 0114 row_dma_buf_14 ; row_dma_buf+$14: top tile row, tile column 20 (BuildRowDMABuffer copies row_buf_a+$A)
+ram 0115 row_dma_buf_15 ; row_dma_buf+$15: top tile row, tile column 21 (BuildRowDMABuffer copies row_buf_b+$A)
+ram 0116 row_dma_buf_16 ; row_dma_buf+$16: top tile row, tile column 22 (BuildRowDMABuffer copies row_buf_a+$B)
+ram 0117 row_dma_buf_17 ; row_dma_buf+$17: top tile row, tile column 23 (BuildRowDMABuffer copies row_buf_b+$B)
+ram 0118 row_dma_buf_18 ; row_dma_buf+$18: top tile row, tile column 24 (BuildRowDMABuffer copies row_buf_a+$C)
+ram 0119 row_dma_buf_19 ; row_dma_buf+$19: top tile row, tile column 25 (BuildRowDMABuffer copies row_buf_b+$C)
+ram 011A row_dma_buf_1a ; row_dma_buf+$1A: top tile row, tile column 26 (BuildRowDMABuffer copies row_buf_a+$D)
+ram 011B row_dma_buf_1b ; row_dma_buf+$1B: top tile row, tile column 27 (BuildRowDMABuffer copies row_buf_b+$D)
+ram 011C row_dma_buf_1c ; row_dma_buf+$1C: top tile row, tile column 28 (BuildRowDMABuffer copies row_buf_a+$E)
+ram 011D row_dma_buf_1d ; row_dma_buf+$1D: top tile row, tile column 29 (BuildRowDMABuffer copies row_buf_b+$E)
+ram 011E row_dma_buf_1e ; row_dma_buf+$1E: top tile row, tile column 30 (BuildRowDMABuffer copies row_buf_a+$F)
+ram 011F row_dma_buf_1f ; row_dma_buf+$1F: top tile row, tile column 31 (BuildRowDMABuffer copies row_buf_b+$F)
+ram 0120 row_dma_buf_20 ; row_dma_buf+$20: bottom tile row, tile column 0 (BuildRowDMABuffer copies row_buf_c)
+ram 0121 row_dma_buf_21 ; row_dma_buf+$21: bottom tile row, tile column 1 (BuildRowDMABuffer copies row_buf_d)
+ram 0122 row_dma_buf_22 ; row_dma_buf+$22: bottom tile row, tile column 2 (BuildRowDMABuffer copies row_buf_c+$1)
+ram 0123 row_dma_buf_23 ; row_dma_buf+$23: bottom tile row, tile column 3 (BuildRowDMABuffer copies row_buf_d+$1)
+ram 0124 row_dma_buf_24 ; row_dma_buf+$24: bottom tile row, tile column 4 (BuildRowDMABuffer copies row_buf_c+$2)
+ram 0125 row_dma_buf_25 ; row_dma_buf+$25: bottom tile row, tile column 5 (BuildRowDMABuffer copies row_buf_d+$2)
+ram 0126 row_dma_buf_26 ; row_dma_buf+$26: bottom tile row, tile column 6 (BuildRowDMABuffer copies row_buf_c+$3)
+ram 0127 row_dma_buf_27 ; row_dma_buf+$27: bottom tile row, tile column 7 (BuildRowDMABuffer copies row_buf_d+$3)
+ram 0128 row_dma_buf_28 ; row_dma_buf+$28: bottom tile row, tile column 8 (BuildRowDMABuffer copies row_buf_c+$4)
+ram 0129 row_dma_buf_29 ; row_dma_buf+$29: bottom tile row, tile column 9 (BuildRowDMABuffer copies row_buf_d+$4)
+ram 012A row_dma_buf_2a ; row_dma_buf+$2A: bottom tile row, tile column 10 (BuildRowDMABuffer copies row_buf_c+$5)
+ram 012B row_dma_buf_2b ; row_dma_buf+$2B: bottom tile row, tile column 11 (BuildRowDMABuffer copies row_buf_d+$5)
+ram 012C row_dma_buf_2c ; row_dma_buf+$2C: bottom tile row, tile column 12 (BuildRowDMABuffer copies row_buf_c+$6)
+ram 012D row_dma_buf_2d ; row_dma_buf+$2D: bottom tile row, tile column 13 (BuildRowDMABuffer copies row_buf_d+$6)
+ram 012E row_dma_buf_2e ; row_dma_buf+$2E: bottom tile row, tile column 14 (BuildRowDMABuffer copies row_buf_c+$7)
+ram 012F row_dma_buf_2f ; row_dma_buf+$2F: bottom tile row, tile column 15 (BuildRowDMABuffer copies row_buf_d+$7)
+ram 0130 row_dma_buf_30 ; row_dma_buf+$30: bottom tile row, tile column 16 (BuildRowDMABuffer copies row_buf_c+$8)
+ram 0131 row_dma_buf_31 ; row_dma_buf+$31: bottom tile row, tile column 17 (BuildRowDMABuffer copies row_buf_d+$8)
+ram 0132 row_dma_buf_32 ; row_dma_buf+$32: bottom tile row, tile column 18 (BuildRowDMABuffer copies row_buf_c+$9)
+ram 0133 row_dma_buf_33 ; row_dma_buf+$33: bottom tile row, tile column 19 (BuildRowDMABuffer copies row_buf_d+$9)
+ram 0134 row_dma_buf_34 ; row_dma_buf+$34: bottom tile row, tile column 20 (BuildRowDMABuffer copies row_buf_c+$A)
+ram 0135 row_dma_buf_35 ; row_dma_buf+$35: bottom tile row, tile column 21 (BuildRowDMABuffer copies row_buf_d+$A)
+ram 0136 row_dma_buf_36 ; row_dma_buf+$36: bottom tile row, tile column 22 (BuildRowDMABuffer copies row_buf_c+$B)
+ram 0137 row_dma_buf_37 ; row_dma_buf+$37: bottom tile row, tile column 23 (BuildRowDMABuffer copies row_buf_d+$B)
+ram 0138 row_dma_buf_38 ; row_dma_buf+$38: bottom tile row, tile column 24 (BuildRowDMABuffer copies row_buf_c+$C)
+ram 0139 row_dma_buf_39 ; row_dma_buf+$39: bottom tile row, tile column 25 (BuildRowDMABuffer copies row_buf_d+$C)
+ram 013A row_dma_buf_3a ; row_dma_buf+$3A: bottom tile row, tile column 26 (BuildRowDMABuffer copies row_buf_c+$D)
+ram 013B row_dma_buf_3b ; row_dma_buf+$3B: bottom tile row, tile column 27 (BuildRowDMABuffer copies row_buf_d+$D)
+ram 013C row_dma_buf_3c ; row_dma_buf+$3C: bottom tile row, tile column 28 (BuildRowDMABuffer copies row_buf_c+$E)
+ram 013D row_dma_buf_3d ; row_dma_buf+$3D: bottom tile row, tile column 29 (BuildRowDMABuffer copies row_buf_d+$E)
+ram 013E row_dma_buf_3e ; row_dma_buf+$3E: bottom tile row, tile column 30 (BuildRowDMABuffer copies row_buf_c+$F)
+ram 013F row_dma_buf_3f ; row_dma_buf+$3F: bottom tile row, tile column 31 (BuildRowDMABuffer copies row_buf_d+$F)
+ram 0140 status_buf_lives_p1 ; 8 tiles, index y/x: P1 lives ($43 ship per life, $40 blank), StatusBarInitTiles at start (InitStatusBarBuffers); UploadLivesP1 -> PPU $2C25
+ram 0148 status_buf_lives_p2 ; 8 tiles, index y/x: P2 lives (BuildLivesP2, InitStatusBarBuffers2P); UploadLivesP2 -> PPU $2C37
+ram 0150 status_buf_score_p1 ; 8 tiles, index x: P1 score digits, most significant first (BuildScoreP1, DigitTiles[score_p1+7-x]); cleared by InitStatusBarBuffers; UploadScoreP1 -> PPU $2C42
+ram 0158 status_buf_score_p2 ; 8 tiles, index x: P2 score digits (BuildScoreP2); UploadScoreP2 -> PPU $2C54
+ram 01FD boot_chr_high       ; left at the top of the stack page by the multicart loader; ResetMain copies it to chr_high_shadow
+ram 01FE boot_chr_bank_base  ; multicart loader value; ResetMain copies it to chr_bank_base
+ram 01FF boot_param_6f03     ; multicart loader value; ResetMain copies it to $6F03 (never read)
+ram 0201 oam_buf_tile        ; OAM entry byte 1: tile (PutSprite; ClearOAM, index x)
+ram 0300 palette_buf         ; 128 entries (1st byte of each colour pair), index x; also a RAM-clear page base (ResetMain); ScriptOp25_Handler blacks out BG palette 0 at +$00/$20/$40/$60 (x = 0)
+ram 0301 palette_buf_01      ; BG palette 0 colour 1, planes 2/3 = 0 (ScriptOp25_Handler sets $0F)
+ram 0302 palette_buf_02      ; BG palette 0 colour 2, planes 2/3 = 0 (ScriptOp25_Handler sets $0F)
+ram 0303 palette_buf_03      ; BG palette 0 colour 3, planes 2/3 = 0 (ScriptOp25_Handler sets $0F)
+ram 0320 palette_buf_20      ; BG palette 0 colour 0, planes 2/3 = 1 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0321 palette_buf_21      ; BG palette 0 colour 1, planes 2/3 = 1 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0322 palette_buf_22      ; BG palette 0 colour 2, planes 2/3 = 1 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0323 palette_buf_23      ; BG palette 0 colour 3, planes 2/3 = 1 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0340 palette_buf_40      ; BG palette 0 colour 0, planes 2/3 = 2 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0341 palette_buf_41      ; BG palette 0 colour 1, planes 2/3 = 2 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0342 palette_buf_42      ; BG palette 0 colour 2, planes 2/3 = 2 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0343 palette_buf_43      ; BG palette 0 colour 3, planes 2/3 = 2 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0360 palette_buf_60      ; BG palette 0 colour 0, planes 2/3 = 3 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0361 palette_buf_61      ; BG palette 0 colour 1, planes 2/3 = 3 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0362 palette_buf_62      ; BG palette 0 colour 2, planes 2/3 = 3 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0363 palette_buf_63      ; BG palette 0 colour 3, planes 2/3 = 3 (4bpp; ScriptOp25_Handler sets $0F)
+ram 0312 palette_buf_spr0_c2 ; sprite palette 0 colour 2: flashed by PaletteEffect0-2 (restored from palette_src_spr0_c2), set by FindFreeSlots, compared by PaletteMatches (+x)
+ram 0313 palette_buf_spr0_c3 ; sprite palette 0 colour 3 (FindFreeSlots; PaletteMatches +x)
+ram 0315 palette_buf_spr1_c1 ; sprite palette 1 colour 1 (UsePalette1). (palette_buf_spr1_c1 is taken by $0310, which is really sprite colour 0 / LoadObjectPalette's base)
+ram 0316 palette_buf_spr1_c2 ; sprite palette 1 colour 2 (UsePalette1)
+ram 0317 palette_buf_spr1_c3 ; sprite palette 1 colour 3 (UsePalette1)
+ram 0380 palette_buf_hi      ; 128 entries: 2nd byte of each colour pair (palette_buf+$80; COLCOMP 12-bit half, 0 in practice), index x; ScriptOp25_Handler zeroes +$00/$20/$40/$60 (x = 0)
+ram 0381 palette_buf_hi_01   ; 2nd byte of BG palette 0 colour 1, planes 2/3 = 0 (ScriptOp25_Handler sets 0)
+ram 0382 palette_buf_hi_02   ; 2nd byte of BG palette 0 colour 2, planes 2/3 = 0 (ScriptOp25_Handler sets 0)
+ram 0383 palette_buf_hi_03   ; 2nd byte of BG palette 0 colour 3, planes 2/3 = 0 (ScriptOp25_Handler sets 0)
+ram 03A0 palette_buf_hi_20   ; 2nd byte of BG palette 0 colour 0, planes 2/3 = 1 (ScriptOp25_Handler sets 0)
+ram 03A1 palette_buf_hi_21   ; 2nd byte of BG palette 0 colour 1, planes 2/3 = 1 (ScriptOp25_Handler sets 0)
+ram 03A2 palette_buf_hi_22   ; 2nd byte of BG palette 0 colour 2, planes 2/3 = 1 (ScriptOp25_Handler sets 0)
+ram 03A3 palette_buf_hi_23   ; 2nd byte of BG palette 0 colour 3, planes 2/3 = 1 (ScriptOp25_Handler sets 0)
+ram 03C0 palette_buf_hi_40   ; 2nd byte of BG palette 0 colour 0, planes 2/3 = 2 (ScriptOp25_Handler sets 0)
+ram 03C1 palette_buf_hi_41   ; 2nd byte of BG palette 0 colour 1, planes 2/3 = 2 (ScriptOp25_Handler sets 0)
+ram 03C2 palette_buf_hi_42   ; 2nd byte of BG palette 0 colour 2, planes 2/3 = 2 (ScriptOp25_Handler sets 0)
+ram 03C3 palette_buf_hi_43   ; 2nd byte of BG palette 0 colour 3, planes 2/3 = 2 (ScriptOp25_Handler sets 0)
+ram 03E0 palette_buf_hi_60   ; 2nd byte of BG palette 0 colour 0, planes 2/3 = 3 (ScriptOp25_Handler sets 0)
+ram 03E1 palette_buf_hi_61   ; 2nd byte of BG palette 0 colour 1, planes 2/3 = 3 (ScriptOp25_Handler sets 0)
+ram 03E2 palette_buf_hi_62   ; 2nd byte of BG palette 0 colour 2, planes 2/3 = 3 (ScriptOp25_Handler sets 0)
+ram 03E3 palette_buf_hi_63   ; 2nd byte of BG palette 0 colour 3, planes 2/3 = 3 (ScriptOp25_Handler sets 0)
+ram 0390 palette_buf_hi_spr0 ; palette_buf_hi+$10: 2nd byte of sprite colour 0; base for LoadObjectPalette's $0390,x (x = 1-3, 5-7: sprite palettes 0 and 1)
+ram 0391 palette_buf_hi_spr0_c1 ; 2nd byte of sprite palette 0 colour 1 (PaletteEffect0-2, FindFreeSlots, PaletteMatches +x)
+ram 0392 palette_buf_hi_spr0_c2 ; 2nd byte of sprite palette 0 colour 2 (PaletteEffect0-2, FindFreeSlots, PaletteMatches +x)
+ram 0393 palette_buf_hi_spr0_c3 ; 2nd byte of sprite palette 0 colour 3 (FindFreeSlots, PaletteMatches +x)
+ram 0395 palette_buf_hi_spr1_c1 ; 2nd byte of sprite palette 1 colour 1 (UsePalette1)
+ram 0396 palette_buf_hi_spr1_c2 ; 2nd byte of sprite palette 1 colour 2 (UsePalette1)
+ram 0397 palette_buf_hi_spr1_c3 ; 2nd byte of sprite palette 1 colour 3 (UsePalette1)
+ram 03FF palette_buf_hi_7f   ; last byte of the palette page: UploadPalette writes it to $3FFF by hand after the (one-byte-shifted) DMA
+ram 0406 fill_row_in_screen  ; CalcFillRowPosition: fill_y mod 240 (pixel row within the screen); CalcMapRowPtr uses & $F0, CalcRowVRAMAddr >> 4, CalcRowAttrAddr >> 5; b4 picks attr_keep_mask
+ram 0407 fill_screen_index   ; CalcFillRowPosition: fill_y / 240 (map screen row); CalcMapRowPtr multiplies it by map_width
+ram 0408 metatile_id         ; BuildMetatileRow: metatile number of the current map cell (x5 into the metatile table)
+ram16 0420 scroll_dist_x     ; horizontal scroll distance (pairs with scroll_dist_y); only cleared by InitStageScroll
+ram16 0427 row_vram_addr     ; nametable address of the row DMA (CalcRowVRAMAddr from RowVRAMAddrTable), read by NMI_UploadRow
+ram16 0429 row_attr_vram_addr ; attribute-table address of the row: $23C0 + (fill_row_in_screen >> 5) * 8 (CalcRowAttrAddr); UpdateAttributeByte rewrites 8 bytes from here
+ram 042B metatile_attr_bits  ; BuildMetatileRow: metatile byte 4 (attribute bits), masked to this metatile's quadrant and OR-ed into attr_row_buf
+ram 042C attr_keep_mask      ; CalcFillRowPosition: $F0 (row in the top half of an attribute cell) or $0F (bottom half): attribute bits kept by UpdateAttributeByte; BuildMetatileRow tests it for $F0 to pick the quadrant
+ram 0431 row_buf_a_01 ; row_buf_a+$1: top-left tile of metatile 1 of the row (BuildRowDMABuffer)
+ram 0432 row_buf_a_02 ; row_buf_a+$2: top-left tile of metatile 2 of the row (BuildRowDMABuffer)
+ram 0433 row_buf_a_03 ; row_buf_a+$3: top-left tile of metatile 3 of the row (BuildRowDMABuffer)
+ram 0434 row_buf_a_04 ; row_buf_a+$4: top-left tile of metatile 4 of the row (BuildRowDMABuffer)
+ram 0435 row_buf_a_05 ; row_buf_a+$5: top-left tile of metatile 5 of the row (BuildRowDMABuffer)
+ram 0436 row_buf_a_06 ; row_buf_a+$6: top-left tile of metatile 6 of the row (BuildRowDMABuffer)
+ram 0437 row_buf_a_07 ; row_buf_a+$7: top-left tile of metatile 7 of the row (BuildRowDMABuffer)
+ram 0438 row_buf_a_08 ; row_buf_a+$8: top-left tile of metatile 8 of the row (BuildRowDMABuffer)
+ram 0439 row_buf_a_09 ; row_buf_a+$9: top-left tile of metatile 9 of the row (BuildRowDMABuffer)
+ram 043A row_buf_a_0a ; row_buf_a+$A: top-left tile of metatile 10 of the row (BuildRowDMABuffer)
+ram 043B row_buf_a_0b ; row_buf_a+$B: top-left tile of metatile 11 of the row (BuildRowDMABuffer)
+ram 043C row_buf_a_0c ; row_buf_a+$C: top-left tile of metatile 12 of the row (BuildRowDMABuffer)
+ram 043D row_buf_a_0d ; row_buf_a+$D: top-left tile of metatile 13 of the row (BuildRowDMABuffer)
+ram 043E row_buf_a_0e ; row_buf_a+$E: top-left tile of metatile 14 of the row (BuildRowDMABuffer)
+ram 043F row_buf_a_0f ; row_buf_a+$F: top-left tile of metatile 15 of the row (BuildRowDMABuffer)
+ram 0441 row_buf_b_01 ; row_buf_b+$1: top-right tile of metatile 1 of the row (BuildRowDMABuffer)
+ram 0442 row_buf_b_02 ; row_buf_b+$2: top-right tile of metatile 2 of the row (BuildRowDMABuffer)
+ram 0443 row_buf_b_03 ; row_buf_b+$3: top-right tile of metatile 3 of the row (BuildRowDMABuffer)
+ram 0444 row_buf_b_04 ; row_buf_b+$4: top-right tile of metatile 4 of the row (BuildRowDMABuffer)
+ram 0445 row_buf_b_05 ; row_buf_b+$5: top-right tile of metatile 5 of the row (BuildRowDMABuffer)
+ram 0446 row_buf_b_06 ; row_buf_b+$6: top-right tile of metatile 6 of the row (BuildRowDMABuffer)
+ram 0447 row_buf_b_07 ; row_buf_b+$7: top-right tile of metatile 7 of the row (BuildRowDMABuffer)
+ram 0448 row_buf_b_08 ; row_buf_b+$8: top-right tile of metatile 8 of the row (BuildRowDMABuffer)
+ram 0449 row_buf_b_09 ; row_buf_b+$9: top-right tile of metatile 9 of the row (BuildRowDMABuffer)
+ram 044A row_buf_b_0a ; row_buf_b+$A: top-right tile of metatile 10 of the row (BuildRowDMABuffer)
+ram 044B row_buf_b_0b ; row_buf_b+$B: top-right tile of metatile 11 of the row (BuildRowDMABuffer)
+ram 044C row_buf_b_0c ; row_buf_b+$C: top-right tile of metatile 12 of the row (BuildRowDMABuffer)
+ram 044D row_buf_b_0d ; row_buf_b+$D: top-right tile of metatile 13 of the row (BuildRowDMABuffer)
+ram 044E row_buf_b_0e ; row_buf_b+$E: top-right tile of metatile 14 of the row (BuildRowDMABuffer)
+ram 044F row_buf_b_0f ; row_buf_b+$F: top-right tile of metatile 15 of the row (BuildRowDMABuffer)
+ram 0451 row_buf_c_01 ; row_buf_c+$1: bottom-left tile of metatile 1 of the row (BuildRowDMABuffer)
+ram 0452 row_buf_c_02 ; row_buf_c+$2: bottom-left tile of metatile 2 of the row (BuildRowDMABuffer)
+ram 0453 row_buf_c_03 ; row_buf_c+$3: bottom-left tile of metatile 3 of the row (BuildRowDMABuffer)
+ram 0454 row_buf_c_04 ; row_buf_c+$4: bottom-left tile of metatile 4 of the row (BuildRowDMABuffer)
+ram 0455 row_buf_c_05 ; row_buf_c+$5: bottom-left tile of metatile 5 of the row (BuildRowDMABuffer)
+ram 0456 row_buf_c_06 ; row_buf_c+$6: bottom-left tile of metatile 6 of the row (BuildRowDMABuffer)
+ram 0457 row_buf_c_07 ; row_buf_c+$7: bottom-left tile of metatile 7 of the row (BuildRowDMABuffer)
+ram 0458 row_buf_c_08 ; row_buf_c+$8: bottom-left tile of metatile 8 of the row (BuildRowDMABuffer)
+ram 0459 row_buf_c_09 ; row_buf_c+$9: bottom-left tile of metatile 9 of the row (BuildRowDMABuffer)
+ram 045A row_buf_c_0a ; row_buf_c+$A: bottom-left tile of metatile 10 of the row (BuildRowDMABuffer)
+ram 045B row_buf_c_0b ; row_buf_c+$B: bottom-left tile of metatile 11 of the row (BuildRowDMABuffer)
+ram 045C row_buf_c_0c ; row_buf_c+$C: bottom-left tile of metatile 12 of the row (BuildRowDMABuffer)
+ram 045D row_buf_c_0d ; row_buf_c+$D: bottom-left tile of metatile 13 of the row (BuildRowDMABuffer)
+ram 045E row_buf_c_0e ; row_buf_c+$E: bottom-left tile of metatile 14 of the row (BuildRowDMABuffer)
+ram 045F row_buf_c_0f ; row_buf_c+$F: bottom-left tile of metatile 15 of the row (BuildRowDMABuffer)
+ram 0461 row_buf_d_01 ; row_buf_d+$1: bottom-right tile of metatile 1 of the row (BuildRowDMABuffer)
+ram 0462 row_buf_d_02 ; row_buf_d+$2: bottom-right tile of metatile 2 of the row (BuildRowDMABuffer)
+ram 0463 row_buf_d_03 ; row_buf_d+$3: bottom-right tile of metatile 3 of the row (BuildRowDMABuffer)
+ram 0464 row_buf_d_04 ; row_buf_d+$4: bottom-right tile of metatile 4 of the row (BuildRowDMABuffer)
+ram 0465 row_buf_d_05 ; row_buf_d+$5: bottom-right tile of metatile 5 of the row (BuildRowDMABuffer)
+ram 0466 row_buf_d_06 ; row_buf_d+$6: bottom-right tile of metatile 6 of the row (BuildRowDMABuffer)
+ram 0467 row_buf_d_07 ; row_buf_d+$7: bottom-right tile of metatile 7 of the row (BuildRowDMABuffer)
+ram 0468 row_buf_d_08 ; row_buf_d+$8: bottom-right tile of metatile 8 of the row (BuildRowDMABuffer)
+ram 0469 row_buf_d_09 ; row_buf_d+$9: bottom-right tile of metatile 9 of the row (BuildRowDMABuffer)
+ram 046A row_buf_d_0a ; row_buf_d+$A: bottom-right tile of metatile 10 of the row (BuildRowDMABuffer)
+ram 046B row_buf_d_0b ; row_buf_d+$B: bottom-right tile of metatile 11 of the row (BuildRowDMABuffer)
+ram 046C row_buf_d_0c ; row_buf_d+$C: bottom-right tile of metatile 12 of the row (BuildRowDMABuffer)
+ram 046D row_buf_d_0d ; row_buf_d+$D: bottom-right tile of metatile 13 of the row (BuildRowDMABuffer)
+ram 046E row_buf_d_0e ; row_buf_d+$E: bottom-right tile of metatile 14 of the row (BuildRowDMABuffer)
+ram 046F row_buf_d_0f ; row_buf_d+$F: bottom-right tile of metatile 15 of the row (BuildRowDMABuffer)
+ram 0471 attr_row_buf_01 ; attr_row_buf+1: attribute byte 1 of the row (UpdateAttributeByte)
+ram 0472 attr_row_buf_02 ; attr_row_buf+2: attribute byte 2 of the row (UpdateAttributeByte)
+ram 0473 attr_row_buf_03 ; attr_row_buf+3: attribute byte 3 of the row (UpdateAttributeByte)
+ram 0474 attr_row_buf_04 ; attr_row_buf+4: attribute byte 4 of the row (UpdateAttributeByte)
+ram 0475 attr_row_buf_05 ; attr_row_buf+5: attribute byte 5 of the row (UpdateAttributeByte)
+ram 0476 attr_row_buf_06 ; attr_row_buf+6: attribute byte 6 of the row (UpdateAttributeByte)
+ram 0477 attr_row_buf_07 ; attr_row_buf+7: attribute byte 7 of the row (UpdateAttributeByte)
+ram 0600 vt_ram_page_06      ; page base used only by ResetMain's RAM-clear loop; lies inside obj_dx
+ram 0700 vt_ram_page_07      ; page base used only by ResetMain's RAM-clear loop; lies inside obj_work

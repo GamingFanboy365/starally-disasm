@@ -8,7 +8,7 @@ Both builds share the game code but the VT03 build relocated most RAM (e.g. live
 $6810,x). For every routine that has the same name in both versions, the two instruction
 streams are aligned by mnemonic (difflib); wherever aligned instructions both address RAM,
 that is a vote "src address <-> dst address". A source RAM name is carried over when its
-votes agree (>= 2 votes and >= 80% agreement, or 1 vote and no conflicting vote at all) and
+votes agree (>= 2 votes and >= 80% agreement; single votes are not trusted) and
 the destination address is not already named.
 """
 import argparse, bisect, difflib, os, re, sys
@@ -86,7 +86,7 @@ def main():
         c = votes[ua]
         va, n = c.most_common(1)[0]
         total = sum(c.values())
-        if not ((n >= 2 and n >= 0.8 * total) or (n == 1 and total == 1)):
+        if not (n >= 2 and n >= 0.8 * total):            # a single vote proved unreliable
             skipped += 1
             continue
         # the destination must map back to this source as well
