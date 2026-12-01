@@ -3,3 +3,4 @@ baserom/*.nes
 *.pyc
 __pycache__/
 /emu
+/assets/
