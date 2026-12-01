@@ -1,0 +1,111 @@
+"""Per-version memory-map knowledge used by disasm.py."""
+
+
+class UM6578:
+    DIR = 'um6578'
+    ROM = 'starally_um6578.nes'
+    SHA1 = 'f92ba1fb15f819e8676d2e1a02bc19234da85716'
+    HEADER_NOTE = 'NES 2.0, mapper 405 (UMC UM6578), 128K PRG-ROM, 32K CHR-RAM'
+    CHUNK = 0x1000                  # the UM6578 banks PRG in 4K units ($4040-$4047)
+    FIXED = [2, 3, 4, 5, 6, 7]      # $A000-$FFFF never switched by the game
+    FORCE_BASE = {c: 0x8000 + c * 0x1000 for c in range(2, 8)}
+    CHR_CHUNKS = set()
+    PRG_AT_6000 = False
+
+    @staticmethod
+    def GROUPS(d):
+        # 8K pairs paged together at $8000/$9000, and the fixed $A000-$FFFF block
+        return [[c, c + 1] for c in range(8, 32, 2)] + [[0, 1], [2, 3, 4, 5, 6, 7]]
+
+    @staticmethod
+    def default_base(c):
+        return 0x8000 + (c & 7) * 0x1000 if c < 8 else 0x8000 + (c & 1) * 0x1000
+
+    @staticmethod
+    def companions(c):
+        return [c ^ 1]
+
+    @staticmethod
+    def vector_offset(d):
+        return 7 * 0x1000 + 0xFFA
+
+    @staticmethod
+    def static_target_ok(d, o, t):
+        return True
+
+    @staticmethod
+    def jsr_no_return(d, o):
+        return False
+
+    @staticmethod
+    def is_rom_write_register(t):
+        return False
+
+    @staticmethod
+    def word_ram(a):
+        return True
+
+    @staticmethod
+    def chunk_note(d, c):
+        if c in UM6578.FIXED:
+            return 'fixed bank (4K slot $%X000 is never switched)' % (0x8 + c)
+        if d.kind[c] == 'fill':
+            return 'unused padding'
+        return 'switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)'
+
+
+class VT03:
+    DIR = 'vt03'
+    ROM = 'starally_vt03.nes'
+    SHA1 = 'd7254b0614f790a9a4799c12bed2fb0ef443d774'
+    HEADER_NOTE = 'NES 2.0, mapper 256 submapper 15 (V.R. Technology OneBus, VT03 console type), 256K PRG-ROM'
+    CHUNK = 0x2000                  # OneBus banks PRG in 8K units ($4107-$410A)
+    FIXED = [0x1E, 0x1F]            # $C000-$FFFF: the last 16K is never switched ($4109 unused, $E000 hard-wired)
+    FORCE_BASE = {0x1E: 0xC000, 0x1F: 0xE000}
+    CHR_CHUNKS = set()
+    PRG_AT_6000 = False
+
+    @staticmethod
+    def GROUPS(d):
+        return [[0x1E, 0x1F]] if d.base[0x1E] == 0xC000 else []
+
+    @staticmethod
+    def default_base(c):
+        return 0x8000
+
+    @staticmethod
+    def companions(c):
+        return []
+
+    @staticmethod
+    def vector_offset(d):
+        return 0x1F * 0x2000 + 0x1FFA
+
+    @staticmethod
+    def static_target_ok(d, o, t):
+        return True
+
+    @staticmethod
+    def jsr_no_return(d, o):
+        return False
+
+    @staticmethod
+    def is_rom_write_register(t):
+        return False
+
+    @staticmethod
+    def word_ram(a):
+        return True
+
+    @staticmethod
+    def chunk_note(d, c):
+        if c in VT03.FIXED:
+            return 'fixed bank'
+        if d.kind[c] == 'chr':
+            return 'graphics (fetched by the VT03 PPU straight from ROM)'
+        if d.kind[c] == 'fill':
+            return 'unused padding'
+        return 'switchable 8K bank ($8000-$9FFF through $4107)'
+
+
+GAMES = {'um6578': UM6578, 'vt03': VT03}

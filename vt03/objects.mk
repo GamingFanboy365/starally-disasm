@@ -1,0 +1,1 @@
+OBJS_vt03 := header bank_00 bank_01 bank_02 bank_03 bank_04 bank_05 bank_06 bank_07 bank_08 bank_09 bank_0A bank_0B bank_0C bank_0D bank_0E bank_0F bank_10 bank_11 bank_12 bank_13 bank_14 bank_15 bank_16 bank_17 bank_18 bank_19 bank_1A bank_1B bank_1C bank_1D bank_1E

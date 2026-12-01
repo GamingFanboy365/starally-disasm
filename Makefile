@@ -1,0 +1,40 @@
+# Star Ally disassembly -- builds both versions and verifies them against the original dumps.
+#   make            build + verify both
+#   make um6578     / make vt03
+#   make regen      regenerate sources from baserom + cdl + symbols.txt
+CA65 ?= ca65
+LD65 ?= ld65
+PY   ?= python3
+
+GAMES := um6578 vt03
+SHA1_um6578 := f92ba1fb15f819e8676d2e1a02bc19234da85716
+SHA1_vt03   := d7254b0614f790a9a4799c12bed2fb0ef443d774
+
+all: $(GAMES)
+
+-include um6578/objects.mk
+-include vt03/objects.mk
+
+define GAME_rules
+$(1): build/$(1)/starally_$(1).nes
+	@echo "$$(SHA1_$(1))  build/$(1)/starally_$(1).nes" | sha1sum -c -
+
+build/$(1)/%.o: $(1)/src/%.s $(wildcard $(1)/src/*.inc) | build/$(1)
+	$$(CA65) -g -I $(1)/src --bin-include-dir $(1) -o $$@ $$<
+
+build/$(1)/starally_$(1).nes: $$(addprefix build/$(1)/,$$(addsuffix .o,$$(OBJS_$(1)))) $(1)/$(1).cfg
+	$$(LD65) -C $(1)/$(1).cfg -o $$@ --dbgfile build/$(1)/starally_$(1).dbg -m build/$(1)/starally_$(1).map $$(filter %.o,$$^)
+
+build/$(1):
+	mkdir -p $$@
+endef
+$(foreach g,$(GAMES),$(eval $(call GAME_rules,$(g))))
+
+regen:
+	$(PY) tools/disasm.py um6578
+	$(PY) tools/disasm.py vt03
+
+clean:
+	$(RM) -r build
+
+.PHONY: all clean regen $(GAMES)
