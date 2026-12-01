@@ -103,3 +103,8 @@ end
 # the status bar's nametable lists
 at bank_04 E20C jsr PortHudList
 at bank_04 E218 jsr PortHudList
+
+# ---- EXIT ------------------------------------------------------------------------------------
+# on the multicart, EXIT shut the game down and jumped back to the console's menu; a
+# cartridge has no menu to return to: restart instead
+at bank_04 ED65 jmp Reset
