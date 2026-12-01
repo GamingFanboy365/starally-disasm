@@ -147,3 +147,20 @@ lab DB7F AwardPoints
 ram 0100 row_dma_buf               ; 64 bytes, DMAed to the nametable
 ram 0430 row_buf_a
 ram 0440 row_buf_b
+
+# ---- stage script (VT03) ----
+lab CBB9 ScriptOpTable            ; 50 handlers ($00-$31)
+lab CC1D ScriptOpNextStage        ; opcode $31 (VT03 only): stage++, leave the stage loop
+lab CC2A SpawnFormationOp00
+lab CCB9 SpawnBoss1               ; opcode $0D
+lab CD1A SpawnBoss2               ; opcode $0E
+lab CD32 SpawnBoss3               ; opcode $0F
+lab CD4A SpawnBoss4               ; opcode $10
+lab CD62 ScriptOpSpawnArg         ; opcode $11
+lab CE69 ScriptOpChangeStage      ; opcode $26 -- never used by the VT03 scripts
+lab CE81 ScriptOpQueueGfx         ; opcode $27 -- a stub on VT03
+lab CAA7 StageScriptTable         ; one entry per stage
+lab F037 Stage1Script
+lab F1CD Stage2Script
+lab F360 Stage3Script
+lab F504 Stage4Script
