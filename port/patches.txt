@@ -1,0 +1,85 @@
+# Patches that turn the UM6578 game code into the NES (MMC3) port -- applied by tools/port_build.py
+# to copies of um6578/src/*.s. The platform routines (Port*) are in port/platform/*.s.
+
+# ---- memory map ----------------------------------------------------------------------------
+# UM6578 has 8 KiB of work RAM at $0000-$1FFF; the NES has 2 KiB. $0800-$1FFF moves to the
+# cartridge's PRG-RAM at $6800-$7FFF (address + $6000).
+relocate 0800 2000 6800
+# the enemy-shot type array runs $07F0-$080F, across that line: move it whole
+symbol eshot_type 6180
+
+# UM6578 registers become RAM the platform layer reads ("virtual registers"):
+#   $2008 UM_PPUMODE -> $6008, $2040-$207F palette -> $6040-$607F, $4020-$40FF -> $6120-$61FF
+virtual 2008 2080 6008
+virtual 4020 4100 6120
+# PPUCTRL / PPUMASK are shadowed too: the NMI handler of the port writes the real ones
+symbol PPUCTRL 6000
+symbol PPUMASK 6001
+
+import PortReset PortNMI PortIRQ PortWaitVBlank PortSetPRG PortDMAStart PortOAMDMA
+import PortScrollX PortScrollY PortSprTile0 PortSprTile1 PortModuleGfx PortNMIPPU PortPalDirect
+
+# ---- vectors and reset -----------------------------------------------------------------------
+at bank_04 FFFA .word PortNMI, Reset, PortIRQ
+
+# MMC3 powers up with only $E000-$FFFF known: map the platform bank at $A000 first
+block bank_04 E4B4 E504
+	sei
+	cld
+	ldx #$FF
+	txs
+	lda #$07
+	sta $8000
+	lda #12                     ; platform code bank -> $A000
+	sta $8001
+	jmp PortReset
+end
+# PortReset returns here: the original RAM clear, prg_base, ClearOAM, TitleLoop
+label bank_04 E504 PortResetResume
+
+# ---- NMI -------------------------------------------------------------------------------------
+# PortNMI calls the game's handler as a subroutine when the game has NMIs enabled
+at bank_04 DBFA rts
+# PPU work (queued nametable writes, palette, sprite patterns, scroll) before the sound driver
+at bank_04 DBEE jsr PortNMIPPU
+
+# ---- video ---------------------------------------------------------------------------------
+replace sta UM_DMACTRL => jsr PortDMAStart
+replace sta OAMDMA => jsr PortOAMDMA
+# scroll register pairs: x then y
+at bank_04 C7E9 jsr PortScrollX
+at bank_04 C7F4 jsr PortScrollY
+at bank_04 DBE1 jsr PortScrollX
+at bank_04 DBE6 jsr PortScrollY
+at bank_04 E60C jsr PortScrollX
+at bank_04 E60F jsr PortScrollY
+at bank_04 E6E5 jsr PortScrollX
+at bank_04 E6E8 jsr PortScrollY
+# WaitVBlank polled $2002; the port waits for its NMI instead
+at bank_04 F914 jmp PortWaitVBlank
+# UploadPaletteDirect: palette_buf -> UM palette, then the NES palette is rebuilt
+block bank_04 F9E3 F9F1
+	jmp PortPalDirect
+end
+# sprite tile numbers go through the CHR-RAM sprite pattern cache
+at bank_04 F83D jsr PortSprTile0
+at bank_04 C64E jsr PortSprTile1
+# a module's background graphics set is loaded before its nametable is drawn
+at bank_04 C013 jsr PortModuleGfx
+
+# ---- banking ---------------------------------------------------------------------------------
+# SetPrgBank: A = 8 KiB bank -> MMC3 R6 ($8000)
+block bank_04 FD0D FD1E
+	sta cur_bank
+	jmp PortSetPRG
+end
+
+# ---- pointers into relocated RAM -------------------------------------------------------------
+# code that points ($nn) at RAM above $07FF builds the high byte from an immediate
+at bank_04 E045 lda #$73                ; score line descriptor $1310 -> $7310
+at bank_04 E187 lda #$71                ; lives line $11xx
+at bank_04 E934 lda #$73                ; ranking entries $13xx
+at bank_04 E966 lda #$73                ; name entry pointer $13xx
+at bank_04 E9A1 lda #$74                ; ranking table rows $14xx
+at bank_04 E9A9 lda #$73
+at bank_04 ED99 lda #$73                ; InsertRankingEntry $1350

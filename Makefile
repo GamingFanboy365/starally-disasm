@@ -32,17 +32,24 @@ endef
 $(foreach g,$(GAMES),$(eval $(call GAME_rules,$(g))))
 
 # ---- NES (MMC3) port ----
-PORT_GFX := port/gfx/title.chr port/gfx/ranking.chr port/gfx/ending.chr
+# build/port/src: the UM6578 sources with port/patches.txt applied (tools/port_build.py)
+# build/port/gfx: background graphics sets converted from the UM6578 ROM (tools/port_gfx.py)
+PORT_ROM := build/port/starally_mmc3.nes
 
-$(PORT_GFX): tools/port_convert.py baserom/starally_um6578.nes
-	$(PY) tools/port_convert.py
+build/port/gfx/title.bin: tools/port_gfx.py tools/extract_assets.py baserom/starally_um6578.nes
+	$(PY) tools/port_gfx.py
 
-build/port/starally_mmc3_viewer.nes: port/src/viewer.s port/viewer.cfg $(PORT_GFX)
-	mkdir -p build/port
-	$(CA65) -g --bin-include-dir port -o build/port/viewer.o port/src/viewer.s
-	$(LD65) -C port/viewer.cfg -o $@ build/port/viewer.o
+build/port/src/objects.mk: tools/port_build.py port/patches.txt $(wildcard um6578/src/*.s) um6578/src/symbols.inc
+	$(PY) tools/port_build.py
 
-port: build/port/starally_mmc3_viewer.nes
+$(PORT_ROM): build/port/src/objects.mk build/port/gfx/title.bin port/platform/platform.s build/um6578/starally_um6578.nes
+	mkdir -p build/port/obj
+	set -e; for f in build/port/src/bank_*.s build/port/src/gfxsets.s; do \
+		$(CA65) -g -I build/port/src --bin-include-dir um6578 --bin-include-dir build/port -o build/port/obj/$$(basename $$f .s).o $$f; done
+	$(CA65) -g -I build/port/src -o build/port/obj/platform.o port/platform/platform.s
+	$(LD65) -C build/port/src/port.cfg -o $@ --dbgfile build/port/starally_mmc3.dbg -m build/port/starally_mmc3.map build/port/obj/*.o
+
+port: $(PORT_ROM)
 
 regen:
 	$(PY) tools/disasm.py um6578
