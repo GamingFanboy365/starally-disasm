@@ -18,6 +18,7 @@ symbol PPUMASK 6001
 
 import PortReset PortNMI PortIRQ PortWaitVBlank PortSetPRG PortDMAStart PortOAMDMA
 import PortScrollX PortScrollY PortSprTile0 PortSprTile1 PortModuleGfx PortNMIPPU PortPalDirect
+import PortScrollYGame PortRowTarget PortQueueRow PortFrameReady PortHudList PortStageGfxNew PortStageGfxChange
 
 # ---- vectors and reset -----------------------------------------------------------------------
 at bank_04 FFFA .word PortNMI, Reset, PortIRQ
@@ -48,9 +49,9 @@ replace sta UM_DMACTRL => jsr PortDMAStart
 replace sta OAMDMA => jsr PortOAMDMA
 # scroll register pairs: x then y
 at bank_04 C7E9 jsr PortScrollX
-at bank_04 C7F4 jsr PortScrollY
+at bank_04 C7F4 jsr PortScrollYGame
 at bank_04 DBE1 jsr PortScrollX
-at bank_04 DBE6 jsr PortScrollY
+at bank_04 DBE6 jsr PortScrollYGame
 at bank_04 E60C jsr PortScrollX
 at bank_04 E60F jsr PortScrollY
 at bank_04 E6E5 jsr PortScrollX
@@ -83,3 +84,22 @@ at bank_04 E966 lda #$73                ; name entry pointer $13xx
 at bank_04 E9A1 lda #$74                ; ranking table rows $14xx
 at bank_04 E9A9 lda #$73
 at bank_04 ED99 lda #$73                ; InsertRankingEntry $1350
+
+# ---- stages ------------------------------------------------------------------------------------
+# a stage's background set: at InitStage (new game) and at the change-stage script op
+at bank_04 C732 jsr PortStageGfxNew
+at bank_04 CD08 jsr PortStageGfxChange
+# the playfield is 32 rows on the UM6578, 30 on the NES: rows go to (fill_y mod 240) / 8
+at bank_04 C1DD jsr PortRowTarget
+at bank_04 C4E7 jsr PortRowTarget
+# QueueRowUpload: convert the new row in the main loop; the NMI just uploads it
+block bank_04 C4E1 C4E7
+	jmp PortQueueRow
+end
+# end of a game frame: the NES palette is built here (main loop) instead of in the NMI
+at bank_04 C11E jsr PortFrameReady
+block bank_04 DBC5 DBC8
+end
+# the status bar's nametable lists
+at bank_04 E20C jsr PortHudList
+at bank_04 E218 jsr PortHudList

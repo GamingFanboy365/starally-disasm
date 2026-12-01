@@ -36,9 +36,14 @@ MMC3_SELECT   = $8000
 MMC3_DATA     = $8001
 MMC3_MIRROR   = $A000
 MMC3_RAMPROT  = $A001
+MMC3_LATCH    = $C000
+MMC3_RELOAD   = $C001
 MMC3_IRQOFF   = $E000
+MMC3_IRQON    = $E001
+IRQ_LINE      = 209             ; the status bar starts on line 210 (as on the UM6578)
 
-PPUCTRL_BASE  = $B0             ; NMI on, 8x16 sprites, BG patterns at $1000, sprites at $0000
+PPUCTRL_BASE  = $A0             ; NMI on, 8x16 sprites, BG patterns at $0000 (sprites: $1000,
+                                ; odd tile numbers -- so PPU A12 rises once a line for the MMC3 IRQ)
 
 ; virtual UM6578 registers (see port/patches.txt)
 vPPUCTRL      = PPUCTRL         ; $6000
@@ -68,10 +73,12 @@ ASHADOW       = $7900
 vq            = $6E00           ; VRAM write queue: [hi lo n data...]..., 0
 VQ_MAX        = 100             ; bytes of queue one vblank can take (module screens)
 spr_map       = $6F00           ; UM sprite tile -> NES tile (even), $FF = not cached
+HTSHADOW      = $7D00           ; status bar shadows (4 rows)
+HASHADOW      = $7E00           ; (shadows must start on a page)
 
 .segment "PORTRAM"
 attr_tab:     .res 256          ; UM attr -> hi byte of its tile table (0 = blank)
-attr_shadow:  .res 64           ; NES attribute table
+attr_shadow:  .res 128          ; NES attribute tables (playfield, then status bar)
 attr_lock:    .res 64           ; bits the conversion must not change
 pal_map:      .res 32           ; NES palette entry -> UM palette index
 slot_tab:     .res 16           ; UM palette -> NES slot
@@ -104,9 +111,20 @@ vscroll_x:    .res 1
 vscroll_y:    .res 1
 set_bank:     .res 1            ; bank A of the active graphics set
 stage_limit:  .res 1
+hud_flag:     .res 1            ; a status bar DMA list is running
+redraw_pf:    .res 1
+row_nes:      .res 1            ; NES row of the row being built
+row_skip:     .res 1            ; ... or 1: below the visible window
+spr_flush:    .res 1            ; sprite patterns replaced: flush the cache (main loop)
+scroll_ram:   .res 1            ; 1: vertical scroll = scroll_y mod 240 (playfield)
+hud_pend_dst: .res 2            ; status bar lines changed in the NMI (dst low byte, 0 = none)
+hud_pend_src: .res 2
+hud_pend_len: .res 2
+dma_save:     .res 8
 ; --- conversion state: saved by the NMI when it interrupts a conversion (with $F0-$F7)
 work_start:
 dma_ctrl:     .res 1
+nt_kind:      .res 1            ; 0 playfield (NT0), 1 status bar (NT1)
 dma_n:        .res 1            ; entries in this chunk
 nt_addr:      .res 2            ; NES nametable address of the next entry
 attr_lo:      .res 1            ; dirty attribute range
@@ -267,6 +285,7 @@ PortNMI:
 @lim:
     stx stage_limit
     jsr PortFlushPPU
+    sta MMC3_IRQOFF
     jmp @done
 @game:
     lda #1
@@ -286,6 +305,7 @@ PortNMI:
     dex
     bpl @sz
 @nosave:
+    jsr PortFlushData           ; the main loop's PPU data first, while the vblank is young
     jsr NMI_Handler             ; (its rti is patched to rts; it calls PortNMIPPU)
     lda in_work
     beq @done
@@ -316,23 +336,229 @@ PortNMI:
     rti
 
 PortIRQ:
+    ; MMC3 scanline IRQ at the status bar: background from the sprite pattern table (where the
+    ; status bar font is), nametable 1 rows 0-, sprites off -- as the UM6578 timer IRQ did
+    pha
     sta MMC3_IRQOFF
+    lda #$B0                    ; NMI on, 8x16 sprites, BG at $1000
+    sta NES_PPUCTRL
+    lda #$04                    ; nametable 1, y = 0, x = 0
+    sta NES_PPUADDR
+    lda #$00
+    sta NES_PPUSCROLL
+    sta NES_PPUSCROLL
+    lda #$0A
+    sta NES_PPUMASK
+    lda #$00
+    sta NES_PPUADDR
+    pla
     rti
 
 ; called by the game's NMI handler in place of CallSoundDriver
 PortNMIPPU:
-    jsr PortFlushPPU
+    jsr PortSetRegs
+    ; status bar split (UM6578 timer IRQ on)
+    lda timer_ctrl_shadow
+    bpl @off
+    lda #IRQ_LINE
+    sta MMC3_LATCH
+    sta MMC3_RELOAD
+    sta MMC3_IRQON
     jmp CallSoundDriver
+@off:
+    sta MMC3_IRQOFF
+    jmp CallSoundDriver
+
+; A = lo, X = hi -> A = (X * 256 + A) mod 240 (uses Y and the stack only: NMI-safe)
+Mod240:
+@l:
+    cpx #0
+    beq @fin
+    pha                         ; v = X * 256 + A = X * 16 + A (mod 240)
+    txa
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    tay
+    txa
+    asl a
+    asl a
+    asl a
+    asl a
+    tsx
+    clc
+    adc $0101,x
+    sta $0101,x
+    bcc @nc
+    iny
+@nc:
+    tya
+    tax
+    pla
+    jmp @l
+@fin:
+    cmp #240
+    bcc @r
+    sbc #240
+@r:
+    rts
+
+; replaces "jsr SetRowDMATarget" in the row builders: also find the NES row for fill_y
+PortRowTarget:
+    jsr SetRowDMATarget
+    ; rows below the visible window are not drawn (the playfield only scrolls up)
+    lda fill_y
+    sec
+    sbc scroll_y
+    tax
+    lda fill_y+1
+    sbc scroll_y+1
+    bne @skip
+    cpx #240
+    bcs @skip
+    lda fill_y
+    ldx fill_y+1
+    jsr Mod240
+    lsr a
+    lsr a
+    lsr a
+    sta row_nes
+    lda #0
+    sta row_skip
+    rts
+@skip:
+    lda #1
+    sta row_skip
+    rts
+
+; replaces QueueRowUpload: convert the row now (main loop); the NMI only uploads the queue
+PortQueueRow:
+    lda row_skip
+    bne @q
+    inc in_work
+    lda #<row_buffer
+    sta zp_src
+    lda #>row_buffer
+    sta zp_src+1
+    lda #$FF
+    sta src_bank
+    lda #0
+    sta nt_kind
+    jsr RowAddress
+    jsr NtConvert
+    dec in_work
+@q:
+    lda #1
+    sta row_upload_pending
+    rts
+
+; replaces "sta nmi_flags" at the end of a game frame: rebuild the NES palette here, in the
+; main loop, instead of in the NMI
+PortFrameReady:
+    pha
+    txa
+    pha
+    tya
+    pha
+    jsr PortPalDirect
+    ; status bar lines the NMI saw change: convert them now
+    ldx #1
+@h:
+    lda hud_pend_dst,x
+    beq @next
+    txa
+    pha
+    ; (the game's DMA registers may hold a queued transfer: keep them)
+    ldy #7
+@sv:
+    lda vDMAPAGE,y
+    sta dma_save,y
+    dey
+    bpl @sv
+    lda hud_pend_dst,x
+    sta vDMADST
+    lda #$10
+    sta vDMADST+1
+    lda hud_pend_src,x
+    sta vDMASRC
+    lda hud_pend_dst,x          ; the lives line ($100A) comes from $1101, the score ($1044) from $1300
+    cmp #$11
+    lda #$11
+    bcc @s
+    lda #$13
+@s:
+    sta vDMASRC+1
+    lda hud_pend_len,x
+    sta vDMALEN
+    lda #0
+    sta vDMALEN+1
+    sta hud_pend_dst,x
+    lda #$C0
+    jsr PortDMAStart
+    ldy #7
+@rs:
+    lda dma_save,y
+    sta vDMAPAGE,y
+    dey
+    bpl @rs
+    pla
+    tax
+@next:
+    dex
+    bpl @h
+    pla
+    tay
+    pla
+    tax
+    pla
+    sta nmi_flags
+    rts
+
+; the status bar's DMA lists (ROM -> $1000) are nametable data, not sprite patterns
+PortHudList:
+    lda #1
+    sta hud_flag
+    jsr RunDMAList
+    lda #0
+    sta hud_flag
+    rts
+
+; replaces "jsr InitStatusPalette" in InitStage (new game) and the change-stage script op
+PortStageGfxNew:
+    lda #0
+    beq PortStageGfx
+PortStageGfxChange:
+    lda #1
+PortStageGfx:
+    sta redraw_pf
+    ldx stage
+    lda StageSetBank,x
+    jsr LoadSetKeep
+    jmp InitStatusPalette
 
 ; all vblank PPU work; ends with the scroll and control registers
 PortFlushPPU:
+    jsr PortFlushData
+    jmp PortSetRegs
+
+; queued nametable writes, sprite patterns, palette
+PortFlushData:
+    lda #0
+    sta zn_t0
     lda vq_lock
     bne @noq
+    lda vq_len
+    sta zn_t0
     jsr FlushQueue
 @noq:
+    ; a big queue used up the vblank: palette and sprite patterns wait a frame
+    lda zn_t0
+    cmp #40
+    bcs @regs
     jsr FlushSprStage
     lda pal_dirty
-    beq @nopal
+    beq @regs
     lda #0
     sta pal_dirty
     bit NES_PPUSTATUS
@@ -347,7 +573,19 @@ PortFlushPPU:
     inx
     cpx #32
     bne @pal
-@nopal:
+@regs:
+    rts
+
+; the PPU registers, last thing in the vblank
+PortSetRegs:
+    ; the playfield is 256 lines tall on the UM6578 and 240 on the NES: scroll = scroll_y mod 240
+    lda scroll_ram
+    beq @raw
+    lda scroll_y
+    ldx scroll_y+1
+    jsr Mod240
+    sta vscroll_y
+@raw:
     lda vPPUCTRL
     and #$20                    ; keep the game's sprite size
     ora #PPUCTRL_BASE & $DF
@@ -402,10 +640,11 @@ FlushSprStage:
 @go:
     dex
     stx stage_count
-    lda stage_slot,x            ; slot * 32 -> PPU address
+    lda stage_slot,x            ; $1000 + slot * 32 -> PPU address
     lsr a
     lsr a
     lsr a
+    ora #$10
     sta NES_PPUADDR
     lda stage_slot,x
     asl a
@@ -458,8 +697,19 @@ PortScrollX:
     sta vscroll_x
     rts
 
-PortScrollY:
+PortScrollY:                    ; module screens: the value as written
     sta vscroll_y
+    pha
+    lda #0
+    sta scroll_ram
+    pla
+    rts
+
+PortScrollYGame:                ; the playfield: from scroll_y (16-bit), mod 240, in the vblank
+    pha
+    lda #1
+    sta scroll_ram
+    pla
     rts
 
 ; =============================================================================================
@@ -475,6 +725,8 @@ PortPalDirect:
     bpl @c
 BuildNesPalette:
     ldx #31
+    ldy #0
+    sty save_a                  ; anything changed?
 @b:
     ldy pal_map,x
     lda vPALETTE,y
@@ -483,11 +735,18 @@ BuildNesPalette:
     bne @ok
     lda #$0F
 @ok:
+    cmp nes_pal,x
+    beq @same
     sta nes_pal,x
+    inc save_a
+@same:
     dex
     bpl @b
+    lda save_a
+    beq @r
     lda #1
     sta pal_dirty
+@r:
     rts
 
 ; =============================================================================================
@@ -502,6 +761,13 @@ PortModuleGfx:
 
 ; A = bank A of a set. Forced blank: CHR to $1000, tables to RAM, attribute table.
 LoadSet:
+    ; module screens: a new screen follows, nothing to keep
+    pha
+    lda #0
+    sta redraw_pf
+    pla
+LoadSetKeep:
+    ; redraw_pf: 1 = re-convert the playfield on screen with the new set, 0 = clear it
     sta set_bank
     lda r6_shadow
     pha
@@ -509,15 +775,14 @@ LoadSet:
     sta port_busy
     lda #0
     sta NES_PPUMASK
-    ; CHR from bank B
+    ; CHR from bank B: background patterns -> $1000, status bar patterns -> $0E00
     ldx set_bank
     inx
     txa
     jsr SetR6
     bit NES_PPUSTATUS
-    lda #$10
+    lda #$00                    ; background patterns -> $0000
     sta NES_PPUADDR
-    lda #$00
     sta NES_PPUADDR
     sta zp_src
     lda #$80
@@ -532,6 +797,19 @@ LoadSet:
     inc zp_src+1
     dex
     bne @chr
+    lda #$1E                    ; status bar patterns -> $1E00 (tiles $E0-$FF of the sprite table)
+    sta NES_PPUADDR
+    lda #$00
+    sta NES_PPUADDR
+    ldx #2
+@hc:
+    lda (zp_src),y
+    sta NES_PPUDATA
+    iny
+    bne @hc
+    inc zp_src+1
+    dex
+    bne @hc
     ; tables from bank A
     lda set_bank
     jsr SetR6
@@ -561,6 +839,11 @@ LoadSet:
     sta attr_lock,x
     dex
     bpl @ai
+    lda #0
+    sta vq
+    sta vq_len
+    lda redraw_pf
+    bne @keep
     ; nametable 0: blank tiles, then the attribute table
     bit NES_PPUSTATUS
     lda #$20
@@ -582,18 +865,108 @@ LoadSet:
     inx
     cpx #64
     bne @wa
-    lda #0
-    sta vq
-    sta vq_len
     jsr ClearShadows
+    jmp @pf
+@keep:
+    lda #0
+    jsr RedrawShadows
+@pf:
+    ; status bar: one palette for all of it (the one of UM6578 palette 10, its font's)
+    bit NES_PPUSTATUS
+    lda #$27
+    sta NES_PPUADDR
+    lda #$C0
+    sta NES_PPUADDR
+    ldx slot_tab+HUD_PALETTE
+    lda SlotFill,x
+    ldx #64
+@ha:
+    sta NES_PPUDATA
+    dex
+    bne @ha
+    lda #1
+    jsr RedrawShadows           ; the status bar always follows the set
     jsr SprCacheFlush
     lda #0
     sta rec_next
     jsr BuildNesPalette
+    lda #1
+    sta pal_dirty
     lda #0
     sta port_busy
     pla
     jsr SetR6
+    rts
+
+; A = 0: playfield, 1: status bar -- convert what the shadows say is on screen again (forced
+; blank; the PPU is written directly)
+RedrawShadows:
+    sta nt_kind
+    inc in_work
+    lda port_busy
+    pha
+    lda #1
+    sta port_busy
+    lda #$FF
+    sta attr_lo
+    lda #0
+    sta attr_hi
+    sta nt_addr
+    sta zp_t3                   ; row
+    lda nt_kind
+    beq @pf
+    lda #$24
+    ldx #4
+    bne @go
+@pf:
+    lda #$20
+    ldx #30
+@go:
+    sta nt_addr+1
+    stx save_y                  ; rows to do
+@row:
+    ; 32 entries of this row from the shadows -> dmabuf, invalidating the shadows
+    lda nt_addr
+    sta zp_tsh
+    sta zp_ash
+    lda nt_addr+1
+    and #$03
+    pha
+    clc
+    ldx nt_kind
+    adc ShadowT,x
+    sta zp_tsh+1
+    pla
+    clc
+    adc ShadowA,x
+    sta zp_ash+1
+    ldx #0
+    ldy #0
+@cp:
+    lda (zp_tsh),y
+    sta dmabuf,x
+    lda (zp_ash),y
+    sta dmabuf+1,x
+    lda #$FF
+    sta (zp_tsh),y
+    sta (zp_ash),y
+    inx
+    inx
+    iny
+    cpy #32
+    bne @cp
+    lda #32
+    sta dma_n
+    lda #0
+    sta n_changed
+    jsr ConvertChunk
+    jsr EmitChunk               ; (advances nt_addr by 32)
+    dec save_y
+    bne @row
+    jsr EmitAttributes
+    pla
+    sta port_busy
+    dec in_work
     rts
 
 ; the nametable on screen is unknown: every entry counts as changed next time
@@ -627,6 +1000,7 @@ SprCacheFlush:
     sta next_slot
     lda #0
     sta stage_count
+    sta spr_flush
     rts
 
 ; replaces "sta oam_buf,x" (DrawMetasprite) / "sta oam_buf_tile,x" (PutSprite)
@@ -642,12 +1016,24 @@ PortSprTile1:
 ; A = UM6578 sprite tile -> NES tile; keeps X and Y
 XlatSprTile:
     sty save_y
+    ldy spr_flush               ; sprite patterns were replaced (DMA in the NMI): start over
+    bne @flush
+@go:
     tay
     lda spr_map,y
     cmp #$FF
     beq @miss
     ldy save_y
     rts
+@flush:
+    pha
+    txa
+    pha
+    jsr SprCacheFlush
+    pla
+    tax
+    pla
+    jmp @go
 @miss:
     inc in_work
     sty zp_t0                   ; UM tile
@@ -664,11 +1050,11 @@ SprAlloc:
     cmp #STAGE_MAX
     bcc @room
 @fail0:
-    lda #0
+    lda #1                      ; the blank pair (slot 0)
     rts
 @room:
     lda next_slot
-    cmp #128
+    cmp #112                    ; tiles $E0-$FF hold the status bar font
     bcc @have
     jsr SprCacheFlush           ; out of slots: start over
 @have:
@@ -757,7 +1143,8 @@ SprAlloc:
     lda next_slot
     sta stage_slot,x
     inc next_slot
-    asl a
+    sec                         ; NES tile = slot * 2 + 1 (8x16: odd = pattern table $1000)
+    rol a
     ldy zp_t0
     sta spr_map,y
     inc stage_count
@@ -816,9 +1203,19 @@ PortDMAStart:
     jsr DmaNametable
     jmp @done
 @low:
-    ldx src_bank                ; RAM source to PPU < $2000: the UM6578 status bar (port: later)
-    bmi @done
+    ; below $2000: the status bar nametable (RAM source, or the status bar lists) or sprite patterns
+    ldx src_bank
+    bmi @hud
+    ldx hud_flag
+    bne @hud
     jsr DmaSpriteRecord
+    jmp @done
+@hud:
+    cmp #$10
+    bcc @done
+    cmp #$18
+    bcs @done
+    jsr DmaHud
     jmp @done
 @cpu:
     jsr DmaToCpu
@@ -1018,11 +1415,32 @@ DmaSpriteRecord:
     sta rec_src_hi,x
     inx
     stx rec_next
-    ; new patterns for this range: forget cached tiles (all of them -- simple and rare)
-    jmp SprCacheFlush
+    ; new patterns for this range: forget cached tiles (all of them -- simple and rare); the
+    ; main loop does it (this may be the NMI)
+    lda #1
+    sta spr_flush
+    rts
 
 ; two-byte entries -> nametable 0
 DmaNametable:
+    lda #0
+    sta nt_kind
+    ; the scroller's row buffer: PortQueueRow converts it in the main loop
+    lda vDMASRC
+    cmp #<row_buffer
+    bne @plain
+    lda vDMASRC+1
+    cmp #>row_buffer
+    bne @plain
+    lda in_nmi
+    bne @skip
+    lda row_skip
+    bne @skip
+    jsr RowAddress
+    jmp NtConvert
+@skip:
+    rts
+@plain:
     ; entry index e = (dst - $2000) / 2; NES address = $2000 + e (rows 0-29)
     lda vDMADST+1
     sec
@@ -1035,50 +1453,8 @@ DmaNametable:
     lda nt_addr+1
     ora #$20
     sta nt_addr+1
-    ; entries = (len register >> 1) + 1
-    lda vDMALEN+1
-    lsr a
-    sta cnt_hi
-    lda vDMALEN
-    ror a
-    sta cnt_lo
-    inc cnt_lo
-    bne @n
-    inc cnt_hi
-@n:
-    lda #$FF
-    sta attr_lo
-    lda #0
-    sta attr_hi
-    sta n_changed
-@chunk:
-    ; up to 32 entries per chunk
-    lda cnt_hi
-    bne @full
-    lda cnt_lo
-    beq @fin
-    cmp #32
-    bcc @part
-@full:
-    lda #32
-@part:
-    sta dma_n
-    lda cnt_lo
-    sec
-    sbc dma_n
-    sta cnt_lo
-    bcs @nb
-    dec cnt_hi
-@nb:
-    jsr ReadChunk               ; dma_n*2 bytes -> dmabuf
-    jsr ConvertChunk            ; -> outbuf / chg for entries that changed, attributes
-    jsr EmitChunk
-    jmp @chunk
-@fin:
-    jsr EmitAttributes
-    lda #0
-    sta port_busy
-    rts
+    jsr DmaCount
+    jmp NtConvert
 
 ; copy dma_n * 2 source bytes to dmabuf, advance zp_src
 ReadChunk:
@@ -1116,7 +1492,7 @@ ConvertChunk:
     pha
     lda set_bank
     jsr SetR6
-    ; shadow pointers: entry offset p = nt_addr - $2000
+    ; shadow pointers: entry offset p = nt_addr & $3FF
     lda nt_addr
     sta zp_tsh
     sta zp_ash
@@ -1124,21 +1500,22 @@ ConvertChunk:
     and #$03
     pha
     clc
-    adc #>TSHADOW
+    ldx nt_kind
+    adc ShadowT,x
     sta zp_tsh+1
     pla
     clc
-    adc #>ASHADOW
+    adc ShadowA,x
     sta zp_ash+1
-    ; entries of this chunk on screen: n_valid = min(dma_n, 960 - p) (0 if p >= 960)
+    ; entries of this chunk on screen: n_valid = min(dma_n, max - p) (0 if p >= max)
     lda nt_addr
     sec
-    sbc #<($2000 + 960)
+    sbc NtMaxLo,x
     sta zp_t0
     lda nt_addr+1
-    sbc #>($2000 + 960)
-    bcs @none                   ; p >= 960
-    ; 960 - p = -(p - 960)
+    and #$03
+    sbc NtMaxHi,x
+    bcs @none                   ; p >= max
     cmp #$FF
     bne @all                    ; more than 256 left
     lda zp_t0
@@ -1163,7 +1540,6 @@ ConvertChunk:
     ldy out_n
     lda #0
     sta chg,y
-    ; rows >= 30 are not on the NES screen
     cpy n_valid
     bcc @in
     jmp @next
@@ -1193,6 +1569,8 @@ ConvertChunk:
     beq @blank
     ldy out_n
     sta outbuf,y
+    lda nt_kind                 ; the status bar has one fixed palette (set at load)
+    bne @next
     lda dmabuf+1,x
     lsr a
     lsr a
@@ -1219,11 +1597,16 @@ ConvertChunk:
     jsr SetR6
     rts
 
+ShadowT: .byte >TSHADOW, >HTSHADOW
+ShadowA: .byte >ASHADOW, >HASHADOW
+NtMaxLo: .byte <960, <128
+NtMaxHi: .byte >960, >128
+
 ; A = slot for the entry at nt_addr + out_n: update the attribute shadow (unless locked)
 SetCellSlot:
     sta zp_t0                   ; slot
     stx zp_t1
-    ; offset of the entry in the nametable: nt_addr + out_n - $2000 -> zp_t3:zp_t2
+    ; offset of the entry in its nametable: (nt_addr + out_n) & $3FF -> zp_t3:zp_t2
     lda nt_addr
     clc
     adc out_n
@@ -1248,7 +1631,7 @@ SetCellSlot:
     cmp #30
     bcs @out
     tay                         ; row
-    ; attribute byte = (row >> 2) * 8 + (col >> 2)
+    ; attribute byte = (row >> 2) * 8 + (col >> 2) (+64 for the status bar's table)
     and #$1C
     asl a
     sta save_a
@@ -1257,6 +1640,10 @@ SetCellSlot:
     lsr a
     lsr a
     ora save_a
+    ldx nt_kind
+    beq @nt0
+    ora #64
+@nt0:
     tax
     ; quadrant = (row & 2) | (col >> 1 & 1)
     tya
@@ -1267,9 +1654,12 @@ SetCellSlot:
     and #1
     ora save_a
     tay
+    cpx #64
+    bcs @free
     lda attr_lock,x
     and QuadMask,y
     bne @out
+@free:
     sty zp_t3                   ; quadrant
     lda zp_t0
     asl a
@@ -1296,6 +1686,8 @@ SetCellSlot:
     ldx zp_t1
     rts
 
+SlotFill:  .byte $00, $55, $AA, $FF
+HUD_PALETTE = 10
 SlotShift: .byte $00, $00, $00, $00,  $01, $04, $10, $40,  $02, $08, $20, $80,  $03, $0C, $30, $C0
 
 QuadMask:  .byte $03, $0C, $30, $C0
@@ -1364,13 +1756,25 @@ EmitChunk:
 
 EmitAttributes:
     lda attr_lo
-    cmp #64
+    cmp #128
     bcs @none
-    lda #$23
-    sta zp_t3
+    ; PPU address: $23C0 + i (playfield), $2780 + i (status bar: i = 64..127)
+    ldx #$23
     lda attr_lo
-    ora #$C0
+    clc
+    adc #$C0
+    bcc @a
+    inx
+@a:
+    ldy nt_kind
+    beq @b0
+    ldx #$27
+    lda attr_lo
+    clc
+    adc #$80
+@b0:
     sta zp_t2
+    stx zp_t3
     lda attr_hi
     sec
     sbc attr_lo
@@ -1472,5 +1876,144 @@ EmitEnd:
 @d:
     rts
 
+DmaHud:
+    ; UM6578 nametable page 0 at $1000 (status bar rows) -> NT1 ($2400) rows 0-3
+    lda #1
+    sta nt_kind
+    lda vDMADST+1
+    sec
+    sbc #$10
+    lsr a
+    sta nt_addr+1
+    lda vDMADST
+    ror a
+    sta nt_addr
+    lda nt_addr+1
+    bne @far                    ; past the 4 rows the NES keeps
+    lda nt_addr
+    bmi @far
+    jsr DmaCount
+    lda in_nmi                  ; in the NMI: just note it, the main loop converts it
+    bne @defer
+    ; RAM sources (the per-frame score / lives lines): quick check against the shadows
+    lda src_bank
+    bpl @conv
+    ldx nt_addr
+    ldy #0
+@cmp:
+    lda (zp_src),y
+    cmp HTSHADOW,x
+    bne @diff
+    iny
+    lda (zp_src),y
+    cmp HASHADOW,x
+    bne @diff
+    iny
+    inx
+    bmi @far
+    tya
+    lsr a
+    cmp cnt_lo
+    bcc @cmp
+@far:
+    rts
+@diff:
+    lda in_nmi
+    beq @conv
+@defer:
+    ; in the NMI: too slow to convert here -- the main loop does it (PortFrameReady)
+    ldx #0
+    lda hud_pend_dst
+    beq @slot                   ; slot 0 free
+    cmp vDMADST
+    beq @slot                   ; same line again
+    ldx #1
+@slot:
+    lda vDMADST
+    sta hud_pend_dst,x
+    lda vDMASRC
+    sta hud_pend_src,x
+    lda vDMALEN
+    sta hud_pend_len,x
+    rts
+@conv:
+    lda nt_addr+1
+    ora #$24
+    sta nt_addr+1
+    jmp NtConvert
+
+; entries = (len register >> 1) + 1 -> cnt
+DmaCount:
+    lda vDMALEN+1
+    lsr a
+    sta cnt_hi
+    lda vDMALEN
+    ror a
+    sta cnt_lo
+    inc cnt_lo
+    bne @n
+    inc cnt_hi
+@n:
+    rts
+
+; nt_addr = $2000 + row_nes * 32, cnt = 32
+RowAddress:
+    lda #0
+    sta nt_addr+1
+    lda row_nes
+    asl a
+    asl a
+    asl a
+    asl a
+    rol nt_addr+1
+    asl a
+    rol nt_addr+1
+    sta nt_addr
+    lda nt_addr+1
+    ora #$20
+    sta nt_addr+1
+    lda #32
+    sta cnt_lo
+    lda #0
+    sta cnt_hi
+    rts
+
+; convert cnt entries from zp_src/src_bank to nt_addr (nt_kind: 0 playfield, 1 status bar)
+NtConvert:
+    lda #$FF
+    sta attr_lo
+    lda #0
+    sta attr_hi
+    sta n_changed
+@chunk:
+    ; up to 32 entries per chunk
+    lda cnt_hi
+    bne @full
+    lda cnt_lo
+    beq @fin
+    cmp #32
+    bcc @part
+@full:
+    lda #32
+@part:
+    sta dma_n
+    lda cnt_lo
+    sec
+    sbc dma_n
+    sta cnt_lo
+    bcs @nb
+    dec cnt_hi
+@nb:
+    jsr ReadChunk               ; dma_n*2 bytes -> dmabuf
+    jsr ConvertChunk            ; -> outbuf / chg for entries that changed, attributes
+    jsr EmitChunk
+    jmp @chunk
+@fin:
+    jsr EmitAttributes
+    lda #0
+    sta port_busy
+    rts
+
 .segment "PLATFORM"
 ModuleSetBank: .byte SET_title, SET_ranking, SET_ending
+StageSetBank:  .byte SET_stage1, SET_stage2, SET_stage3, SET_stage4

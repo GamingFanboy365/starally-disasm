@@ -70,14 +70,14 @@ def tile_pixels(mem, attr, tile):
     return ea.decode_2bpp(mem, ((attr & 0x0F) << 12) | tile << 4)
 
 
-def build(name, module, extra, rom, u, outdir, prevdir):
+def module_scene(rom, u, module, extra):
+    """-> (mem, palette, use, screen) for a module screen"""
     b = rom[module]
     la = u.dma_list(b, u.w(0x0F + 2 * module))
     lb = u.dma_list(b, u.w(0x15 + 2 * module))
     um_pal = u.palette(b, u.w(0x1B + 2 * module))
     mem = bytearray(0x10000)
     u.apply(mem, la + lb)
-    # --- entries the scene can show, with a usage weight
     use = Counter()
     screen = {}
     for r in range(30):
@@ -96,11 +96,78 @@ def build(name, module, extra, rom, u, outdir, prevdir):
         elif x[0] == 'list':
             for t in x[2]:
                 use[(x[1], t)] += 40
+    return mem, um_pal, use, screen
+
+
+def engine_ptr(a):
+    """CPU address in the fixed engine ($C000-$FFFF) -> (UM bank, $8000-based pointer)"""
+    return 2 + (a - 0xC000) // 0x2000, 0x8000 + (a & 0x1FFF)
+
+
+# status bar (UM6578 nametable page 0, rows 0-1): its font is page 9 under attr $A9 (seen in
+# emulator runs of the original: "1P", the life icons and the score digits)
+HUD_ENTRIES = [(0xA9, t) for t in range(0x00, 0x20)]
+
+
+def stage_scene(rom, u, s):
+    """-> (mem, palette, use, screen, hud) for stage s (0-3): every entry of every metatile on
+    the stage map, with the CHR the stage loads"""
+    bank = rom[0x21 + s]
+    mp, scr, mt, gfx, palp = [u.w(0x25 + 2 * s + 8 * k) for k in range(5)]
+    mem = bytearray(0x10000)
+    for a in (0xE4AC, 0xE35C):                    # LoadGameGfx (status font), status bar nametable
+        u.apply(mem, u.dma_list(*engine_ptr(a)))
+    if s == 0:
+        lists = [u.dma_list(bank, gfx)]
+    else:                                          # stages 2-4 stream their CHR in 4 pieces
+        lists = [u.dma_list(bank, u.w(u.bank_off(bank, gfx) + 2 * k)) for k in range(4)]
+    for l in lists:
+        u.apply(mem, l)
+    um_pal = u.palette(bank, palp)
+    o = 0x4000 + (0xC7CF - 0xC000)                 # StatusBarPalette -> palette_src+$18
+    um_pal[0x18:0x20] = list(rom[o:o + 8])
+    o = u.bank_off(bank, mp)
+    w, h = rom[o], rom[o + 1]
+    # the rows the stage really scrolls through: scroll_y goes from the header's start value up
+    # (decreasing) by scroll_dist_y; the screen below the start is visible too. (Stage 1 starts
+    # past the map's nominal height: its launch base is in the bytes after the 16 screens.)
+    y0 = rom[o + 2] | rom[o + 3] << 8
+    dist = (rom[o + 4] | rom[o + 5] << 8) & 0x7FFF
+    lo_row, hi_row = max(0, (y0 - dist) >> 8), (y0 + 255) >> 8
+    screens = rom[o + 6 + lo_row * w:o + 6 + (hi_row + 1) * w]
+    use = Counter()
+    first = None
+    for n in screens:
+        so = u.bank_off(bank, scr + n * 256)
+        for i in range(256):
+            m = rom[so + i]
+            mo = u.bank_off(bank, mt + m * 8)
+            for q in range(4):
+                use[(rom[mo + q * 2 + 1] | 0x08, rom[mo + q * 2])] += 1
+        if first is None:
+            first = n
+    # preview screen: where the stage starts
+    n = rom[o + 6 + (y0 >> 8) * w]
+    screen = {}
+    so = u.bank_off(bank, scr + n * 256)
+    for r in range(30):
+        for c in range(32):
+            m = rom[so + (r // 2) * 16 + c // 2]
+            mo = u.bank_off(bank, mt + m * 8)
+            q = (c & 1) + (r & 1) * 2
+            screen[(r, c)] = (rom[mo + q * 2 + 1] | 0x08, rom[mo + q * 2])
+    hud = Counter({e: 1 for e in HUD_ENTRIES})
+    return mem, um_pal, use, screen, hud
+
+
+def build(name, mem, um_pal, use, screen, extra, outdir, prevdir, hud=None, lock_all=True):
+    hud = hud or Counter()
     # drop blank tiles (all pixels 0)
     ents = {k: n for k, n in use.items() if any(any(l) for l in tile_pixels(mem, *k))}
+    hents = {k: 50 for k in hud if any(any(l) for l in tile_pixels(mem, *k))}
     # --- pixel counts per UM palette and colour
     pix = defaultdict(Counter)
-    for (a, t), n in ents.items():
+    for (a, t), n in list(ents.items()) + list(hents.items()):
         for line in tile_pixels(mem, a, t):
             for v in line:
                 pix[a >> 4][v] += n
@@ -198,6 +265,15 @@ def build(name, module, extra, rom, u, outdir, prevdir):
         return p
     order = [blank] + [p for p in pats if p != blank]
     index = {p: i for i, p in enumerate(order)}
+    # status bar patterns: tiles $E0-$FF of the sprite pattern table (the IRQ split switches the
+    # background to that table for the status rows)
+    hpat = {k: nes_pattern(*k) for k in hents}
+    horder = []
+    for k in sorted(hents):
+        if hpat[k] not in horder and hpat[k] != blank:
+            horder.append(hpat[k])
+    if len(horder) > 32:
+        raise SystemExit('%s: %d status bar patterns (32 fit)' % (name, len(horder)))
     # --- tile tables: one per (CHR page, colour map)
     tables = {}
     attr_tab = bytearray(256)
@@ -206,6 +282,11 @@ def build(name, module, extra, rom, u, outdir, prevdir):
         if key not in tables:
             tables[key] = bytearray(256)
         tables[key][t] = index[final(pat_of[(a, t)])]
+    for (a, t) in hents:
+        key = (a & 0x0F, cmap_of[a >> 4])
+        if key not in tables:
+            tables[key] = bytearray(256)
+        tables[key][t] = 0xE0 + horder.index(hpat[(a, t)]) if hpat[(a, t)] != blank else 0
     keys = sorted(tables)
     if len(keys) > 30:
         raise SystemExit('%s: %d tile tables do not fit one bank' % (name, len(keys)))
@@ -245,6 +326,8 @@ def build(name, module, extra, rom, u, outdir, prevdir):
             for r in range(x[1], x[2] + 1):
                 for c in range(x[3], x[4] + 1):
                     dyn.add((r // 2, c // 2))
+    if not lock_all:                     # scrolling screens: every cell follows the run-time rule
+        dyn = set((cr, cc) for cr in range(15) for cc in range(16))
     cell_slot = {}
     for cr in range(15):
         for cc in range(16):
@@ -279,6 +362,14 @@ def build(name, module, extra, rom, u, outdir, prevdir):
                 hi |= (p[y][x] >> 1) << (7 - x)
             bank_b[i * 16 + y] = lo
             bank_b[i * 16 + 8 + y] = hi
+    for i, p in enumerate(horder):
+        for y in range(8):
+            lo = hi = 0
+            for x in range(8):
+                lo |= (p[y][x] & 1) << (7 - x)
+                hi |= (p[y][x] >> 1) << (7 - x)
+            bank_b[0x1000 + i * 16 + y] = lo
+            bank_b[0x1000 + i * 16 + 8 + y] = hi
     os.makedirs(outdir, exist_ok=True)
     open(os.path.join(outdir, name + '.bin'), 'wb').write(bank_a + bank_b)
     # --- preview: original | as the port draws it (last non-blank tile of a 16x16 cell picks its palette)
@@ -304,6 +395,8 @@ def build(name, module, extra, rom, u, outdir, prevdir):
             'um_palettes': len(pals), 'slots': chosen, 'colour_error': err_total}
     print('  %-8s %3d entries -> %3d tiles (%d merged), %2d tables, %2d UM palettes -> slots %s' % (
         name, info['entries'], info['patterns'], info['merged'], info['tables'], len(pals), chosen))
+    if hents:
+        print('           status bar: %d entries -> %d tiles at $E0 (sprite table)' % (len(hents), len(horder)))
     return info
 
 
@@ -316,7 +409,12 @@ def main():
     u = ea.UM(rom)
     report = {}
     for name, (m, extra) in SETS.items():
-        report[name] = build(name, m, extra, rom, u, a.out, a.preview)
+        mem, pal, use, screen = module_scene(rom, u, m, extra)
+        report[name] = build(name, mem, pal, use, screen, extra, a.out, a.preview)
+    for st in range(4):
+        mem, pal, use, screen, hud = stage_scene(rom, u, st)
+        name = 'stage%d' % (st + 1)
+        report[name] = build(name, mem, pal, use, screen, [], a.out, a.preview, hud=hud, lock_all=False)
     json.dump(report, open(os.path.join(a.out, 'report.json'), 'w'), indent=1)
 
 

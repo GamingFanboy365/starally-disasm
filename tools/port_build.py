@@ -86,13 +86,13 @@ def patch_file(name, text, P, used):
         addr = int(m.group(1), 16) if (m and line.startswith('\t')) else None
         if addr is not None and (name, addr) in P['label']:
             for nm in P['label'][(name, addr)]:
-                out.append('%s:' % nm)
+                out.append('%s = *' % nm)      # (an assignment keeps the @local label scope)
             used.add(('label', name, addr))
         if addr is not None and (name, addr) in P['block']:
             end, body = P['block'][(name, addr)]
             used.add(('block', name, addr))
             nblk += 1
-            lab = '__port_patch_%04X' % addr
+            lab = '@port_patch_%04X' % addr
             out.append('%s:  ; ---- port patch: $%04X-$%04X replaced ----' % (lab, addr, end - 1))
             out += body
             out.append('\t.res $%04X - (* - %s), $EA' % (end - addr, lab))
@@ -144,9 +144,9 @@ def patch_file(name, text, P, used):
 #   banks 0-11   UM6578 8 KiB banks 0-11 at $8000 (same numbers, so SetPrgBank needs no table)
 #                (2 and 3 -- the UM6578 engine -- are empty here: the engine is banks 30-31)
 #   bank 12      platform layer at $A000 (MMC3 R7, set once at reset)
-#   banks 16-21  background graphics sets (2 banks each: tables, CHR)
+#   banks 16-29  background graphics sets (2 banks each: tables, CHR)
 #   banks 30-31  UM6578 engine at $C000-$FFFF (the MMC3's fixed banks)
-GFX_SETS = ['title', 'ranking', 'ending']
+GFX_SETS = ['title', 'ranking', 'ending', 'stage1', 'stage2', 'stage3', 'stage4']
 GFX_FIRST_BANK = 16
 PLATFORM_BANK = 12
 
