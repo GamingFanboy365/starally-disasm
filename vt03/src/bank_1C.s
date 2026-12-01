@@ -27,7 +27,7 @@ loc_1C_805E:
 	bpl loc_1C_8069             ; $8060
 	txa                         ; $8062
 	pha                         ; $8063
-	jsr sub_1C_84BB             ; $8064
+	jsr DrawPlayer              ; $8064
 	pla                         ; $8067
 	tax                         ; $8068
 loc_1C_8069:
@@ -48,7 +48,7 @@ loc_1C_807F:
 	lda $98,x                   ; $807F
 	and #$20                    ; $8081
 	beq loc_1C_8089             ; $8083
-	jsr sub_1C_80EE             ; $8085
+	jsr PlayerLaunchMove        ; $8085
 	rts                         ; $8088
 loc_1C_8089:
 	ldy $96                     ; $8089
@@ -82,10 +82,10 @@ loc_1C_8089:
 	sta $77CD                   ; $80C7
 	jsr sub_1C_810B             ; $80CA
 loc_1C_80CD:
-	jsr sub_1C_80D1             ; $80CD
+	jsr UpdateInvincibility     ; $80CD
 	rts                         ; $80D0
 
-sub_1C_80D1:
+UpdateInvincibility:  ; blink while $0986 counts down after a respawn
 	lda $6806                   ; $80D1
 	beq loc_1C_80ED             ; $80D4
 	dec $6806                   ; $80D6
@@ -104,7 +104,7 @@ loc_1C_80E6:
 loc_1C_80ED:
 	rts                         ; $80ED
 
-sub_1C_80EE:
+PlayerLaunchMove:  ; moves the ship up during the launch, then parks it at the start position
 	lda $6804                   ; $80EE
 	sec                         ; $80F1
 	sbc #$08                    ; $80F2
@@ -609,7 +609,7 @@ loc_1C_84B9:
 loc_1C_84BA:
 	rts                         ; $84BA  ; (not seen executing)
 
-sub_1C_84BB:
+DrawPlayer:
 	cpx #$00                    ; $84BB
 	beq loc_1C_84C6             ; $84BD
 	txa                         ; $84BF  ; (not seen executing)
@@ -653,7 +653,7 @@ loc_1C_84F6:
 	pla                         ; $8503
 	tax                         ; $8504
 	pha                         ; $8505
-	jsr sub_1C_8800             ; $8506
+	jsr MovePlayerShotsPhysics  ; $8506
 	pla                         ; $8509
 	tax                         ; $850A
 loc_1C_850B:
@@ -661,7 +661,7 @@ loc_1C_850B:
 	bpl loc_1C_8516             ; $850D
 	txa                         ; $850F
 	pha                         ; $8510
-	jsr sub_1C_872E             ; $8511
+	jsr DrawPlayerShots         ; $8511
 	pla                         ; $8514
 	tax                         ; $8515
 loc_1C_8516:
@@ -684,7 +684,7 @@ sub_1C_8522:
 	sta $26                     ; $852F
 	jmp ($0025)                 ; $8531
 dat_1C_8534:
-	.word loc_1C_8544, sub_1C_8557, loc_1C_85C8, loc_1C_862A, sub_1C_8557, sub_1C_8557, sub_1C_8557, loc_1C_871B
+	.word loc_1C_8544, MovePlayerShot, loc_1C_85C8, loc_1C_862A, MovePlayerShot, MovePlayerShot, MovePlayerShot, loc_1C_871B
 loc_1C_8544:
 	lda $A0,x                   ; $8544
 	ora #$20                    ; $8546
@@ -697,7 +697,7 @@ loc_1C_8544:
 loc_1C_8556:
 	rts                         ; $8556
 
-sub_1C_8557:
+MovePlayerShot:
 	lda $04B0,x                 ; $8557
 	sta $25                     ; $855A
 	lda $04F0,x                 ; $855C
@@ -768,7 +768,7 @@ loc_1C_85C4:
 dat_1C_85C5:
 	.byte $FA, $06, $00                                           ; $85C5 unread
 loc_1C_85C8:
-	jsr sub_1C_8557             ; $85C8
+	jsr MovePlayerShot          ; $85C8
 	lda $0520,x                 ; $85CB
 	bpl loc_1C_85BA             ; $85CE
 	ldy $0490,x                 ; $85D0
@@ -818,7 +818,7 @@ loc_1C_8615:
 	sta $0510,x                 ; $8626  ; (not seen executing)
 	rts                         ; $8629  ; (not seen executing)
 loc_1C_862A:
-	jsr sub_1C_8557             ; $862A
+	jsr MovePlayerShot          ; $862A
 	ldy $0520,x                 ; $862D
 	bmi loc_1C_8637             ; $8630
 	lda a:$00B0,y               ; $8632
@@ -971,7 +971,7 @@ loc_1C_872A:
 loc_1C_872D:
 	rts                         ; $872D
 
-sub_1C_872E:
+DrawPlayerShots:
 	txa                         ; $872E
 	eor $39                     ; $872F
 	lsr a                       ; $8731
@@ -1004,7 +1004,7 @@ sub_1C_872E:
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $87E7 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00             ; $87F7 unread
 
-sub_1C_8800:
+MovePlayerShotsPhysics:
 	lda $A0,x                   ; $8800
 	asl a                       ; $8802
 	asl a                       ; $8803
@@ -1477,7 +1477,7 @@ loc_1C_8B9A:
 	lda $06F0,x                 ; $8BA7
 	and #$1F                    ; $8BAA
 	bne loc_1C_8BB1             ; $8BAC
-	jsr sub_1C_8BCB             ; $8BAE
+	jsr EnemyFireAtPlayer       ; $8BAE
 loc_1C_8BB1:
 	lda #$20                    ; $8BB1
 	ldy $05F0,x                 ; $8BB3
@@ -1495,12 +1495,12 @@ loc_1C_8BC7:
 loc_1C_8BCA:
 	rts                         ; $8BCA
 
-sub_1C_8BCB:
+EnemyFireAtPlayer:
 	lda #$03                    ; $8BCB
 	jsr ListFreeShotSlots       ; $8BCD
 	bmi loc_1C_8BCA             ; $8BD0
 	lda #$00                    ; $8BD2
-	jsr sub_1C_8C52             ; $8BD4
+	jsr VectorToPlayer          ; $8BD4
 	beq loc_1C_8BCA             ; $8BD7
 	lda $25                     ; $8BD9
 	sta $29                     ; $8BDB
@@ -1510,8 +1510,8 @@ sub_1C_8BCB:
 	sta $2B                     ; $8BE3
 	lda $28                     ; $8BE5
 	sta $2C                     ; $8BE7
-	jsr sub_1C_8C41             ; $8BE9
-	jsr sub_1C_8C41             ; $8BEC
+	jsr HalveVector             ; $8BE9
+	jsr HalveVector             ; $8BEC
 	ldy $6901                   ; $8BEF
 	jsr sub_DD8C                ; $8BF2
 	jsr SetShotPositionFromObject; $8BF5
@@ -1549,7 +1549,7 @@ sub_1C_8BCB:
 	jsr SetShotPositionFromObject; $8C3D
 	rts                         ; $8C40
 
-sub_1C_8C41:
+HalveVector:  ; ($29/$2A, $2B/$2C) /= 2, signed
 	lda $2A                     ; $8C41
 	cmp #$80                    ; $8C43
 	ror $2A                     ; $8C45
@@ -1560,7 +1560,7 @@ sub_1C_8C41:
 	ror $2B                     ; $8C4F
 	rts                         ; $8C51
 
-sub_1C_8C52:
+VectorToPlayer:  ; player position - object position -> $25-$28
 	sta $D0                     ; $8C52
 	lda $6804                   ; $8C54
 	sec                         ; $8C57
@@ -1721,7 +1721,7 @@ loc_1C_8DB6:
 	dec $0710,x                 ; $8DD6
 	bne loc_1C_8DEA             ; $8DD9
 	lda #$01                    ; $8DDB
-	jsr sub_1C_8C52             ; $8DDD
+	jsr VectorToPlayer          ; $8DDD
 	beq loc_1C_8DEA             ; $8DE0
 	jsr sub_1C_9E98             ; $8DE2
 	lda #$08                    ; $8DE5

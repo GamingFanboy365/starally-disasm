@@ -263,3 +263,62 @@ lab FCDC Multiply8x8            ; $70 * $74 -> $78/$79
 
 ram 1200 score_p1               ; 8 decimal digits, one per byte
 ram 1208 score_p2
+
+# ---- bank 0: player, shots, enemies ----
+lab 00:806A UpdatePlayer            ; per player x: state player_state,x (0 = playing, 1 = dying/respawn)
+lab 00:80CE UpdateInvincibility     ; blink while $0986 counts down after a respawn
+lab 00:80EB PlayerLaunchMove        ; moves the ship up during the launch, then parks it at the start position
+lab 00:8110 FirePlayerWeapon        ; dispatch on weapon (5 weapon types)
+lab 00:8121 WeaponFireTable
+lab 00:8428 InitPlayers
+lab 00:84BF DrawPlayer
+lab 00:8526 UpdatePlayerShots       ; dispatch on pshot_type,x
+lab 00:855B MovePlayerShot
+lab 00:872E DrawPlayerShots
+lab 00:8800 MovePlayerShotsPhysics
+lab 00:88A6 DrawObject              ; obj_type -> metasprite list at $95EB, frame from $05F0,x
+lab 00:88C9 MoveObject              ; position += velocity (16-bit)
+lab 00:895B UpdateEnemyShot         ; dispatch on $07F0,x
+lab 00:898D DrawEnemyShot
+lab 00:89C4 MoveEnemyShot
+lab 00:8A8F SubtractObjectY
+lab 00:8BDB EnemyFireAtPlayer
+lab 00:8C51 HalveVector             ; ($29/$2A, $2B/$2C) /= 2, signed
+lab 00:8C62 VectorToPlayer          ; player position - object position -> $25-$28
+
+ram 0093 weapon                     ; 0-4
+ram 0094 weapon_level
+ram 0098 player_flags               ; per player
+ram 009A player_state               ; per player
+ram 0982 player_x                   ; per player
+ram 0984 player_y                   ; per player
+ram 0986 invincible_timer
+ram 0500 pshot_type                 ; player shots
+ram 0530 pshot_x
+ram 0570 pshot_y
+ram 0630 obj_x
+ram 06B0 obj_y
+ram 0650 obj_dx_lo
+ram 0670 obj_dx
+ram 06D0 obj_dy_lo
+ram 06F0 obj_dy
+ram 07D0 eshot_active               ; enemy shots
+ram 07F0 eshot_type
+ram 08D0 eshot_x
+ram 0850 eshot_y
+
+# ---- sound driver (8K bank 1 = ROM $02000-$03FFF, always run at $8000) ----
+lab 02:8CB5 SoundUpdate             ; called once per frame (CallSoundDriver): start a requested sound, then tick all channels
+lab 02:8CEC StartRequestedSound     ; sound_request -> sound number via the table at $8FF8
+lab 02:8044 PlaySound               ; A = sound number
+lab 02:8000 StopChannels
+lab 02:80F5 SelectSong
+lab 02:8162 TickChannels
+lab 02:8CAA ApuDelay                ; 10 nops: spacing between APU register writes
+lab 02:8C47 ResetApu
+lab 02:891F ChannelRegisterOffset
+lab 02:87D3 WriteChannelRegisters
+lab 02:8804 WriteChannelPeriodHi
+lab 02:8C9D ReadChannelDataPtr
+lab 02:8285 ApplyPitchSlide
+ram 18CD sound_request              ; $FF none, $FE stop all, else a sound id (cleared to $FF when started)

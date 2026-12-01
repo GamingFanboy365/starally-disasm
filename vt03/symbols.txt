@@ -75,3 +75,23 @@ lab FBF7     Multiply8x8           ; $70 * $74 -> $78/$79
 
 # carried over from um6578 by tools/match.py
 lab C3E4     UpdateScroll          ; per frame: advance scroll by scroll_speed, build new rows/columns
+
+# carried over from um6578 by tools/match.py
+lab 1C:80D1  UpdateInvincibility   ; blink while $0986 counts down after a respawn
+lab 1C:80EE  PlayerLaunchMove      ; moves the ship up during the launch, then parks it at the start position
+lab 1C:84BB  DrawPlayer            
+lab 1C:8557  MovePlayerShot        
+lab 1C:872E  DrawPlayerShots       
+lab 1C:8800  MovePlayerShotsPhysics
+lab 1C:8BCB  EnemyFireAtPlayer     
+lab 1C:8C41  HalveVector           ; ($29/$2A, $2B/$2C) /= 2, signed
+lab 1C:8C52  VectorToPlayer        ; player position - object position -> $25-$28
+lab 1D:8000  StopChannels          
+lab 1D:8162  TickChannels          
+lab 1D:8CAA  ApuDelay              ; 10 nops: spacing between APU register writes
+lab 1D:8C47  ResetApu              
+lab 1D:891F  ChannelRegisterOffset 
+lab 1D:87D3  WriteChannelRegisters 
+lab 1D:8804  WriteChannelPeriodHi  
+lab 1D:8C9D  ReadChannelDataPtr    
+lab 1D:8285  ApplyPitchSlide       

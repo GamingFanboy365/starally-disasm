@@ -8,7 +8,7 @@
 ; coverage: 3181 code bytes (1963 seen executing), 77 data bytes read, 0 gfx, 838 never touched
 
 
-sub_02_8000:
+StopChannels:
 	lda #$00                    ; $8000
 	stx $E2                     ; $8002
 	tax                         ; $8004
@@ -28,19 +28,19 @@ loc_02_8012:
 	sta SND_CHN                 ; $801E
 	lda #$30                    ; $8021
 	sta SQ1_VOL                 ; $8023
-	jsr sub_02_8CAA             ; $8026
+	jsr ApuDelay                ; $8026
 	sta SQ2_VOL                 ; $8029
-	jsr sub_02_8CAA             ; $802C
+	jsr ApuDelay                ; $802C
 	sta NOISE_VOL               ; $802F
-	jsr sub_02_8CAA             ; $8032
+	jsr ApuDelay                ; $8032
 	lda #$7F                    ; $8035
-	jsr sub_02_8CAA             ; $8037
+	jsr ApuDelay                ; $8037
 	sta SQ1_SWEEP               ; $803A
-	jsr sub_02_8CAA             ; $803D
+	jsr ApuDelay                ; $803D
 	sta SQ2_SWEEP               ; $8040
 	rts                         ; $8043
 
-sub_02_8044:
+PlaySound:  ; A = sound number
 	sta $185E                   ; $8044
 	cmp #$37                    ; $8047
 	bcc loc_02_804E             ; $8049
@@ -48,7 +48,7 @@ sub_02_8044:
 loc_02_804E:
 	cmp #$28                    ; $804E
 	bcc loc_02_8055             ; $8050
-	jsr sub_02_8000             ; $8052
+	jsr StopChannels            ; $8052
 loc_02_8055:
 	jmp loc_02_8058             ; $8055
 loc_02_8058:
@@ -133,7 +133,7 @@ loc_02_80F0:
 	ldy $E5                     ; $80F2
 	rts                         ; $80F4
 
-sub_02_80F5:
+SelectSong:
 	sta $185D                   ; $80F5  ; (not seen executing)
 	cmp #$00                    ; $80F8  ; (not seen executing)
 	beq loc_02_80FF             ; $80FA  ; (not seen executing)
@@ -151,7 +151,7 @@ loc_02_8110:
 loc_02_8111:
 	lda #$30                    ; $8111
 	sta SQ1_VOL,x               ; $8113
-	jsr sub_02_8CAA             ; $8116
+	jsr ApuDelay                ; $8116
 	bne loc_02_812D             ; $8119
 
 sub_02_811B:
@@ -160,16 +160,16 @@ sub_02_811B:
 	ora $1869                   ; $8120
 	bne loc_02_8111             ; $8123
 	lda $185B,x                 ; $8125
-	jsr sub_02_8285             ; $8128
+	jsr ApplyPitchSlide         ; $8128
 	ldx #$00                    ; $812B
 loc_02_812D:
 	lda $18A9,x                 ; $812D
 	sta SQ1_LO,y                ; $8130
-	jsr sub_02_8CAA             ; $8133
+	jsr ApuDelay                ; $8133
 	lda $1855,x                 ; $8136
 	ora #$08                    ; $8139
 	sta SQ1_HI,y                ; $813B
-	jmp sub_02_8CAA             ; $813E
+	jmp ApuDelay                ; $813E
 
 Unref_02_8141:
 	lda $186A                   ; $8141  ; (not seen executing)
@@ -184,9 +184,10 @@ Unref_02_8141:
 loc_02_8157:
 	lda $1800                   ; $8157  ; (not seen executing)
 	cmp $1869                   ; $815A  ; (not seen executing)
-	beq loc_02_8162             ; $815D  ; (not seen executing)
-	jsr sub_02_80F5             ; $815F  ; (not seen executing)
-loc_02_8162:
+	beq TickChannels            ; $815D  ; (not seen executing)
+	jsr SelectSong              ; $815F  ; (not seen executing)
+
+TickChannels:
 	ldx #$00                    ; $8162
 	ldy #$00                    ; $8164
 loc_02_8166:
@@ -299,7 +300,7 @@ loc_02_821C:
 	bcc loc_02_8247             ; $823C
 	sta $1889                   ; $823E  ; (not seen executing)
 	sta TRI_LINEAR              ; $8241  ; (not seen executing)
-	jsr sub_02_8CAA             ; $8244  ; (not seen executing)
+	jsr ApuDelay                ; $8244  ; (not seen executing)
 loc_02_8247:
 	rts                         ; $8247
 loc_02_8248:
@@ -339,7 +340,7 @@ loc_02_8280:
 loc_02_8282:
 	sta $185B,x                 ; $8282
 
-sub_02_8285:
+ApplyPitchSlide:
 	ora $185B,x                 ; $8285
 	beq loc_02_8292             ; $8288
 	sec                         ; $828A
@@ -354,10 +355,10 @@ loc_02_8292:
 	lda $E2                     ; $829B
 	ora $1867,x                 ; $829D
 loc_02_82A0:
-	jsr sub_02_891F             ; $82A0
+	jsr ChannelRegisterOffset   ; $82A0
 	bcs loc_02_82AB             ; $82A3
 	sta SQ1_VOL,x               ; $82A5
-	jsr sub_02_8CAA             ; $82A8
+	jsr ApuDelay                ; $82A8
 loc_02_82AB:
 	ldx $1858                   ; $82AB
 	rts                         ; $82AE
@@ -460,7 +461,7 @@ loc_02_837A:
 	sta $EC                     ; $837E  ; (not seen executing)
 	lda $18C9,y                 ; $8380  ; (not seen executing)
 	sta $ED                     ; $8383  ; (not seen executing)
-	jsr sub_02_8804             ; $8385  ; (not seen executing)
+	jsr WriteChannelPeriodHi    ; $8385  ; (not seen executing)
 loc_02_8388:
 	lda $18B9,x                 ; $8388
 	and #$0C                    ; $838B
@@ -496,7 +497,7 @@ loc_02_83B9:
 	bcs loc_02_83D8             ; $83D0  ; (not seen executing)
 loc_02_83D2:
 	lda $185B,x                 ; $83D2  ; (not seen executing)
-	jmp sub_02_8285             ; $83D5  ; (not seen executing)
+	jmp ApplyPitchSlide         ; $83D5  ; (not seen executing)
 loc_02_83D8:
 	inc $185B,x                 ; $83D8  ; (not seen executing)
 	rts                         ; $83DB  ; (not seen executing)
@@ -799,10 +800,10 @@ loc_02_85F6:
 	bne loc_02_85FD             ; $85F8
 	sta $187A                   ; $85FA
 loc_02_85FD:
-	jsr sub_02_891F             ; $85FD
+	jsr ChannelRegisterOffset   ; $85FD
 	bcs loc_02_8608             ; $8600
 	sta SQ1_SWEEP,x             ; $8602
-	jsr sub_02_8CAA             ; $8605
+	jsr ApuDelay                ; $8605
 loc_02_8608:
 	ldx $1858                   ; $8608
 	iny                         ; $860B
@@ -816,7 +817,7 @@ loc_02_860F:
 	jmp loc_02_85F6             ; $8619
 loc_02_861C:
 	sta TRI_LINEAR              ; $861C  ; (not seen executing)
-	jsr sub_02_8CAA             ; $861F  ; (not seen executing)
+	jsr ApuDelay                ; $861F  ; (not seen executing)
 	iny                         ; $8622  ; (not seen executing)
 	jmp loc_02_8597             ; $8623  ; (not seen executing)
 loc_02_8626:
@@ -851,10 +852,10 @@ loc_02_8639:
 loc_02_865A:
 	ora $1867,x                 ; $865A
 loc_02_865D:
-	jsr sub_02_891F             ; $865D
+	jsr ChannelRegisterOffset   ; $865D
 	bcs loc_02_8668             ; $8660
 	sta SQ1_VOL,x               ; $8662
-	jsr sub_02_8CAA             ; $8665
+	jsr ApuDelay                ; $8665
 loc_02_8668:
 	ldx $1858                   ; $8668
 	lda ($E0),y                 ; $866B
@@ -868,7 +869,7 @@ loc_02_8668:
 	lda ($E0),y                 ; $867A
 loc_02_867C:
 	sta $EC                     ; $867C
-	jsr sub_02_87D3             ; $867E
+	jsr WriteChannelRegisters   ; $867E
 	jmp loc_02_8C8D             ; $8681
 loc_02_8684:
 	lda $1867,x                 ; $8684  ; (not seen executing)
@@ -901,7 +902,7 @@ loc_02_86B3:
 	lda #$90                    ; $86B3  ; (not seen executing)
 loc_02_86B5:
 	sta TRI_LINEAR              ; $86B5
-	jsr sub_02_8CAA             ; $86B8
+	jsr ApuDelay                ; $86B8
 	sta $1889                   ; $86BB
 	ldx $1858                   ; $86BE
 	lda $1872,x                 ; $86C1
@@ -1043,15 +1044,15 @@ loc_02_87BA:
 	pla                         ; $87CB  ; (not seen executing)
 	tay                         ; $87CC  ; (not seen executing)
 loc_02_87CD:
-	jsr sub_02_87D3             ; $87CD
+	jsr WriteChannelRegisters   ; $87CD
 	jmp loc_02_8C8D             ; $87D0
 
-sub_02_87D3:
+WriteChannelRegisters:
 	cpx #$05                    ; $87D3
-	beq sub_02_8804             ; $87D5
+	beq WriteChannelPeriodHi    ; $87D5
 	jsr sub_02_8877             ; $87D7
 	cpx #$02                    ; $87DA
-	beq sub_02_8804             ; $87DC
+	beq WriteChannelPeriodHi    ; $87DC
 	lda $1872,x                 ; $87DE
 	and #$10                    ; $87E1
 	beq loc_02_87ED             ; $87E3
@@ -1066,20 +1067,20 @@ loc_02_87ED:
 	lda $1813,x                 ; $87F4
 	and #$81                    ; $87F7
 	cmp #$81                    ; $87F9
-	beq sub_02_8804             ; $87FB
+	beq WriteChannelPeriodHi    ; $87FB
 	lda $1867,x                 ; $87FD
 	and #$10                    ; $8800
 	bne loc_02_8816             ; $8802
 
-sub_02_8804:
+WriteChannelPeriodHi:
 	lda $ED                     ; $8804
 loc_02_8806:
 	sta $1855,x                 ; $8806
 	ora #$08                    ; $8809
-	jsr sub_02_891F             ; $880B
+	jsr ChannelRegisterOffset   ; $880B
 	bcs loc_02_8816             ; $880E
 	sta SQ1_HI,x                ; $8810
-	jsr sub_02_8CAA             ; $8813
+	jsr ApuDelay                ; $8813
 loc_02_8816:
 	lda $EC                     ; $8816
 	ldx $1858                   ; $8818
@@ -1087,10 +1088,10 @@ loc_02_8816:
 	bcs loc_02_8822             ; $881D
 	sta $18A9,x                 ; $881F
 loc_02_8822:
-	jsr sub_02_891F             ; $8822
+	jsr ChannelRegisterOffset   ; $8822
 	bcs loc_02_882D             ; $8825
 	sta SQ1_LO,x                ; $8827
-	jsr sub_02_8CAA             ; $882A
+	jsr ApuDelay                ; $882A
 loc_02_882D:
 	ldx $1858                   ; $882D
 	rts                         ; $8830
@@ -1230,7 +1231,7 @@ loc_02_8910:
 	lda $E5                     ; $891C
 	rts                         ; $891E
 
-sub_02_891F:
+ChannelRegisterOffset:
 	pha                         ; $891F
 	cpx #$00                    ; $8920
 	beq loc_02_892B             ; $8922
@@ -1250,14 +1251,14 @@ loc_02_892B:
 	lda #$00                    ; $8936
 	cpx #$02                    ; $8938
 	bne loc_02_8942             ; $893A
-	jsr sub_02_8C47             ; $893C
+	jsr ResetApu                ; $893C
 	jmp loc_02_894F             ; $893F
 loc_02_8942:
 	lda #$30                    ; $8942
-	jsr sub_02_891F             ; $8944
+	jsr ChannelRegisterOffset   ; $8944
 	bcs loc_02_894F             ; $8947
 	sta SQ1_VOL,x               ; $8949
-	jsr sub_02_8CAA             ; $894C
+	jsr ApuDelay                ; $894C
 loc_02_894F:
 	ldx $1858                   ; $894F
 	lda $1813,x                 ; $8952
@@ -1540,7 +1541,7 @@ loc_02_8BD9:
 	beq loc_02_8BE3             ; $8BDE  ; (not seen executing)
 	jmp loc_02_8C01             ; $8BE0  ; (not seen executing)
 loc_02_8BE3:
-	jsr sub_02_8C9D             ; $8BE3  ; (not seen executing)
+	jsr ReadChannelDataPtr      ; $8BE3  ; (not seen executing)
 	iny                         ; $8BE6  ; (not seen executing)
 	tya                         ; $8BE7  ; (not seen executing)
 	clc                         ; $8BE8  ; (not seen executing)
@@ -1580,15 +1581,15 @@ loc_02_8C18:
 	ldx $1858                   ; $8C30
 	jmp ($00E2)                 ; $8C33
 	lda #$30                    ; $8C36
-	jsr sub_02_891F             ; $8C38
+	jsr ChannelRegisterOffset   ; $8C38
 	bcs loc_02_8C43             ; $8C3B
 	sta SQ1_VOL,x               ; $8C3D
-	jsr sub_02_8CAA             ; $8C40
+	jsr ApuDelay                ; $8C40
 loc_02_8C43:
 	ldx $1858                   ; $8C43
 	rts                         ; $8C46
 
-sub_02_8C47:
+ResetApu:
 	lda #$0B                    ; $8C47
 	sta SND_CHN                 ; $8C49
 	lda #$00                    ; $8C4C
@@ -1599,10 +1600,10 @@ sub_02_8C47:
 	ldx $185D                   ; $8C57
 	lda #$30                    ; $8C5A
 	sta SQ1_VOL,x               ; $8C5C
-	jsr sub_02_8CAA             ; $8C5F
+	jsr ApuDelay                ; $8C5F
 	lda #$7F                    ; $8C62
 	sta SQ1_SWEEP,x             ; $8C64
-	jsr sub_02_8CAA             ; $8C67
+	jsr ApuDelay                ; $8C67
 	lda $1817                   ; $8C6A
 	and #$F9                    ; $8C6D
 	sta $1817                   ; $8C6F
@@ -1626,7 +1627,7 @@ loc_02_8C8D:
 	sta $182B,x                 ; $8C99
 	rts                         ; $8C9C
 
-sub_02_8C9D:
+ReadChannelDataPtr:
 	iny                         ; $8C9D  ; (not seen executing)
 	lda ($E0),y                 ; $8C9E  ; (not seen executing)
 	sta $1825,x                 ; $8CA0  ; (not seen executing)
@@ -1635,7 +1636,7 @@ sub_02_8C9D:
 	sta $182B,x                 ; $8CA6  ; (not seen executing)
 	rts                         ; $8CA9  ; (not seen executing)
 
-sub_02_8CAA:
+ApuDelay:  ; 10 nops: spacing between APU register writes
 	nop                         ; $8CAA
 	nop                         ; $8CAB
 	nop                         ; $8CAC
@@ -1647,16 +1648,18 @@ sub_02_8CAA:
 	nop                         ; $8CB2
 	nop                         ; $8CB3
 	rts                         ; $8CB4
-	lda $18CD                   ; $8CB5
+
+SoundUpdate:  ; called once per frame (CallSoundDriver): start a requested sound, then tick all channels
+	lda sound_request           ; $8CB5
 	cmp #$FF                    ; $8CB8
 	beq loc_02_8CC8             ; $8CBA
 	cmp #$FE                    ; $8CBC
 	beq loc_02_8CCC             ; $8CBE
-	jsr sub_02_8CEC             ; $8CC0
+	jsr StartRequestedSound     ; $8CC0
 	lda #$FF                    ; $8CC3
-	sta $18CD                   ; $8CC5
+	sta sound_request           ; $8CC5
 loc_02_8CC8:
-	jsr loc_02_8162             ; $8CC8
+	jsr TickChannels            ; $8CC8
 	rts                         ; $8CCB
 loc_02_8CCC:
 	lda #$00                    ; $8CCC
@@ -1667,22 +1670,22 @@ loc_02_8CCC:
 	sta $180B                   ; $8CDA
 	sta $180C                   ; $8CDD
 	jsr loc_02_8012             ; $8CE0
-	jsr loc_02_8162             ; $8CE3
+	jsr TickChannels            ; $8CE3
 	lda #$FF                    ; $8CE6
-	sta $18CD                   ; $8CE8
+	sta sound_request           ; $8CE8
 	rts                         ; $8CEB
 
-sub_02_8CEC:
-	ldy $18CD                   ; $8CEC
+StartRequestedSound:  ; sound_request -> sound number via the table at $8FF8
+	ldy sound_request           ; $8CEC
 	lda dat_02_8FF8,y           ; $8CEF
-	jsr sub_02_8044             ; $8CF2
+	jsr PlaySound               ; $8CF2
 	rts                         ; $8CF5
 loc_02_8CF6:
 	sta $18CB                   ; $8CF6  ; (not seen executing)
 	lda #$3D                    ; $8CF9  ; (not seen executing)
 	jsr sub_02_8D08             ; $8CFB  ; (not seen executing)
 	lda $18CB                   ; $8CFE  ; (not seen executing)
-	jsr sub_02_8044             ; $8D01  ; (not seen executing)
+	jsr PlaySound               ; $8D01  ; (not seen executing)
 	tay                         ; $8D04  ; (not seen executing)
 	lda #$07                    ; $8D05  ; (not seen executing)
 	rts                         ; $8D07  ; (not seen executing)
