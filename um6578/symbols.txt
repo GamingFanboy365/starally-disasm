@@ -322,3 +322,6 @@ lab 02:8804 WriteChannelPeriodHi
 lab 02:8C9D ReadChannelDataPtr
 lab 02:8285 ApplyPitchSlide
 ram 18CD sound_request              ; $FF none, $FE stop all, else a sound id (cleared to $FF when started)
+lab D2D6 ComputeVelocity
+lab D395 SetObjectVelocity
+lab DA9A FindFreeEnemySlotY

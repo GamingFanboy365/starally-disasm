@@ -103,8 +103,12 @@ class Disasm:
         self.base = [None] * self.nchunks
         self.kind = ['data'] * self.nchunks
         self.find_bases()
+        seen_names = {}
         for addr, name, comment in self.sym.labs:
             o = self.addr_to_off(addr)
+            if name in seen_names and seen_names[name][0] != o:
+                raise SystemExit('symbols.txt: %s used for two addresses (%s and %s)' % (name, seen_names[name][1], addr))
+            seen_names[name] = (o, addr)
             self.sym.rom[o] = name
             if comment:
                 self.sym.romc[o] = comment

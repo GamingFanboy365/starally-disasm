@@ -95,3 +95,55 @@ lab 1D:87D3  WriteChannelRegisters
 lab 1D:8804  WriteChannelPeriodHi  
 lab 1D:8C9D  ReadChannelDataPtr    
 lab 1D:8285  ApplyPitchSlide       
+
+# ---- VT03 engine (hand-named; equivalents of the UM6578 routines where noted) ----
+lab C000 SelectBank0               ; VT_PRG0 = $3C (bank $1C: master tables)
+lab C008 SelectModuleBank
+lab C099 LoadModulePalette
+lab C0BC WritePaletteEntryQuad     ; one colour into the four places the 4bpp palette needs it
+lab C0D3 LoadBGPalette
+lab C0FC LoadSpritePalette
+lab C125 CopyPaletteRange
+lab C14F LoadModuleGfxA
+lab C167 LoadModuleGfxB
+lab C264 LoadStagePalette
+lab C272 LoadStageGfx
+lab C29D FillStageScreen
+lab C3C9 SetFillCursorToScreen
+lab C416 ScrollVertical
+lab C423 ScrollDown
+lab C439 ScrollUp
+lab C49A NMI_UploadRow             ; VT03 video DMA: $4034=$0D (64 bytes to $2007), source $0100
+lab C4B6 UpdateAttributeByte       ; read-modify-write of one attribute byte through $2007
+lab C59D NMI_UploadRowIfQueued
+lab C5AE CalcRowAddresses
+lab C66C SelectBank0b
+lab C674 SelectStageBank
+lab C6AF WaitForNMI
+lab C6B5 RunPaletteEffect
+lab C71A InitLives1P
+lab C720 InitLives2P
+lab C748 InitGame
+lab C759 DrawPauseText
+lab C7AA PutSprite
+lab C7E0 BuildRowDMABuffer         ; interleave the two 32-tile rows at $0430/$0440 into $0100
+lab C963 JumpVia25
+lab C973 LoadStage
+lab C97D ReadStageHeader
+lab C9BB ChangeStage               ; script op: switch to another stage
+lab CA2F InitStageScript
+lab CAAF InitStageScroll
+lab CF0C InitObjectFromBlock
+lab CF54 SpawnObjectFromBlock
+lab CFDF AllocateObjects
+lab D039 FindFreeSlots
+lab D0D1 PaletteMatches
+lab D3B4 RunObjectPhase
+lab D41F ComputeVelocity            ; = UM6578 $D2D6
+lab D4DE SetObjectVelocity          ; = UM6578 $D395
+lab D7AF CheckCollisions
+lab DB65 FindFreeEnemySlotY         ; = UM6578 $DA9A
+lab DB7F AwardPoints
+ram 0100 row_dma_buf               ; 64 bytes, DMAed to the nametable
+ram 0430 row_buf_a
+ram 0440 row_buf_b

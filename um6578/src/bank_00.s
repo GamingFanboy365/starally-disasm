@@ -1660,7 +1660,7 @@ loc_00_8D03:
 	sta $0790,x                 ; $8D0F
 	ldy #$0C                    ; $8D12
 	jsr SetObjectVelocityFromAngle; $8D14
-	jsr sub_DA9A                ; $8D17
+	jsr FindFreeEnemySlotY      ; $8D17
 	bmi loc_00_8D00             ; $8D1A
 	lda obj_active,x            ; $8D1C
 	ora #$20                    ; $8D1E
@@ -1797,7 +1797,7 @@ loc_00_8E27:
 	bne loc_00_8E54             ; $8E2E
 	ldy #$02                    ; $8E30
 	lda $0790,x                 ; $8E32
-	jsr sub_D2D6                ; $8E35
+	jsr ComputeVelocity         ; $8E35
 	jsr FindFreeShotSlot        ; $8E38
 	bmi loc_00_8E54             ; $8E3B
 	jsr SetShotPositionFromObject; $8E3D
@@ -2090,42 +2090,42 @@ loc_01_9040:
 	jsr sub_01_90AD             ; $9042
 	ldy #$03                    ; $9045
 	lda #$00                    ; $9047
-	jsr sub_D2D6                ; $9049
+	jsr ComputeVelocity         ; $9049
 	ldy $0971                   ; $904C
 	jsr sub_01_90D6             ; $904F
 	lda #$01                    ; $9052
 	jsr sub_01_90AD             ; $9054
 	ldy #$03                    ; $9057
 	lda #$14                    ; $9059
-	jsr sub_D2D6                ; $905B
+	jsr ComputeVelocity         ; $905B
 	ldy $0972                   ; $905E
 	jsr sub_01_90D6             ; $9061
 	lda #$02                    ; $9064
 	jsr sub_01_90AD             ; $9066
 	ldy #$03                    ; $9069
 	lda #$2B                    ; $906B
-	jsr sub_D2D6                ; $906D
+	jsr ComputeVelocity         ; $906D
 	ldy $0973                   ; $9070
 	jsr sub_01_90D6             ; $9073
 	lda #$03                    ; $9076
 	jsr sub_01_90AD             ; $9078
 	ldy #$03                    ; $907B
 	lda #$40                    ; $907D
-	jsr sub_D2D6                ; $907F
+	jsr ComputeVelocity         ; $907F
 	ldy $0974                   ; $9082
 	jsr sub_01_90D6             ; $9085
 	lda #$04                    ; $9088
 	jsr sub_01_90AD             ; $908A
 	ldy #$03                    ; $908D
 	lda #$54                    ; $908F
-	jsr sub_D2D6                ; $9091
+	jsr ComputeVelocity         ; $9091
 	ldy $0975                   ; $9094
 	jsr sub_01_90D6             ; $9097
 	lda #$05                    ; $909A
 	jsr sub_01_90AD             ; $909C
 	ldy #$03                    ; $909F
 	lda #$68                    ; $90A1
-	jsr sub_D2D6                ; $90A3
+	jsr ComputeVelocity         ; $90A3
 	ldy $0976                   ; $90A6
 	jsr sub_01_90D6             ; $90A9
 	rts                         ; $90AC
@@ -2196,7 +2196,7 @@ loc_01_9124:
 	jsr sub_01_9373             ; $9126
 	ldy #$02                    ; $9129
 	lda $0790,x                 ; $912B
-	jsr sub_D2D6                ; $912E
+	jsr ComputeVelocity         ; $912E
 	ldy $0971                   ; $9131
 	jsr SetShotVelocity         ; $9134
 	jsr SetShotPositionFromObject; $9137
@@ -2204,7 +2204,7 @@ loc_01_9124:
 	lda $0790,x                 ; $913C
 	clc                         ; $913F
 	adc #$02                    ; $9140
-	jsr sub_D2D6                ; $9142
+	jsr ComputeVelocity         ; $9142
 	ldy $0972                   ; $9145
 	jsr SetShotVelocity         ; $9148
 	jsr SetShotPositionFromObject; $914B
@@ -2212,7 +2212,7 @@ loc_01_9124:
 	lda $0790,x                 ; $9150
 	clc                         ; $9153
 	adc #$04                    ; $9154
-	jsr sub_D2D6                ; $9156
+	jsr ComputeVelocity         ; $9156
 	ldy $0973                   ; $9159
 	jsr SetShotVelocity         ; $915C
 	jsr SetShotPositionFromObject; $915F
@@ -2220,7 +2220,7 @@ loc_01_9124:
 	lda $0790,x                 ; $9164
 	sec                         ; $9167
 	sbc #$02                    ; $9168
-	jsr sub_D2D6                ; $916A
+	jsr ComputeVelocity         ; $916A
 	ldy $0974                   ; $916D
 	jsr SetShotVelocity         ; $9170
 	jsr SetShotPositionFromObject; $9173
@@ -2228,7 +2228,7 @@ loc_01_9124:
 	lda $0790,x                 ; $9178
 	sec                         ; $917B
 	sbc #$04                    ; $917C
-	jsr sub_D2D6                ; $917E
+	jsr ComputeVelocity         ; $917E
 	ldy $0975                   ; $9181
 	jsr SetShotVelocity         ; $9184
 	jsr SetShotPositionFromObject; $9187
@@ -2334,7 +2334,7 @@ loc_01_9247:
 	inc $07B0,x                 ; $924E
 	ldy #$01                    ; $9251
 	lda #$50                    ; $9253
-	jsr sub_D395                ; $9255
+	jsr SetObjectVelocity       ; $9255
 	rts                         ; $9258
 loc_01_9259:
 	lda #$20                    ; $9259
@@ -2364,7 +2364,7 @@ loc_01_927F:
 	inc $07B0,x                 ; $9286
 	ldy #$01                    ; $9289
 	lda #$70                    ; $928B
-	jsr sub_D395                ; $928D
+	jsr SetObjectVelocity       ; $928D
 	rts                         ; $9290
 loc_01_9291:
 	lda #$20                    ; $9291
@@ -2422,49 +2422,49 @@ loc_01_92EA:
 loc_01_92F2:
 	ldy #$02                    ; $92F2
 	lda #$00                    ; $92F4
-	jsr sub_D2D6                ; $92F6
+	jsr ComputeVelocity         ; $92F6
 	ldy $0971                   ; $92F9
 	jsr SetShotVelocity         ; $92FC
 	jsr SetShotPositionFromObject; $92FF
 	ldy #$02                    ; $9302
 	lda #$10                    ; $9304
-	jsr sub_D2D6                ; $9306
+	jsr ComputeVelocity         ; $9306
 	ldy $0972                   ; $9309
 	jsr SetShotVelocity         ; $930C
 	jsr SetShotPositionFromObject; $930F
 	ldy #$02                    ; $9312
 	lda #$20                    ; $9314
-	jsr sub_D2D6                ; $9316
+	jsr ComputeVelocity         ; $9316
 	ldy $0973                   ; $9319
 	jsr SetShotVelocity         ; $931C
 	jsr SetShotPositionFromObject; $931F
 	ldy #$02                    ; $9322
 	lda #$30                    ; $9324
-	jsr sub_D2D6                ; $9326
+	jsr ComputeVelocity         ; $9326
 	ldy $0974                   ; $9329
 	jsr SetShotVelocity         ; $932C
 	jsr SetShotPositionFromObject; $932F
 	ldy #$02                    ; $9332
 	lda #$40                    ; $9334
-	jsr sub_D2D6                ; $9336
+	jsr ComputeVelocity         ; $9336
 	ldy $0975                   ; $9339
 	jsr SetShotVelocity         ; $933C
 	jsr SetShotPositionFromObject; $933F
 	ldy #$02                    ; $9342
 	lda #$50                    ; $9344
-	jsr sub_D2D6                ; $9346
+	jsr ComputeVelocity         ; $9346
 	ldy $0976                   ; $9349
 	jsr SetShotVelocity         ; $934C
 	jsr SetShotPositionFromObject; $934F
 	ldy #$02                    ; $9352
 	lda #$60                    ; $9354
-	jsr sub_D2D6                ; $9356
+	jsr ComputeVelocity         ; $9356
 	ldy $0977                   ; $9359
 	jsr SetShotVelocity         ; $935C
 	jsr SetShotPositionFromObject; $935F
 	ldy #$02                    ; $9362
 	lda #$70                    ; $9364
-	jsr sub_D2D6                ; $9366
+	jsr ComputeVelocity         ; $9366
 	ldy $0977                   ; $9369
 	jsr SetShotVelocity         ; $936C
 	jsr SetShotPositionFromObject; $936F
@@ -3255,8 +3255,10 @@ dat_01_9CFA:
 dat_01_9D02:
 	.byte $29, $9D                                                ; $9D02 read
 dat_01_9D04:
-	.byte $2E, $9D, $33, $9D, $3C, $9D, $45, $9D, $4A, $9D, $2C, $9B, $F8, $2A, $00, $FC; $9D04 read
-	.byte $80                                                     ; $9D14 read
+	.byte $2E, $9D, $33, $9D, $3C, $9D, $45, $9D, $4A, $9D, $2C   ; $9D04 read
+dat_01_9D0F:
+	.word ms_F89B
+	.byte $2A, $00, $FC, $80                                      ; $9D11 read
 ms_01_9D15:
 	.byte $F8, $32, $00, $FC                                      ; $9D15 dy tile attr dx
 	.byte $80                                                      ; end

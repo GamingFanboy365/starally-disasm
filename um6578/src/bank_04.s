@@ -5,7 +5,7 @@
 
 ; ROM chunk $04  file offset $04010-$0500F  mapped at $C000-$CFFF
 ; fixed engine bank (4K slot $C000 is never switched)
-; coverage: 3149 code bytes (2652 seen executing), 309 data bytes read, 0 gfx, 635 never touched
+; coverage: 3149 code bytes (2675 seen executing), 309 data bytes read, 0 gfx, 635 never touched
 
 
 RunModule:  ; load module $44 (gfx lists, palette), then call its init and main
@@ -172,21 +172,21 @@ loc_C152:
 	lda #$01                    ; $C152
 	sta module                  ; $C154
 	jsr RunModule               ; $C156
-	jsr sub_D25F                ; $C159  ; (not seen executing)
-	lda $099D                   ; $C15C  ; (not seen executing)
-	beq loc_C16E                ; $C15F  ; (not seen executing)
+	jsr sub_D25F                ; $C159
+	lda $099D                   ; $C15C
+	beq loc_C16E                ; $C15F
 	lda cur_player              ; $C161  ; (not seen executing)
 	cmp #$00                    ; $C164  ; (not seen executing)
 	bne loc_C16E                ; $C166  ; (not seen executing)
 	inc cur_player              ; $C168  ; (not seen executing)
 	jmp loc_C0B7                ; $C16B  ; (not seen executing)
 loc_C16E:
-	jsr ClearScores             ; $C16E  ; (not seen executing)
-	lda #$00                    ; $C171  ; (not seen executing)
-	sta PPUCTRL                 ; $C173  ; (not seen executing)
-	ldx #$FF                    ; $C176  ; (not seen executing)
-	txs                         ; $C178  ; (not seen executing)
-	jmp loc_E575                ; $C179  ; (not seen executing)
+	jsr ClearScores             ; $C16E
+	lda #$00                    ; $C171
+	sta PPUCTRL                 ; $C173
+	ldx #$FF                    ; $C176
+	txs                         ; $C178
+	jmp loc_E575                ; $C179
 
 SelectStageBank:
 	lda $33                     ; $C17C
@@ -1801,7 +1801,7 @@ loc_CFFF:
 
 ; ROM chunk $05  file offset $05010-$0600F  mapped at $D000-$DFFF
 ; fixed engine bank (4K slot $D000 is never switched)
-; coverage: 2206 code bytes (1978 seen executing), 656 data bytes read, 0 gfx, 1233 never touched
+; coverage: 2206 code bytes (1990 seen executing), 656 data bytes read, 0 gfx, 1233 never touched
 
 	.byte $01                                                     ; $D000 unread
 	lda ($2D),y                 ; $D001
@@ -2160,16 +2160,16 @@ sub_D206:
 	rts                         ; $D25E
 
 sub_D25F:
-	txa                         ; $D25F  ; (not seen executing)
-	pha                         ; $D260  ; (not seen executing)
-	ldx #$0F                    ; $D261  ; (not seen executing)
+	txa                         ; $D25F
+	pha                         ; $D260
+	ldx #$0F                    ; $D261
 loc_D263:
-	lsr $A0,x                   ; $D263  ; (not seen executing)
-	dex                         ; $D265  ; (not seen executing)
-	bne loc_D263                ; $D266  ; (not seen executing)
-	pla                         ; $D268  ; (not seen executing)
-	tax                         ; $D269  ; (not seen executing)
-	rts                         ; $D26A  ; (not seen executing)
+	lsr $A0,x                   ; $D263
+	dex                         ; $D265
+	bne loc_D263                ; $D266
+	pla                         ; $D268
+	tax                         ; $D269
+	rts                         ; $D26A
 
 RunObjectPhase:  ; bank 0 in, then one of 4 jobs depending on frame_tick & 3
 	lda #$00                    ; $D26B
@@ -2223,7 +2223,7 @@ AngleToVelocity:  ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
 	sta $28                     ; $D2D3
 	rts                         ; $D2D5
 
-sub_D2D6:
+ComputeVelocity:
 	cpy #$04                    ; $D2D6
 	bne loc_D2DD                ; $D2D8
 	jmp loc_D33E                ; $D2DA  ; (not seen executing)
@@ -2296,8 +2296,8 @@ loc_D365:
 SetObjectVelocityFromAngle:
 	lda $0790,x                 ; $D392
 
-sub_D395:
-	jsr sub_D2D6                ; $D395
+SetObjectVelocity:
+	jsr ComputeVelocity         ; $D395
 	lda $25                     ; $D398
 	sta obj_dx_lo,x             ; $D39A
 	lda $26                     ; $D39D
@@ -2799,7 +2799,7 @@ dat_DA0B:
 	.byte $01                                                     ; $DA0E read
 	.byte $00, $00, $00, $00                                      ; $DA0F unread
 loc_DA13:
-	jsr sub_DA9A                ; $DA13
+	jsr FindFreeEnemySlotY      ; $DA13
 	bmi loc_DA26                ; $DA16
 	lda #$25                    ; $DA18
 	sta obj_type,y              ; $DA1A
@@ -2811,7 +2811,7 @@ loc_DA26:
 	dec $098C                   ; $DA26
 	rts                         ; $DA29
 loc_DA2A:
-	jsr sub_DA9A                ; $DA2A
+	jsr FindFreeEnemySlotY      ; $DA2A
 	bmi loc_DA42                ; $DA2D
 	lda #$26                    ; $DA2F
 	sta obj_type,y              ; $DA31
@@ -2854,7 +2854,7 @@ loc_DA7D:
 loc_DA80:
 	rts                         ; $DA80
 loc_DA81:
-	jsr sub_DA9A                ; $DA81
+	jsr FindFreeEnemySlotY      ; $DA81
 	bmi loc_DA99                ; $DA84
 	lda #$27                    ; $DA86
 	sta obj_type,y              ; $DA88
@@ -2867,7 +2867,7 @@ loc_DA81:
 loc_DA99:
 	rts                         ; $DA99  ; (not seen executing)
 
-sub_DA9A:
+FindFreeEnemySlotY:
 	ldy $8A                     ; $DA9A
 	bmi loc_DAA8                ; $DA9C
 loc_DA9E:
@@ -3148,7 +3148,7 @@ loc_DC77:
 loc_DC89:
 	ldy #$03                    ; $DC89
 	lda $0790,x                 ; $DC8B
-	jsr sub_D2D6                ; $DC8E
+	jsr ComputeVelocity         ; $DC8E
 	tya                         ; $DC91
 	pha                         ; $DC92
 	lda obj_y,x                 ; $DC93
@@ -3279,7 +3279,7 @@ dat_DD0A:
 
 ; ROM chunk $06  file offset $06010-$0700F  mapped at $E000-$EFFF
 ; fixed engine bank (4K slot $E000 is never switched)
-; coverage: 2642 code bytes (2448 seen executing), 319 data bytes read, 947 gfx, 191 never touched
+; coverage: 2642 code bytes (2488 seen executing), 319 data bytes read, 947 gfx, 191 never touched
 
 
 UpdateStatusBar:  ; alternates the score line and the lives line each frame
@@ -4077,8 +4077,8 @@ loc_E86C:
 sub_E877:
 	lda $1345                   ; $E877
 	beq loc_E880                ; $E87A
-	jsr sub_E8DC                ; $E87C  ; (not seen executing)
-	rts                         ; $E87F  ; (not seen executing)
+	jsr sub_E8DC                ; $E87C
+	rts                         ; $E87F
 loc_E880:
 	lda #$01                    ; $E880
 	sta $1345                   ; $E882
@@ -4540,23 +4540,23 @@ loc_ED65:
 	jmp loc_F6B7                ; $ED65
 
 ClearScores:
-	ldx #$00                    ; $ED68  ; (not seen executing)
-	lda #$00                    ; $ED6A  ; (not seen executing)
+	ldx #$00                    ; $ED68
+	lda #$00                    ; $ED6A
 loc_ED6C:
-	sta score_p1,x              ; $ED6C  ; (not seen executing)
-	inx                         ; $ED6F  ; (not seen executing)
-	cpx #$10                    ; $ED70  ; (not seen executing)
-	bne loc_ED6C                ; $ED72  ; (not seen executing)
-	lda #$F0                    ; $ED74  ; (not seen executing)
-	sta $138C                   ; $ED76  ; (not seen executing)
-	lda #$00                    ; $ED79  ; (not seen executing)
-	ldy #$3D                    ; $ED7B  ; (not seen executing)
+	sta score_p1,x              ; $ED6C
+	inx                         ; $ED6F
+	cpx #$10                    ; $ED70
+	bne loc_ED6C                ; $ED72
+	lda #$F0                    ; $ED74
+	sta $138C                   ; $ED76
+	lda #$00                    ; $ED79
+	ldy #$3D                    ; $ED7B
 loc_ED7D:
-	sta $1350,y                 ; $ED7D  ; (not seen executing)
-	iny                         ; $ED80  ; (not seen executing)
-	cpy #$46                    ; $ED81  ; (not seen executing)
-	bne loc_ED7D                ; $ED83  ; (not seen executing)
-	rts                         ; $ED85  ; (not seen executing)
+	sta $1350,y                 ; $ED7D
+	iny                         ; $ED80
+	cpy #$46                    ; $ED81
+	bne loc_ED7D                ; $ED83
+	rts                         ; $ED85
 	.byte $48, $18, $AD, $A6, $09, $4A, $4A, $4A, $85, $2E, $68, $18, $65, $2E, $60; $ED86 unread
 
 sub_ED95:
@@ -4868,15 +4868,15 @@ loc_EFB8:
 	cmp $1341                   ; $EFBB
 	bcc loc_EFE6                ; $EFBE
 	beq loc_EFC4                ; $EFC0
-	sec                         ; $EFC2  ; (not seen executing)
-	rts                         ; $EFC3  ; (not seen executing)
+	sec                         ; $EFC2
+	rts                         ; $EFC3
 loc_EFC4:
 	lda $133B                   ; $EFC4
 	cmp $1342                   ; $EFC7
 	bcc loc_EFE6                ; $EFCA
 	beq loc_EFD0                ; $EFCC
-	sec                         ; $EFCE  ; (not seen executing)
-	rts                         ; $EFCF  ; (not seen executing)
+	sec                         ; $EFCE
+	rts                         ; $EFCF
 loc_EFD0:
 	lda $133C                   ; $EFD0
 	cmp $1343                   ; $EFD3
@@ -4888,8 +4888,8 @@ loc_EFDC:
 	lda $133D                   ; $EFDC
 	cmp $1344                   ; $EFDF
 	bcc loc_EFE6                ; $EFE2
-	sec                         ; $EFE4  ; (not seen executing)
-	rts                         ; $EFE5  ; (not seen executing)
+	sec                         ; $EFE4
+	rts                         ; $EFE5
 loc_EFE6:
 	clc                         ; $EFE6
 	rts                         ; $EFE7
@@ -5242,6 +5242,8 @@ loc_F896:
 HideRemainingSprites:
 	lda spr_count               ; $F897
 	cmp #$40                    ; $F899
+
+ms_F89B:
 	bcs loc_F896                ; $F89B
 	ldx oam_index               ; $F89D
 	lda #$F8                    ; $F89F

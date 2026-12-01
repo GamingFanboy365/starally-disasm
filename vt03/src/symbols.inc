@@ -1,6 +1,9 @@
 ; generated from symbols.txt (RAM, registers)
 .ifndef SYMBOLS_INC
 SYMBOLS_INC = 1
+row_dma_buf              = $0100  ; 64 bytes, DMAed to the nametable
+row_buf_a                = $0430
+row_buf_b                = $0440
 PPUCTRL                  = $2000
 PPUMASK                  = $2001
 PPUSTATUS                = $2002
