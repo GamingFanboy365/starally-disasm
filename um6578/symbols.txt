@@ -35,3 +35,65 @@ ram 404F UM_DMALEN_HI
 ram 0992 lives
 
 # ---- ROM ----
+# fixed engine bank ($A000-$FFFF)
+lab E4B4 Reset
+lab DB99 NMI_Handler
+lab E58C IRQ_Handler
+lab C000 RunModule              ; load module $44 (gfx lists, palette), then call its init and main
+lab C05C LoadModulePalette      ; 64 bytes from the module header's palette pointer -> $0300
+lab C084 LoadModuleGfxA         ; DMA list A (nametable)
+lab C09C LoadModuleGfxB         ; DMA list B (CHR)
+lab FD03 SelectBank0            ; page 8K bank 0 (master tables) into $8000
+lab FD08 SelectModuleBank       ; page the current module's bank ($45) into $8000
+lab FD0D SetPrgBank             ; A = 8K bank number; writes UM_PRG0/UM_PRG1 (+ base $09A6)
+lab F7AA ClearOAM               ; all sprites to Y=$F8, then OAM DMA
+lab F7C0 AdvanceOAMRotation     ; sprite-slot rotation for flicker ($5E/$5F, step $C4)
+lab F7D0 DrawMetasprite         ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, tile+$35, attr+$36
+lab F897 HideRemainingSprites
+lab FA38 RunDMAList             ; ($16) = list of 7-byte entries [bank srclo srchi dstlo dsthi lenlo lenhi], $FF ends
+lab FA89 PrepareDMAEntry        ; first entry of ($16), not started
+lab FAC3 DMASourceInPage        ; srchi += (bank & 3) * $20
+lab F9F1 CopyBytesAddBrightness ; ($1A) -> ($1C), $1E/$1F+1 bytes, + $0991 each
+lab C5D5 InitGame               ; lives = 4, clears score state, enables IRQs
+lab C6D3 LoadStage
+lab C6DD ReadStageHeader        ; bank 0 tables $8021 (bank) and $8025-$8045 (pointers) for stage $30
+lab C17C SelectStageBank
+lab C181 LoadStagePalette
+lab C18D LoadStageGfx
+lab C19C ReadStageMapHeader
+lab C7DF InitStageScroll
+lab C840 ScriptTick             ; stage script: runs one command when the wait counter expires
+lab C855 ScriptStep             ; fetch opcode at ($84), dispatch through ScriptOpTable
+lab C869 ScriptOpTable          ; 49 handlers: $00-$1F spawn enemy types, $20-$30 control
+lab D13D ScriptSkipA            ; ($84) += A
+lab D147 ScriptSkip1            ; ($84) += 1
+lab DBFB NMI_StartQueuedDMA
+lab DC53 UploadPalette          ; DMA $0340-$037F -> UM_PALETTE
+lab E12B UpdateLivesDisplay     ; builds the lives icons in $1100 for the status bar DMA
+lab C0B4 GameMain
+lab C0DA GameLoop
+
+# RAM
+ram 0016 ptr16                  ; general pointer (metasprite, DMA list, jump vector)
+ram 0030 stage                  ; 0-3
+ram 0035 spr_tile_base          ; added to every metasprite tile
+ram 0036 spr_attr_add           ; added to every metasprite attribute
+ram 0040 cur_bank
+ram 0044 module                 ; 0 title, 1/2 other screens (see docs/game/engine.md)
+ram 0045 module_bank
+ram 0055 spr_count
+ram 0056 spr_x                  ; 16-bit
+ram 0058 spr_y                  ; 16-bit
+ram 005E oam_index
+ram 005F oam_rotation
+ram 0060 scroll_x
+ram 0062 scroll_y
+ram 0084 script_ptr             ; 16-bit
+ram 00DF ppuctrl_shadow
+ram 0300 palette_src            ; 64 bytes
+ram 0340 palette_buf            ; 64 bytes, DMAed to UM_PALETTE each NMI
+ram 0991 brightness             ; added to every palette byte on copy (fades)
+ram 0996 dma_queued
+ram 0998 nmi_flags              ; b7: main loop finished a frame
+ram 0999 frame_counter
+ram 09A6 prg_base               ; $4040 as found at reset (multicart offset)

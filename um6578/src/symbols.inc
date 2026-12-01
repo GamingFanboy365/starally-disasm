@@ -1,7 +1,30 @@
 ; generated from symbols.txt (RAM, registers)
 .ifndef SYMBOLS_INC
 SYMBOLS_INC = 1
+ptr16                    = $0016  ; general pointer (metasprite, DMA list, jump vector)
+stage                    = $0030  ; 0-3
+spr_tile_base            = $0035  ; added to every metasprite tile
+spr_attr_add             = $0036  ; added to every metasprite attribute
+cur_bank                 = $0040
+module                   = $0044  ; 0 title, 1/2 other screens (see docs/game/engine.md)
+module_bank              = $0045
+spr_count                = $0055
+spr_x                    = $0056  ; 16-bit
+spr_y                    = $0058  ; 16-bit
+oam_index                = $005E
+oam_rotation             = $005F
+scroll_x                 = $0060
+scroll_y                 = $0062
+script_ptr               = $0084  ; 16-bit
+ppuctrl_shadow           = $00DF
+palette_src              = $0300  ; 64 bytes
+palette_buf              = $0340  ; 64 bytes, DMAed to UM_PALETTE each NMI
+brightness               = $0991  ; added to every palette byte on copy (fades)
 lives                    = $0992
+dma_queued               = $0996
+nmi_flags                = $0998  ; b7: main loop finished a frame
+frame_counter            = $0999
+prg_base                 = $09A6  ; $4040 as found at reset (multicart offset)
 PPUCTRL                  = $2000
 PPUMASK                  = $2001
 PPUSTATUS                = $2002

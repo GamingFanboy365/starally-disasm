@@ -5,7 +5,7 @@
 
 Inputs
   baserom/<game>.nes            the original dump (not in git)
-  cdl/<game>.cdl                code/data log from the patched emulator (tools/furb_cdl)
+  cdl/<game>.cdl                code/data log (format: docs/cdl_format.md)
   <game>/symbols.txt            hand-maintained names and comments (see docs/CONTRIBUTING.md)
 Outputs
   <game>/src/bank_XX.s          one file per ROM chunk
@@ -52,6 +52,7 @@ class Symbols:
     def __init__(self, path):
         self.rom, self.romc, self.ram, self.ramc, self.cmt = {}, {}, {}, {}, defaultdict(list)
         self.code, self.data, self.words = set(), [], []
+        self.labs = []
         if not os.path.exists(path):
             return
         self.load(path)
@@ -67,6 +68,9 @@ class Symbols:
             body, _, comment = ln.partition(';')
             p = body.split()
             k = p[0]
+            if k == 'lab':
+                self.labs.append((p[1], p[2], comment.strip()))
+                continue
             if k == 'rom':
                 o = int(p[1], 16); self.rom[o] = p[2]
                 if comment.strip(): self.romc[o] = comment.strip()
@@ -96,6 +100,11 @@ class Disasm:
         self.base = [None] * self.nchunks
         self.kind = ['data'] * self.nchunks
         self.find_bases()
+        for addr, name, comment in self.sym.labs:
+            o = self.addr_to_off(addr)
+            self.sym.rom[o] = name
+            if comment:
+                self.sym.romc[o] = comment
 
     # ---------------------------------------------------------------- mapping
     def find_bases(self):
@@ -121,6 +130,19 @@ class Disasm:
                 self.kind[c] = 'fill'
             else:
                 self.kind[c] = 'prg'
+
+    def addr_to_off(self, spec):
+        """'C000' (fixed area) or '1C:8123' (ROM chunk $1C) -> ROM offset."""
+        if ':' in spec:
+            c, a = spec.split(':')
+            c, a = int(c, 16), int(a, 16)
+            assert self.base[c] <= a < self.base[c] + self.cs, spec
+            return c * self.cs + a - self.base[c]
+        a = int(spec, 16)
+        for c in self.g.FIXED:
+            if self.base[c] <= a < self.base[c] + self.cs:
+                return c * self.cs + a - self.base[c]
+        raise ValueError('%s is not in a fixed bank; use chunk:addr' % spec)
 
     def op(self, o):
         """Opcode byte at o as the CPU sees it (VT03 Jungletac carts scramble opcode bits)."""

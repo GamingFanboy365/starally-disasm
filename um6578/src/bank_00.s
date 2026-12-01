@@ -728,10 +728,10 @@ sub_00_8570:
 	beq loc_00_85AA             ; $8572
 	lda $25                     ; $8574  ; (not seen executing)
 	clc                         ; $8576  ; (not seen executing)
-	adc $62                     ; $8577  ; (not seen executing)
+	adc scroll_y                ; $8577  ; (not seen executing)
 	tay                         ; $8579  ; (not seen executing)
 	lda #$00                    ; $857A  ; (not seen executing)
-	adc $DF                     ; $857C  ; (not seen executing)
+	adc ppuctrl_shadow          ; $857C  ; (not seen executing)
 	lsr a                       ; $857E  ; (not seen executing)
 	bcs loc_00_85AB             ; $857F  ; (not seen executing)
 	tya                         ; $8581  ; (not seen executing)
@@ -743,7 +743,7 @@ sub_00_8570:
 	ldy #$08                    ; $8589  ; (not seen executing)
 	sty $26                     ; $858B  ; (not seen executing)
 	clc                         ; $858D  ; (not seen executing)
-	adc $60                     ; $858E  ; (not seen executing)
+	adc scroll_x                ; $858E  ; (not seen executing)
 	bcs loc_00_8596             ; $8590  ; (not seen executing)
 	cmp #$F0                    ; $8592  ; (not seen executing)
 	bcc loc_00_859E             ; $8594  ; (not seen executing)
@@ -1326,15 +1326,15 @@ loc_00_8A2B:
 	and #$0F                    ; $8A2B
 	tax                         ; $8A2D
 	lda dat_00_8A44,x           ; $8A2E
-	sta $35                     ; $8A31
+	sta spr_tile_base           ; $8A31
 	lda dat_00_8A54,x           ; $8A33
-	sta $36                     ; $8A36
+	sta spr_attr_add            ; $8A36
 	lda ($25),y                 ; $8A38
-	sta $16                     ; $8A3A
+	sta ptr16                   ; $8A3A
 	iny                         ; $8A3C
 	lda ($25),y                 ; $8A3D
 	sta $17                     ; $8A3F
-	jmp loc_F7D0                ; $8A41
+	jmp DrawMetasprite          ; $8A41
 dat_00_8A44:
 	.byte $00, $00, $00                                           ; $8A44 read
 	.byte $00                                                     ; $8A47 unread

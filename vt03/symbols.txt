@@ -31,3 +31,13 @@ ram 4169 VT_ENCRYPT        ; Jungletac: b0=1 disables opcode scrambling (never w
 ram 6810 lives             ; indexed by player
 
 # ---- ROM ----
+
+# carried over from um6578 by tools/match.py
+lab ED92     IRQ_Handler           
+lab F7C6     AdvanceOAMRotation    ; sprite-slot rotation for flicker ($5E/$5F, step $C4)
+lab F7EB     DrawMetasprite        ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, tile+$35, attr+$36
+lab F8A9     HideRemainingSprites  
+lab F997     CopyBytesAddBrightness; ($1A) -> ($1C), $1E/$1F+1 bytes, + $0991 each
+lab C281     ReadStageMapHeader    
+lab CB90     ScriptTick            ; stage script: runs one command when the wait counter expires
+lab CBA5     ScriptStep            ; fetch opcode at ($84), dispatch through ScriptOpTable

@@ -1311,7 +1311,7 @@ loc_1C_8A30:
 	iny                         ; $8A3C
 	lda ($25),y                 ; $8A3D
 	sta $17                     ; $8A3F
-	jmp loc_F7EB                ; $8A41
+	jmp DrawMetasprite          ; $8A41
 dat_1C_8A44:
 	.byte $00                                                     ; $8A44 unread
 	.byte $01, $02, $03                                           ; $8A45 read

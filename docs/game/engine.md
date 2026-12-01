@@ -1,0 +1,128 @@
+# Star Ally engine overview
+
+Addresses are the UM6578 build unless noted; the VT03 build has the same structure with
+RAM relocated (much of the state moved to PRG-RAM at `$6000-$7FFF`) and its own video code.
+Names refer to `um6578/symbols.txt`.
+
+## Boot
+
+`Reset` (`$E4B4`) silences the PPU, waits two vblanks, performs the UM6578 handshake
+(`$4031` ← `$65`,`$76`; `$4020` ← `$80`), fills the palette with `$0F`, clears all 8 KiB of
+work RAM and records the PRG base bank (`$4040` at power-on → `prg_base`, `$09A6`). Then:
+
+```
+E575: lda #0 / sta module        ; module 0 = boot screens
+      jsr RunModule
+      jsr sub_ED2A               ; title menu; carry set = go round again
+      bcs E575
+      jmp GameMain               ; $C0B4
+```
+
+## Modules (screens)
+
+A *module* is a self-contained screen with its own nametable, CHR and palette. The master
+tables live at the start of 8 KiB bank 0 (paged in with `SelectBank0`):
+
+| Table | Entry | Meaning |
+|-------|-------|---------|
+| `$8000+m` | byte | 8 KiB bank holding the module's data and code |
+| `$8003+2m` | word | init routine (called with the module bank paged in) |
+| `$8009+2m` | word | main routine |
+| `$800F+2m` | word | DMA list A (nametable) |
+| `$8015+2m` | word | DMA list B (patterns) |
+| `$801B+2m` | word | 64-byte palette |
+
+`RunModule` clears OAM, pages in the module bank, copies the palette to `palette_src`
+(`$0300`), runs both DMA lists, then calls init and main through `jmp (ptr16)` with a return
+address pushed by hand. There are three modules, all in bank 9:
+
+| m | Nametable (ROM) | Patterns | Used for |
+|---|-----------------|----------|----------|
+| 0 | `$12000` | `$10000` (4 KiB) + `$06B60` | boot / logo / story |
+| 1 | `$127DE` | `$11000-$11E80` | title |
+| 2 | `$12FBC` | `$0F000-$0FFFF` + `$138E1` | ranking / ending |
+
+(the last column is provisional — it comes from comparing the loaded nametables with
+screenshots and still has to be confirmed against the code)
+
+## DMA lists
+
+Graphics never go through `$2007`: everything is moved by the UM6578 DMA unit from lists of
+7-byte entries terminated by `$FF`:
+
+```
+.byte bank           ; 8 KiB ROM bank of the source (DMA page = bank/4 + prg_base/8)
+.word src            ; $8000-$9FFF; DMASourceInPage adds (bank & 3) * $2000
+.word dst            ; PPU address
+.word length - 1
+```
+
+`RunDMAList` runs a whole list during forced blank. `PrepareDMAEntry` only loads the
+registers of the first entry and sets `dma_queued`; the NMI (`NMI_StartQueuedDMA`) starts
+it in the next vblank — the stage script uses this to stream new graphics mid-stage.
+
+## The frame
+
+`GameLoop` (`$C0DA`) runs the game logic once, then sets bit 7 of `nmi_flags`. The NMI
+handler re-arms the scanline timer, and **only if bit 7 is set** does the expensive work:
+queued DMA, palette upload (`UploadPalette`: `$0340` → `$2040`), status bar
+(`sub_E000`), OAM DMA. Scroll and `PPUMASK` are written every NMI regardless, so a slow
+frame drops a logic update but never corrupts the display.
+
+## Stages
+
+`stage` (`$30`) is 0-3. `ReadStageHeader` reads bank 0:
+
+| Table | Per stage | Copied to |
+|-------|-----------|-----------|
+| `$8021+s` | 8 KiB bank of the stage data (`04 04 05 05`) | `$33` |
+| `$8025+2s` | map stream header | `$00/$01` |
+| `$802D+2s` | (map data) | `$02/$03` |
+| `$8035+2s` | (map data) | `$04/$05` |
+| `$803D+2s` | DMA list (stage 0) / table of DMA lists (stages 1-3, used by script op `$27`) | `$06/$07` |
+| `$8045+2s` | palette | `$08/$09` |
+
+Only stage 0 is entered through `LoadStage`; the later stages are switched to *by the stage
+script itself* (opcode `$26`), which is why their graphics tables are indexed instead of
+loaded whole.
+
+## Stage script
+
+Enemy waves, scroll speed, palette changes, graphics streaming and stage changes are all
+driven by a bytecode script at `script_ptr` (`$84`). `ScriptTick` (`$C840`) counts down a wait
+timer and then calls `ScriptStep`, which dispatches through `ScriptOpTable` (49 entries):
+
+| Opcode | Handler | Meaning (so far) |
+|--------|---------|------------------|
+| `$00-$11`, `$16-$1F` | `$C8CB-$CAE4` | spawn an enemy formation: each handler points `$2D/$2E` at a parameter block right after itself and jumps to the spawner (`$CE68`). `$12-$15` reuse the handlers of `$01/$02/$04/$05`, `$16-$1F` all use `$00`. |
+| `$26` | `$CCF5` | change stage: `stage` = arg, reload header, map, palette |
+| `$27` | `$CD10` | queue DMA list *arg* from the stage's DMA-list table |
+| `$28` | `$CD2D` | copy `$0300` → `$0340` (apply palette) |
+| `$2E` | `$D147` | no-op (skip one byte) |
+| others | | wait, loop, call/return, scroll control — being documented |
+
+Script data is stored in the fixed area as well as in the stage banks — for instance the
+first kilobyte at `$F000` is script bytes, not code (see `bank_02.s`).
+
+## Sprites
+
+`DrawMetasprite` (`$F7D0`) draws one metasprite from `ptr16`:
+
+```
+.byte dy, tile, attr, dx     ; repeated; dy/dx signed, relative to spr_x/spr_y (16-bit)
+.byte $80                    ; end
+```
+
+Pieces that fall off-screen are skipped individually. `spr_tile_base` (`$35`) and
+`spr_attr_add` (`$36`) are added to every piece (used for palette flashes and shared
+animations). Hardware sprite slots are handed out starting at `oam_index`, stepping by
+`$C4` (49 slots) each piece — combined with `AdvanceOAMRotation` changing the start
+every frame this spreads flicker evenly when more than 8 sprites share a line.
+`HideRemainingSprites` parks the unused slots at Y=`$F8`.
+
+## Lives and status bar
+
+`lives` (`$0992`) starts at 4 (`InitGame`). The player-death code in bank 0
+(`$83BC`, `dec lives`) is the only `dec` of it in the ROM. `UpdateLivesDisplay` builds the
+status bar icons in `$1100`, and `sub_E000` DMAs `$1101` (13 bytes) and `$1300` (16 bytes) into
+the status rows.

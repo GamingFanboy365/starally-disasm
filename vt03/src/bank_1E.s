@@ -257,12 +257,12 @@ loc_C1C3:
 	jsr sub_E9D5                ; $C1D8
 	lda #$00                    ; $C1DB
 	sta $55                     ; $C1DD
-	jsr sub_F7C6                ; $C1DF
+	jsr AdvanceOAMRotation      ; $C1DF
 	jsr sub_C6A1                ; $C1E2
 	jsr sub_D3B4                ; $C1E5
-	jsr sub_F8A9                ; $C1E8
+	jsr HideRemainingSprites    ; $C1E8
 	jsr sub_D7AF                ; $C1EB
-	jsr sub_CB90                ; $C1EE
+	jsr ScriptTick              ; $C1EE
 	jsr sub_C6B5                ; $C1F1
 	lda #$01                    ; $C1F4
 	sta $6816                   ; $C1F6
@@ -327,7 +327,7 @@ sub_C272:
 	jsr sub_FA39                ; $C27D
 	rts                         ; $C280
 
-sub_C281:
+ReadStageMapHeader:
 	jsr sub_C674                ; $C281
 	ldy #$00                    ; $C284
 	lda ($00),y                 ; $C286
@@ -1197,7 +1197,7 @@ sub_C97D:
 
 sub_C9BB:
 	jsr sub_C674                ; $C9BB
-	jsr sub_C281                ; $C9BE
+	jsr ReadStageMapHeader      ; $C9BE
 	jsr sub_CAAF                ; $C9C1
 	jsr sub_C264                ; $C9C4
 	jsr sub_C29D                ; $C9C7
@@ -1323,7 +1323,7 @@ loc_CB8D:
 loc_CB8F:
 	rts                         ; $CB8F
 
-sub_CB90:
+ScriptTick:  ; stage script: runs one command when the wait counter expires
 	lda $86                     ; $CB90
 	beq loc_CB8F                ; $CB92
 	lda $32                     ; $CB94
@@ -1334,7 +1334,8 @@ sub_CB90:
 	bne loc_CB8F                ; $CB9F
 	lda $89                     ; $CBA1
 	bne loc_CB8D                ; $CBA3
-loc_CBA5:
+
+ScriptStep:  ; fetch opcode at ($84), dispatch through ScriptOpTable
 	ldy #$00                    ; $CBA5
 	lda ($84),y                 ; $CBA7
 	iny                         ; $CBA9
@@ -1636,7 +1637,7 @@ loc_CE69:
 	sta $30                     ; $CE6B  ; (not seen executing)
 	jsr sub_C66C                ; $CE6D  ; (not seen executing)
 	jsr sub_C97D                ; $CE70  ; (not seen executing)
-	jsr sub_C281                ; $CE73  ; (not seen executing)
+	jsr ReadStageMapHeader      ; $CE73  ; (not seen executing)
 	jsr sub_CAAF                ; $CE76  ; (not seen executing)
 	jsr sub_C272                ; $CE79  ; (not seen executing)
 	lda #$02                    ; $CE7C  ; (not seen executing)
@@ -2045,12 +2046,12 @@ loc_D153:
 	adc #$00                    ; $D166
 	sta $85                     ; $D168
 	sta $DA,x                   ; $D16A
-	jmp loc_CBA5                ; $D16C
+	jmp ScriptStep              ; $D16C
 loc_D16F:
 	dec $88                     ; $D16F
 	lda #$01                    ; $D171
 	jsr loc_D18B                ; $D173
-	jmp loc_CBA5                ; $D176
+	jmp ScriptStep              ; $D176
 loc_D179:
 	ldx $88                     ; $D179
 	dex                         ; $D17B
@@ -2060,7 +2061,7 @@ loc_D179:
 	sta $84                     ; $D182
 	lda $DA,x                   ; $D184
 	sta $85                     ; $D186
-	jmp loc_CBA5                ; $D188
+	jmp ScriptStep              ; $D188
 loc_D18B:
 	clc                         ; $D18B
 	adc $84                     ; $D18C
@@ -3394,11 +3395,11 @@ loc_E14A:
 	jsr sub_F8C7                ; $E159
 loc_E15C:
 	jsr sub_E44C                ; $E15C
-	jsr sub_F7C6                ; $E15F
+	jsr AdvanceOAMRotation      ; $E15F
 	lda #$00                    ; $E162
 	sta $55                     ; $E164
 	jsr sub_E318                ; $E166
-	jsr sub_F8A9                ; $E169
+	jsr HideRemainingSprites    ; $E169
 	lda #$01                    ; $E16C
 	sta $6816                   ; $E16E
 	lda $6820                   ; $E171
@@ -3886,7 +3887,7 @@ sub_E656:
 	sta $1F                     ; $E680  ; (not seen executing)
 	lda #$00                    ; $E682  ; (not seen executing)
 	sta $0F                     ; $E684  ; (not seen executing)
-	jsr sub_F997                ; $E686  ; (not seen executing)
+	jsr CopyBytesAddBrightness  ; $E686  ; (not seen executing)
 	rts                         ; $E689  ; (not seen executing)
 	.byte $09, $04, $81, $00, $60, $80, $01, $FF                  ; $E68A unread
 
@@ -5085,7 +5086,7 @@ sub_F79D:
 	jsr sub_FA8B                ; $F7C2
 	rts                         ; $F7C5
 
-sub_F7C6:
+AdvanceOAMRotation:  ; sprite-slot rotation for flicker ($5E/$5F, step $C4)
 	lda $5F                     ; $F7C6
 	clc                         ; $F7C8
 	adc #$4C                    ; $F7C9
@@ -5106,10 +5107,11 @@ sub_F7D5:
 	sta $16                     ; $F7E0
 	lda $8001,y                 ; $F7E2
 	sta $17                     ; $F7E5
-	jmp loc_F7EB                ; $F7E7
+	jmp DrawMetasprite          ; $F7E7
 loc_F7EA:
 	rts                         ; $F7EA
-loc_F7EB:
+
+DrawMetasprite:  ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, tile+$35, attr+$36
 	lda $55                     ; $F7EB
 	cmp #$40                    ; $F7ED
 	bcs loc_F7EA                ; $F7EF
@@ -5224,7 +5226,7 @@ loc_F8A4:
 loc_F8A8:
 	rts                         ; $F8A8
 
-sub_F8A9:
+HideRemainingSprites:
 	lda $55                     ; $F8A9
 	cmp #$40                    ; $F8AB
 	bcs loc_F8A8                ; $F8AD
@@ -5239,7 +5241,7 @@ sub_F8A9:
 	clc                         ; $F8BF
 	adc #$01                    ; $F8C0
 	sta $55                     ; $F8C2
-	jmp sub_F8A9                ; $F8C4
+	jmp HideRemainingSprites    ; $F8C4
 
 sub_F8C7:
 	ldx #$00                    ; $F8C7
@@ -5332,7 +5334,7 @@ loc_F97F:
 	bcs loc_F97F                ; $F994
 	rts                         ; $F996
 
-sub_F997:
+CopyBytesAddBrightness:  ; ($1A) -> ($1C), $1E/$1F+1 bytes, + $0991 each
 	ldy #$00                    ; $F997  ; (not seen executing)
 loc_F999:
 	lda ($1A),y                 ; $F999  ; (not seen executing)

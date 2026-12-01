@@ -2,4 +2,4 @@ build/
 baserom/*.nes
 *.pyc
 __pycache__/
-/emu/
+/emu
