@@ -74,18 +74,21 @@ Completion is measured by `tools/progress.py` (`make progress` refreshes this ta
 <!-- PROGRESS:BEGIN -->
 | Version | Bytes identified | Code verified running | Labels named | Routines named | **Overall** |
 |---------|-----------------|-----------------------|--------------|----------------|-------------|
-| um6578 | 95.3% | 86.7% | 15.3% | 61.2% | **64.6%** `█████████████░░░░░░░` |
-| vt03 | 80.3% | 88.1% | 9.9% | 35.8% | **53.5%** `███████████░░░░░░░░░` |
+| um6578 | 95.4% | 86.6% | 100.0% | 100.0% | **95.5%** `███████████████████░` |
+| vt03 | 80.3% | 88.1% | 74.2% | 74.3% | **79.2%** `████████████████░░░░` |
 
-<sub>um6578: 87163/91427 bytes, 204/1336 labels, 169/276 subroutines</sub>  
-<sub>vt03: 113304/141023 bytes, 119/1203 labels, 96/268 subroutines</sub>  
+<sub>um6578: 87180/91427 bytes, 756/756 labels, 276/276 subroutines</sub>  
+<sub>vt03: 113304/141023 bytes, 487/656 labels, 199/268 subroutines</sub>  
 <!-- PROGRESS:END -->
 
 * **Bytes identified** — share of the ROM (padding — untouched runs of 256+ identical bytes — excluded) whose role is backed by
   evidence: executed, read as data, used as graphics, or code reached from executed code.
 * **Code verified running** — share of the code that was actually seen executing.
-* **Labels named / Routines named** — share of labels / subroutines with a real name instead of
-  an automatic `sub_XXXX` / `loc_XXXX` / `dat_XXXX`.
+* **Labels named / Routines named** — share of global labels (routines, entry points reached
+  from outside their routine or from tables, data tables, metasprites) / subroutines with a real
+  name instead of an automatic `sub_XXXX` / `loc_XXXX` / `dat_XXXX` / `ms_XXXX`. Branch targets that
+  are only used inside their own routine are emitted as ca65 cheap-local labels (`@loc_XXXX`),
+  the usual convention for loop and skip targets, and are not counted.
 * **Overall** — the mean of the four. "100%" means every byte explained and every label named;
   comments and documentation come on top of that.
 

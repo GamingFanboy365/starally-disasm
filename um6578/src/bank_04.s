@@ -62,7 +62,8 @@ LoadModulePalette:  ; 64 bytes from the module header's palette pointer -> $0300
 	lda $801B,y                 ; $C064
 	pha                         ; $C067
 	jsr SelectModuleBank        ; $C068
-loc_C06B:
+
+CopyPaletteFromStack:  ; pops a palette pointer pushed by the caller, copies 64 bytes to palette_src
 	pla                         ; $C06B
 	sta $1A                     ; $C06C
 	pla                         ; $C06E
@@ -105,7 +106,8 @@ LoadModuleGfxB:  ; DMA list B (CHR)
 
 GameMain:
 	jsr LoadHUDGfx              ; $C0B4
-loc_C0B7:
+
+StartGame:  ; (re)entry for each player's game: gfx, InitGame, stage 1, fade in
 	jsr LoadGameGfx             ; $C0B7
 	jsr InitGame                ; $C0BA
 	jsr LoadStage               ; $C0BD
@@ -124,9 +126,9 @@ GameLoop:
 	jsr WaitForNMI              ; $C0DA
 	jsr UpdateRandom            ; $C0DD
 	lda $098E                   ; $C0E0
-	beq loc_C0E8                ; $C0E3
+	beq @loc_C0E8               ; $C0E3
 	jsr ReadJoypads             ; $C0E5
-loc_C0E8:
+@loc_C0E8:
 	jsr CheckPause              ; $C0E8
 	jsr UpdateScroll            ; $C0EB
 	lda #$00                    ; $C0EE
@@ -137,25 +139,25 @@ loc_C0E8:
 	jsr RunObjectPhase          ; $C0FB
 	jsr HideRemainingSprites    ; $C0FE
 	jsr StubRts1                ; $C101
-	jsr sub_D667                ; $C104
+	jsr UpdateCollisions        ; $C104
 	jsr RunStageScript          ; $C107
 	jsr StubRts2                ; $C10A
 	jsr BuildStatusBar          ; $C10D
 	jsr StartObjectGfxDMA       ; $C110
 	jsr RunPaletteEffect        ; $C113
-	jsr sub_DC22                ; $C116
+	jsr RunStageTimer           ; $C116
 	lda nmi_flags               ; $C119
 	ora #$80                    ; $C11C
 	sta nmi_flags               ; $C11E
 	lda $31                     ; $C121
-	bne loc_C128                ; $C123
+	bne @loc_C128               ; $C123
 	jmp GameLoop                ; $C125
-loc_C128:
+@loc_C128:
 	lda #$00                    ; $C128
 	sta $09A1                   ; $C12A
 	sta $09A0                   ; $C12D
 	sta $31                     ; $C130
-	jsr sub_D707                ; $C132
+	jsr KillAllObjects          ; $C132
 	lda #$FE                    ; $C135
 	sta sound_request           ; $C137
 	jsr CallSoundDriver         ; $C13A
@@ -164,29 +166,29 @@ loc_C128:
 	sta scroll_x                ; $C142
 	sta scroll_y                ; $C144
 	lda $09A4                   ; $C146
-	beq loc_C152                ; $C149
+	beq @loc_C152               ; $C149
 	lda #$02                    ; $C14B
 	sta module                  ; $C14D
 	jsr RunModule               ; $C14F
-loc_C152:
+@loc_C152:
 	lda #$01                    ; $C152
 	sta module                  ; $C154
 	jsr RunModule               ; $C156
-	jsr sub_D25F                ; $C159
+	jsr ClearObjectFlagBits     ; $C159
 	lda $099D                   ; $C15C
-	beq loc_C16E                ; $C15F
+	beq @loc_C16E               ; $C15F
 	lda cur_player              ; $C161
 	cmp #$00                    ; $C164
-	bne loc_C16E                ; $C166
+	bne @loc_C16E               ; $C166
 	inc cur_player              ; $C168
-	jmp loc_C0B7                ; $C16B
-loc_C16E:
+	jmp StartGame               ; $C16B
+@loc_C16E:
 	jsr ClearScores             ; $C16E
 	lda #$00                    ; $C171
 	sta PPUCTRL                 ; $C173
 	ldx #$FF                    ; $C176
 	txs                         ; $C178
-	jmp loc_E575                ; $C179
+	jmp TitleLoop               ; $C179
 
 SelectStageBank:
 	lda $33                     ; $C17C
@@ -198,7 +200,7 @@ LoadStagePalette:
 	pha                         ; $C186
 	lda $08                     ; $C187
 	pha                         ; $C189
-	jmp loc_C06B                ; $C18A
+	jmp CopyPaletteFromStack    ; $C18A
 
 LoadStageGfx:
 	jsr SelectStageBank         ; $C18D
@@ -234,7 +236,7 @@ FillStageScreen:  ; draws the whole first screen of a stage, row by row
 	sta $0404                   ; $C1C3
 	lda fill_x+1                ; $C1C6
 	sta $0405                   ; $C1C9
-loc_C1CC:
+@loc_C1CC:
 	lda #$20                    ; $C1CC
 	sta $0407                   ; $C1CE
 	lda $0404                   ; $C1D1
@@ -242,13 +244,13 @@ loc_C1CC:
 	lda $0405                   ; $C1D7
 	sta fill_x+1                ; $C1DA
 	jsr SetRowDMATarget         ; $C1DD
-loc_C1E0:
+@loc_C1E0:
 	jsr ReadMapCell             ; $C1E0
 	jsr LookupMetatile          ; $C1E3
 	jsr PickMetatileQuarter     ; $C1E6
 	jsr StoreRowEntry           ; $C1E9
 	dec $0407                   ; $C1EC
-	beq loc_C205                ; $C1EF
+	beq @loc_C205               ; $C1EF
 	lda fill_x                  ; $C1F1
 	clc                         ; $C1F4
 	adc #$08                    ; $C1F5
@@ -256,14 +258,14 @@ loc_C1E0:
 	lda fill_x+1                ; $C1FA
 	adc #$00                    ; $C1FD
 	sta fill_x+1                ; $C1FF
-	jmp loc_C1E0                ; $C202
-loc_C205:
+	jmp @loc_C1E0               ; $C202
+@loc_C205:
 	lda #$01                    ; $C205
 	sta $0425                   ; $C207
 	jsr NMI_UploadRow           ; $C20A
 	jsr WaitVBlank              ; $C20D
 	dec $0408                   ; $C210
-	beq loc_C229                ; $C213
+	beq @loc_C229               ; $C213
 	lda fill_y                  ; $C215
 	clc                         ; $C218
 	adc #$08                    ; $C219
@@ -271,8 +273,8 @@ loc_C205:
 	lda fill_y+1                ; $C21E
 	adc #$00                    ; $C221
 	sta fill_y+1                ; $C223
-	jmp loc_C1CC                ; $C226
-loc_C229:
+	jmp @loc_C1CC               ; $C226
+@loc_C229:
 	rts                         ; $C229
 
 LookupMetatile:  ; metatile number -> its 4 entries ($04 table, 8 bytes per metatile)
@@ -388,7 +390,7 @@ UpdateScroll:  ; per frame: advance scroll by scroll_speed, build new rows/colum
 	lda $0421                   ; $C2EB
 	and #$7F                    ; $C2EE
 	ora $0420                   ; $C2F0
-	beq loc_C30A                ; $C2F3
+	beq @loc_C30A               ; $C2F3
 	jsr ScrollHorizontal        ; $C2F5  ; (not seen executing)
 	lda $0420                   ; $C2F8  ; (not seen executing)
 	sec                         ; $C2FB  ; (not seen executing)
@@ -397,11 +399,11 @@ UpdateScroll:  ; per frame: advance scroll by scroll_speed, build new rows/colum
 	lda $0421                   ; $C302  ; (not seen executing)
 	sbc #$00                    ; $C305  ; (not seen executing)
 	sta $0421                   ; $C307  ; (not seen executing)
-loc_C30A:
+@loc_C30A:
 	lda $0423                   ; $C30A
 	and #$7F                    ; $C30D
 	ora $0422                   ; $C30F
-	beq loc_C329                ; $C312
+	beq @loc_C329               ; $C312
 	jsr ScrollVertical          ; $C314
 	lda $0422                   ; $C317
 	sec                         ; $C31A
@@ -410,7 +412,7 @@ loc_C30A:
 	lda $0423                   ; $C321
 	sbc #$00                    ; $C324
 	sta $0423                   ; $C326
-loc_C329:
+@loc_C329:
 	jsr CheckNewRowColumn       ; $C329
 	rts                         ; $C32C
 
@@ -422,34 +424,34 @@ CheckNewRowColumn:
 CheckNewColumn:
 	lda $041A                   ; $C334
 	cmp $041C                   ; $C337
-	beq loc_C33F                ; $C33A
+	beq @loc_C33F               ; $C33A
 	jsr BuildNewColumn          ; $C33C  ; (not seen executing)
-loc_C33F:
+@loc_C33F:
 	rts                         ; $C33F
 
 CheckNewRow:
 	lda $041B                   ; $C340
 	cmp $041D                   ; $C343
-	beq loc_C34B                ; $C346
+	beq @loc_C34B               ; $C346
 	jsr BuildNewRow             ; $C348
-loc_C34B:
+@loc_C34B:
 	rts                         ; $C34B
 
 ScrollHorizontal:  ; sign of $0421 picks right/left (never used: the game only scrolls vertically)
 	lda $0421                   ; $C34C  ; (not seen executing)
-	bmi loc_C355                ; $C34F  ; (not seen executing)
+	bmi @loc_C355               ; $C34F  ; (not seen executing)
 	jsr ScrollRight             ; $C351  ; (not seen executing)
 	rts                         ; $C354  ; (not seen executing)
-loc_C355:
+@loc_C355:
 	jsr ScrollLeft              ; $C355  ; (not seen executing)
 	rts                         ; $C358  ; (not seen executing)
 
 ScrollVertical:
 	lda $0423                   ; $C359
-	bmi loc_C362                ; $C35C
+	bmi @loc_C362               ; $C35C
 	jsr ScrollDown              ; $C35E  ; (not seen executing)
 	rts                         ; $C361  ; (not seen executing)
-loc_C362:
+@loc_C362:
 	jsr ScrollUp                ; $C362
 	rts                         ; $C365
 
@@ -509,10 +511,10 @@ BuildNewColumn:  ; (never used)
 	lda $041A                   ; $C3BE  ; (not seen executing)
 	sta $041C                   ; $C3C1  ; (not seen executing)
 	lda $0421                   ; $C3C4  ; (not seen executing)
-	bpl loc_C3CD                ; $C3C7  ; (not seen executing)
+	bpl @loc_C3CD               ; $C3C7  ; (not seen executing)
 	jsr BuildColumnLeft         ; $C3C9  ; (not seen executing)
 	rts                         ; $C3CC  ; (not seen executing)
-loc_C3CD:
+@loc_C3CD:
 	jsr BuildColumnRight        ; $C3CD  ; (not seen executing)
 	rts                         ; $C3D0  ; (not seen executing)
 
@@ -524,34 +526,35 @@ BuildColumnRight:
 	lda $61                     ; $C3D9  ; (not seen executing)
 	adc #$00                    ; $C3DB  ; (not seen executing)
 	sta fill_x+1                ; $C3DD  ; (not seen executing)
-	jmp loc_C3ED                ; $C3E0  ; (not seen executing)
+	jmp SetFillCursorY          ; $C3E0  ; (not seen executing)
 
 BuildColumnLeft:
 	lda scroll_x                ; $C3E3  ; (not seen executing)
 	sta fill_x                  ; $C3E5  ; (not seen executing)
 	lda $61                     ; $C3E8  ; (not seen executing)
 	sta fill_x+1                ; $C3EA  ; (not seen executing)
-loc_C3ED:
+
+SetFillCursorY:
 	lda scroll_y                ; $C3ED  ; (not seen executing)
 	sta fill_y                  ; $C3EF  ; (not seen executing)
 	lda $63                     ; $C3F2  ; (not seen executing)
 	sta fill_y+1                ; $C3F4  ; (not seen executing)
-	jmp loc_C400                ; $C3F7  ; (not seen executing)
-loc_C3FA:
+	jmp @loc_C400               ; $C3F7  ; (not seen executing)
+@loc_C3FA:
 	lda #$01                    ; $C3FA  ; (not seen executing)
 	sta $0426                   ; $C3FC  ; (not seen executing)
 	rts                         ; $C3FF  ; (not seen executing)
-loc_C400:
+@loc_C400:
 	lda #$20                    ; $C400  ; (not seen executing)
 	sta $0408                   ; $C402  ; (not seen executing)
-loc_C405:
+@loc_C405:
 	jsr ReadMapCell             ; $C405  ; (not seen executing)
 	jsr LookupMetatile          ; $C408  ; (not seen executing)
 	jsr PickMetatileQuarter     ; $C40B  ; (not seen executing)
 	jsr CalcColumnVRAMAddr      ; $C40E  ; (not seen executing)
 	jsr StoreColumnEntry        ; $C411  ; (not seen executing)
 	dec $0408                   ; $C414  ; (not seen executing)
-	beq loc_C3FA                ; $C417  ; (not seen executing)
+	beq @loc_C3FA               ; $C417  ; (not seen executing)
 	lda fill_y                  ; $C419  ; (not seen executing)
 	clc                         ; $C41C  ; (not seen executing)
 	adc #$08                    ; $C41D  ; (not seen executing)
@@ -559,7 +562,7 @@ loc_C405:
 	lda fill_y+1                ; $C422  ; (not seen executing)
 	adc #$00                    ; $C425  ; (not seen executing)
 	sta fill_y+1                ; $C427  ; (not seen executing)
-	jmp loc_C405                ; $C42A  ; (not seen executing)
+	jmp @loc_C405               ; $C42A  ; (not seen executing)
 
 PickMetatileQuarter:  ; bits 3 of x/y select one of the metatile's four 8x8 entries
 	lda fill_x                  ; $C42D
@@ -596,12 +599,13 @@ StoreColumnEntry:  ; (never used)
 	lda $0419                   ; $C46A  ; (not seen executing)
 	sta $0143,x                 ; $C46D  ; (not seen executing)
 	rts                         ; $C470  ; (not seen executing)
-loc_C471:
+
+NMI_UploadRow_Done:
 	rts                         ; $C471
 
 NMI_UploadRow:  ; DMA the 64-byte row buffer $0440 to the nametable
 	lda $0425                   ; $C472
-	beq loc_C471                ; $C475
+	beq NMI_UploadRow_Done      ; $C475
 	lda #$00                    ; $C477
 	sta $0425                   ; $C479
 	lda #$40                    ; $C47C
@@ -625,10 +629,10 @@ BuildNewRow:
 	lda $041B                   ; $C4A4
 	sta $041D                   ; $C4A7
 	lda $0423                   ; $C4AA
-	bpl loc_C4B3                ; $C4AD
+	bpl @loc_C4B3               ; $C4AD
 	jsr BuildRowAbove           ; $C4AF
 	rts                         ; $C4B2
-loc_C4B3:
+@loc_C4B3:
 	jsr BuildRowBelow           ; $C4B3  ; (not seen executing)
 	rts                         ; $C4B6  ; (not seen executing)
 
@@ -640,21 +644,23 @@ BuildRowBelow:
 	lda $63                     ; $C4BF  ; (not seen executing)
 	adc #$00                    ; $C4C1  ; (not seen executing)
 	sta fill_y+1                ; $C4C3  ; (not seen executing)
-	jmp loc_C4D3                ; $C4C6  ; (not seen executing)
+	jmp SetFillCursorXAndBuildRow; $C4C6  ; (not seen executing)
 
 BuildRowAbove:
 	lda scroll_y                ; $C4C9
 	sta fill_y                  ; $C4CB
 	lda $63                     ; $C4CE
 	sta fill_y+1                ; $C4D0
-loc_C4D3:
+
+SetFillCursorXAndBuildRow:
 	lda scroll_x                ; $C4D3
 	sta fill_x                  ; $C4D5
 	lda $61                     ; $C4D8
 	sta fill_x+1                ; $C4DA
 	jsr BuildRowBuffer          ; $C4DD
 	rts                         ; $C4E0
-loc_C4E1:
+
+QueueRowUpload:
 	lda #$01                    ; $C4E1
 	sta $0425                   ; $C4E3
 	rts                         ; $C4E6
@@ -663,13 +669,13 @@ BuildRowBuffer:  ; 32 entries -> $0440
 	jsr SetRowDMATarget         ; $C4E7
 	lda #$20                    ; $C4EA
 	sta $0407                   ; $C4EC
-loc_C4EF:
+@loc_C4EF:
 	jsr ReadMapCell             ; $C4EF
 	jsr LookupMetatile          ; $C4F2
 	jsr PickMetatileQuarter     ; $C4F5
 	jsr StoreRowEntry           ; $C4F8
 	dec $0407                   ; $C4FB
-	beq loc_C4E1                ; $C4FE
+	beq QueueRowUpload          ; $C4FE
 	lda fill_x                  ; $C500
 	clc                         ; $C503
 	adc #$08                    ; $C504
@@ -677,7 +683,7 @@ loc_C4EF:
 	lda fill_x+1                ; $C509
 	adc #$00                    ; $C50C
 	sta fill_x+1                ; $C50E
-	jmp loc_C4EF                ; $C511
+	jmp @loc_C4EF               ; $C511
 
 SetRowDMATarget:
 	lda #$40                    ; $C514
@@ -718,38 +724,39 @@ ApplyPaletteAndPPUCtrl:
 
 CopyPaletteToBuffer:  ; palette_src -> palette_buf
 	ldy #$40                    ; $C551
-loc_C553:
+@loc_C553:
 	lda palette_src,y           ; $C553
 	sta palette_buf,y           ; $C556
 	dey                         ; $C559
-	bne loc_C553                ; $C55A
-loc_C55C:
+	bne @loc_C553               ; $C55A
+
+CheckPause_Done:
 	rts                         ; $C55C
 
 CheckPause:  ; Start toggles 'paused'; unpausing restores scroll speed
 	ldx cur_player              ; $C55D
 	lda joy_pressed,x           ; $C560
 	and #$10                    ; $C562
-	beq loc_C55C                ; $C564
+	beq CheckPause_Done         ; $C564
 	lda paused                  ; $C566
 	eor #$01                    ; $C568
 	sta paused                  ; $C56A
 	lda paused                  ; $C56C
-	beq loc_C571                ; $C56E
+	beq @loc_C571               ; $C56E
 	rts                         ; $C570
-loc_C571:
+@loc_C571:
 	lda $09A5                   ; $C571
 	sta scroll_speed            ; $C574
 	rts                         ; $C577
 
 HandlePause:
 	lda paused                  ; $C578
-	beq loc_C585                ; $C57A
+	beq @loc_C585               ; $C57A
 	lda #$00                    ; $C57C
 	sta scroll_speed            ; $C57E
 	jsr DrawPauseText           ; $C581
 	rts                         ; $C584
-loc_C585:
+@loc_C585:
 	rts                         ; $C585
 
 WaitForNMI:  ; spin until the NMI has consumed the frame
@@ -759,35 +766,38 @@ WaitForNMI:  ; spin until the NMI has consumed the frame
 
 RunPaletteEffect:
 	lda $099C                   ; $C58C
-	bne loc_C592                ; $C58F
+	bne @loc_C592               ; $C58F
 	rts                         ; $C591
-loc_C592:
+@loc_C592:
 	lda $099C                   ; $C592
 	sec                         ; $C595
 	sbc #$01                    ; $C596
 	asl a                       ; $C598
 	tay                         ; $C599
-	lda dat_C5A7,y              ; $C59A
+	lda PaletteEffectTable,y    ; $C59A
 	sta $27                     ; $C59D
-	lda dat_C5A7+1,y            ; $C59F
+	lda PaletteEffectTable+1,y  ; $C59F
 	sta $28                     ; $C5A2
 	jmp ($0027)                 ; $C5A4
-dat_C5A7:
-	.word loc_C5AD, loc_C5BD, loc_C5C9
-loc_C5AD:
+PaletteEffectTable:
+	.word PaletteEffect0, PaletteEffect1, PaletteEffect2
+
+PaletteEffect0:
 	lda $0312                   ; $C5AD
 	sta $0352                   ; $C5B0
 	lda $0316                   ; $C5B3
 	sta $0356                   ; $C5B6
 	dec $099C                   ; $C5B9
 	rts                         ; $C5BC
-loc_C5BD:
+
+PaletteEffect1:
 	lda #$30                    ; $C5BD
 	sta $0352                   ; $C5BF
 	sta $0356                   ; $C5C2
 	dec $099C                   ; $C5C5
 	rts                         ; $C5C8
-loc_C5C9:
+
+PaletteEffect2:
 	lda #$16                    ; $C5C9
 	sta $0352                   ; $C5CB
 	sta $0356                   ; $C5CE
@@ -850,9 +860,9 @@ DrawPauseText:
 PutSprite:  ; one OAM entry: A=tile, X=attr, $25=y, $26=x
 	ldy spr_count               ; $C63D
 	cpy #$40                    ; $C63F
-	bcc loc_C644                ; $C641
+	bcc @loc_C644               ; $C641
 	rts                         ; $C643  ; (not seen executing)
-loc_C644:
+@loc_C644:
 	pha                         ; $C644
 	txa                         ; $C645
 	pha                         ; $C646
@@ -883,29 +893,29 @@ loc_C644:
 StartObjectGfxDMA:
 	lda $0995                   ; $C673
 	cmp #$01                    ; $C676
-	beq loc_C67B                ; $C678
+	beq @loc_C67B               ; $C678
 	rts                         ; $C67A
-loc_C67B:
+@loc_C67B:
 	lda #$00                    ; $C67B
 	sta $0995                   ; $C67D
 	lda $0997                   ; $C680
 	cmp #$01                    ; $C683
-	bne loc_C694                ; $C685
+	bne @loc_C694               ; $C685
 	lda $3E                     ; $C687
 	asl a                       ; $C689
 	asl a                       ; $C68A
 	ora #$C0                    ; $C68B
 	sta UM_DMASRC_HI            ; $C68D
-	jsr sub_C69D                ; $C690
+	jsr StartTileStreamDMA      ; $C690
 	rts                         ; $C693
-loc_C694:
+@loc_C694:
 	lda $3D                     ; $C694
 	asl a                       ; $C696
 	asl a                       ; $C697
 	ora #$C0                    ; $C698
 	sta UM_DMASRC_HI            ; $C69A
 
-sub_C69D:
+StartTileStreamDMA:  ; 1 KiB DMA into PPU page $0997*4 from the queued bank
 	lda #$00                    ; $C69D
 	sta UM_DMASRC_LO            ; $C69F
 	lda #$00                    ; $C6A2
@@ -941,7 +951,8 @@ LoadStage:
 	jsr SelectBank0             ; $C6D3
 	jsr ReadStageHeader         ; $C6D6
 	jsr InitStageScript         ; $C6D9
-loc_C6DC:
+
+ReturnNoOp:  ; a bare rts used as the empty entry of several jump tables
 	rts                         ; $C6DC
 
 ReadStageHeader:  ; bank 0 tables $8021 (bank) and $8025-$8045 (pointers) for stage $30
@@ -1043,13 +1054,13 @@ InitStageScript:  ; script_ptr = StageScriptTable[stage]
 	lda #$01                    ; $C791
 	sta $3E                     ; $C793
 	lda #$02                    ; $C795
-	sta $96                     ; $C797
+	sta player_speed            ; $C797
 	lda #$8A                    ; $C799
 	sta player_flags            ; $C79B
 	lda #$00                    ; $C79D
 	sta player_state            ; $C79F
 	lda #$05                    ; $C7A1
-	sta $0980                   ; $C7A3
+	sta player_bank_frame       ; $C7A3
 	lda #$80                    ; $C7A6
 	sta player_x                ; $C7A8
 	lda #$B0                    ; $C7AB
@@ -1065,14 +1076,14 @@ InitStageScript:  ; script_ptr = StageScriptTable[stage]
 
 InitStatusPalette:
 	ldx #$00                    ; $C7C1
-loc_C7C3:
-	lda dat_C7CF,x              ; $C7C3
+@loc_C7C3:
+	lda StatusBarPalette,x      ; $C7C3
 	sta $0318,x                 ; $C7C6
 	inx                         ; $C7C9
 	cpx #$08                    ; $C7CA
-	bne loc_C7C3                ; $C7CC
+	bne @loc_C7C3               ; $C7CC
 	rts                         ; $C7CE
-dat_C7CF:
+StatusBarPalette:  ; 8 colours copied to palette_src+$18
 	.byte $0F, $30, $21, $02, $0F, $30, $16, $06                  ; $C7CF read
 StageScriptTable:
 	.byte $E8, $EF                                                ; $C7D7 read
@@ -1122,22 +1133,24 @@ RunDMAListPtr16:
 	jsr RunDMAList              ; $C829
 	rts                         ; $C82C
 	.byte $06, $00, $80, $00, $00, $FF, $07, $FF, $07, $00, $80, $00, $08, $FF, $07, $FF; $C82D read dmalist
-loc_C83D:
+
+ScriptTick_Waiting:
 	dec script_wait             ; $C83D  ; (not seen executing)
-loc_C83F:
+
+ScriptTick_Done:
 	rts                         ; $C83F
 
 ScriptTick:  ; stage script: runs one command when the wait counter expires
 	lda script_enabled          ; $C840
-	beq loc_C83F                ; $C842
+	beq ScriptTick_Done         ; $C842
 	lda paused                  ; $C844
-	bne loc_C83F                ; $C846
+	bne ScriptTick_Done         ; $C846
 	inc $87                     ; $C848
 	lda $87                     ; $C84A
 	and script_tick_mask        ; $C84C
-	bne loc_C83F                ; $C84F
+	bne ScriptTick_Done         ; $C84F
 	lda script_wait             ; $C851
-	bne loc_C83D                ; $C853
+	bne ScriptTick_Waiting      ; $C853
 
 ScriptStep:  ; fetch opcode at ($84), dispatch through ScriptOpTable
 	ldy #$00                    ; $C855
@@ -1151,98 +1164,111 @@ ScriptStep:  ; fetch opcode at ($84), dispatch through ScriptOpTable
 	sta $26                     ; $C864
 	jmp ($0025)                 ; $C866
 ScriptOpTable:  ; 49 handlers: $00-$1F spawn enemy types, $20-$30 control
-	.word loc_C8CB, loc_C8E3, loc_C8FB, loc_C913, loc_C92B, loc_C943, loc_C95B, loc_C973
-	.word loc_C98B, loc_C9A3, loc_C9BB, loc_C9D3, loc_C9EB, SpawnBoss1, SpawnBoss2, SpawnBoss3
-	.word SpawnBoss4, ScriptOpSpawnArg, loc_C8E3, loc_C8FB, loc_C92B, loc_C943, loc_C8CB, loc_C8CB
-	.word loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB
-	.word loc_D0C7, loc_D0D2, loc_D0DC, loc_D0E5, loc_D104, loc_CCDA, ScriptOpChangeStage, ScriptOpQueueGfx
-	.word ScriptOpApplyPalette, loc_CD3F, loc_CD45, loc_CE20, loc_D105, loc_D12B, ScriptSkip1, loc_D0FC
-	.word loc_D0F2
-loc_C8CB:
+	.word ScriptOp00_Spawn, ScriptOp01_Spawn, ScriptOp02_Spawn, ScriptOp03_Spawn, ScriptOp04_Spawn, ScriptOp05_Spawn, ScriptOp06_Spawn, ScriptOp07_Spawn
+	.word ScriptOp08_Spawn, ScriptOp09_Spawn, ScriptOp0A_Spawn, ScriptOp0B_Spawn, ScriptOp0C_Spawn, SpawnBoss1, SpawnBoss2, SpawnBoss3
+	.word SpawnBoss4, ScriptOpSpawnArg, ScriptOp01_Spawn, ScriptOp02_Spawn, ScriptOp04_Spawn, ScriptOp05_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn
+	.word ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn, ScriptOp00_Spawn
+	.word ScriptOp20_ToggleScript, ScriptOp21_TickRate, ScriptOp22_Wait, ScriptOp23_ScrollSpeed, ScriptOp24_Halt, ScriptOp25_Blackout, ScriptOpChangeStage, ScriptOpQueueGfx
+	.word ScriptOpApplyPalette, ScriptOp29_ClearObjects, ScriptOp2A_WaitBossDefeated, ScriptOp2B_ToggleSplit, ScriptOp2C_Repeat, ScriptOp2D_EndRepeat, ScriptSkip1, ScriptOp2F_GameClear
+	.word ScriptOp30_Sound
+
+ScriptOp00_Spawn:  ; formation spawners: each points $2D/$2E at the 13-byte block after it
 	lda #$C8                    ; $C8CB
 	sta $2E                     ; $C8CD
 	lda #$D6                    ; $C8CF
 	sta $2D                     ; $C8D1
 	jmp SpawnFormation          ; $C8D3
 	.byte $00, $00, $17, $30, $00, $80, $00, $00, $04, $00, $00, $01, $12; $C8D6 read script
-loc_C8E3:
+
+ScriptOp01_Spawn:
 	lda #$C8                    ; $C8E3
 	sta $2E                     ; $C8E5
 	lda #$EE                    ; $C8E7
 	sta $2D                     ; $C8E9
 	jmp SpawnFormation          ; $C8EB
 	.byte $00, $36, $16, $06, $00, $80, $01, $00, $03, $00, $00, $01, $12; $C8EE read script
-loc_C8FB:
+
+ScriptOp02_Spawn:
 	lda #$C9                    ; $C8FB
 	sta $2E                     ; $C8FD
 	lda #$06                    ; $C8FF
 	sta $2D                     ; $C901
 	jmp SpawnFormation          ; $C903
 	.byte $00, $36, $16, $06, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C906 read script
-loc_C913:
+
+ScriptOp03_Spawn:
 	lda #$C9                    ; $C913
 	sta $2E                     ; $C915
 	lda #$1E                    ; $C917
 	sta $2D                     ; $C919
 	jmp SpawnFormation          ; $C91B
 	.byte $00, $3C, $21, $02, $00, $80, $02, $00, $03, $00, $00, $01, $12; $C91E read script
-loc_C92B:
+
+ScriptOp04_Spawn:
 	lda #$C9                    ; $C92B
 	sta $2E                     ; $C92D
 	lda #$36                    ; $C92F
 	sta $2D                     ; $C931
 	jmp SpawnFormation          ; $C933
 	.byte $01, $16, $06, $36, $00, $80, $03, $00, $02, $00, $00, $01, $12; $C936 read script
-loc_C943:
+
+ScriptOp05_Spawn:  ; unused: purple variant of op $04
 	lda #$C9                    ; $C943  ; (not seen executing)
 	sta $2E                     ; $C945  ; (not seen executing)
 	lda #$4E                    ; $C947  ; (not seen executing)
 	sta $2D                     ; $C949  ; (not seen executing)
 	jmp SpawnFormation          ; $C94B  ; (not seen executing)
 	.byte $01, $13, $02, $33, $00, $80, $03, $00, $02, $00, $00, $01, $12; $C94E unread
-loc_C95B:
+
+ScriptOp06_Spawn:
 	lda #$C9                    ; $C95B
 	sta $2E                     ; $C95D
 	lda #$66                    ; $C95F
 	sta $2D                     ; $C961
 	jmp SpawnFormation          ; $C963
 	.byte $01, $21, $02, $3C, $00, $80, $04, $00, $02, $00, $00, $01, $12; $C966 read script
-loc_C973:
+
+ScriptOp07_Spawn:
 	lda #$C9                    ; $C973
 	sta $2E                     ; $C975
 	lda #$7E                    ; $C977
 	sta $2D                     ; $C979
 	jmp SpawnFormation          ; $C97B
 	.byte $01, $16, $06, $36, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C97E read script
-loc_C98B:
+
+ScriptOp08_Spawn:
 	lda #$C9                    ; $C98B
 	sta $2E                     ; $C98D
 	lda #$96                    ; $C98F
 	sta $2D                     ; $C991
 	jmp SpawnFormation          ; $C993
 	.byte $01, $10, $2D, $30, $00, $80, $05, $00, $02, $00, $00, $01, $12; $C996 read script
-loc_C9A3:
+
+ScriptOp09_Spawn:
 	lda #$C9                    ; $C9A3
 	sta $2E                     ; $C9A5
 	lda #$AE                    ; $C9A7
 	sta $2D                     ; $C9A9
 	jmp SpawnFormation          ; $C9AB
 	.byte $01, $17, $21, $30, $00, $80, $06, $00, $04, $00, $08, $01, $12; $C9AE read script
-loc_C9BB:
+
+ScriptOp0A_Spawn:  ; unused: grey variant of op $09
 	lda #$C9                    ; $C9BB  ; (not seen executing)
 	sta $2E                     ; $C9BD  ; (not seen executing)
 	lda #$C6                    ; $C9BF  ; (not seen executing)
 	sta $2D                     ; $C9C1  ; (not seen executing)
 	jmp SpawnFormation          ; $C9C3  ; (not seen executing)
 	.byte $01, $17, $00, $30, $00, $80, $06, $00, $04, $00, $08, $01, $12; $C9C6 unread
-loc_C9D3:
+
+ScriptOp0B_Spawn:
 	lda #$C9                    ; $C9D3
 	sta $2E                     ; $C9D5
 	lda #$DE                    ; $C9D7
 	sta $2D                     ; $C9D9
 	jmp SpawnFormation          ; $C9DB
 	.byte $03, $38, $27, $08, $00, $80, $0B, $00, $02, $00, $00, $05, $12; $C9DE read script
-loc_C9EB:
+
+ScriptOp0C_Spawn:
 	lda #$C9                    ; $C9EB
 	sta $2E                     ; $C9ED
 	lda #$F6                    ; $C9EF
@@ -1255,9 +1281,9 @@ SpawnBoss1:  ; script opcode $0D
 	sta $2E                     ; $CA05
 	lda #$5C                    ; $CA07
 	sta $2D                     ; $CA09
-	jsr sub_CC8A                ; $CA0B
+	jsr SpawnSingleObject       ; $CA0B
 	lda #$04                    ; $CA0E
-	sta $05F0,x                 ; $CA10
+	sta obj_frame,x             ; $CA10
 	lda #$80                    ; $CA13
 	sta obj_x,x                 ; $CA15
 	lda #$20                    ; $CA18
@@ -1269,21 +1295,21 @@ SpawnBoss1:  ; script opcode $0D
 	lda #$38                    ; $CA27
 	sta obj_y,x                 ; $CA29
 	lda #$00                    ; $CA2C
-	sta $05F0,x                 ; $CA2E
+	sta obj_frame,x             ; $CA2E
 	lda #$00                    ; $CA31
-	sta $0730,x                 ; $CA33
+	sta obj_hp,x                ; $CA33
 	lda #$00                    ; $CA36
 	sta $0770,x                 ; $CA38
 	ldx #$1D                    ; $CA3B
 	jsr InitObjectFromBlock     ; $CA3D
 	lda #$02                    ; $CA40
-	sta $05F0,x                 ; $CA42
+	sta obj_frame,x             ; $CA42
 	lda #$98                    ; $CA45
 	sta obj_x,x                 ; $CA47
 	lda #$38                    ; $CA4A
 	sta obj_y,x                 ; $CA4C
 	lda #$00                    ; $CA4F
-	sta $0730,x                 ; $CA51
+	sta obj_hp,x                ; $CA51
 	lda #$00                    ; $CA54
 	sta $0770,x                 ; $CA56
 	jmp ScriptSkip1             ; $CA59
@@ -1296,7 +1322,7 @@ SpawnBoss2:  ; script opcode $0E
 	sta $2E                     ; $CA6E
 	lda #$84                    ; $CA70
 	sta $2D                     ; $CA72
-	jsr sub_CC8A                ; $CA74
+	jsr SpawnSingleObject       ; $CA74
 	lda #$80                    ; $CA77
 	sta obj_x,x                 ; $CA79
 	lda #$20                    ; $CA7C
@@ -1311,7 +1337,7 @@ SpawnBoss3:  ; script opcode $0F
 	sta $2E                     ; $CA96
 	lda #$AC                    ; $CA98
 	sta $2D                     ; $CA9A
-	jsr sub_CC8A                ; $CA9C
+	jsr SpawnSingleObject       ; $CA9C
 	lda #$80                    ; $CA9F
 	sta obj_x,x                 ; $CAA1
 	lda #$20                    ; $CAA4
@@ -1326,7 +1352,7 @@ SpawnBoss4:  ; script opcode $10
 	sta $2E                     ; $CABE
 	lda #$D4                    ; $CAC0
 	sta $2D                     ; $CAC2
-	jsr sub_CC8A                ; $CAC4
+	jsr SpawnSingleObject       ; $CAC4
 	lda #$80                    ; $CAC7
 	sta obj_x,x                 ; $CAC9
 	lda #$20                    ; $CACC
@@ -1342,31 +1368,31 @@ ScriptOpSpawnArg:  ; opcode $11 (one argument byte)
 	lda #$CC                    ; $CAE8
 	sta $2E                     ; $CAEA
 	jsr AllocateObjects         ; $CAEC
-	bcc loc_CAF4                ; $CAEF
-	jmp loc_CB1F                ; $CAF1  ; (not seen executing)
-loc_CAF4:
+	bcc @loc_CAF4               ; $CAEF
+	jmp @loc_CB1F               ; $CAF1  ; (not seen executing)
+@loc_CAF4:
 	sta $1001                   ; $CAF4
 	ldy #$01                    ; $CAF7
 	lda (script_ptr),y          ; $CAF9
 	sta $25                     ; $CAFB
 	pha                         ; $CAFD
 	jsr FindFreeEnemySlot       ; $CAFE
-	bpl loc_CB07                ; $CB01
+	bpl @loc_CB07               ; $CB01
 	pla                         ; $CB03  ; (not seen executing)
-	jmp loc_CB1F                ; $CB04  ; (not seen executing)
-loc_CB07:
+	jmp @loc_CB1F               ; $CB04  ; (not seen executing)
+@loc_CB07:
 	ldy #$05                    ; $CB07
 	jsr CopyObjectTemplate      ; $CB09
 	pla                         ; $CB0C
-	bpl loc_CB12                ; $CB0D
-	jmp loc_CC51                ; $CB0F
-loc_CB12:
-	sta $05F0,x                 ; $CB12
+	bpl @loc_CB12               ; $CB0D
+	jmp @loc_CC51               ; $CB0F
+@loc_CB12:
+	sta obj_frame,x             ; $CB12
 	lda #$80                    ; $CB15
 	sta obj_x,x                 ; $CB17
 	lda #$80                    ; $CB1A
 	sta obj_y,x                 ; $CB1C
-loc_CB1F:
+@loc_CB1F:
 	lda #$02                    ; $CB1F
 	jmp ScriptSkipA             ; $CB21
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CB24 unread
@@ -1388,35 +1414,35 @@ loc_CB1F:
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CC24 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CC34 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CC44 unread
-loc_CC51:
+@loc_CC51:
 	lda $099D                   ; $CC51
-	bne loc_CC62                ; $CC54
+	bne @loc_CC62               ; $CC54
 	lsr obj_active,x            ; $CC56
 	lda #$00                    ; $CC58
 	sta dma_queued              ; $CC5A
 	lda #$02                    ; $CC5D
 	jmp ScriptSkipA             ; $CC5F
-loc_CC62:
+@loc_CC62:
 	lda cur_player              ; $CC62
 	clc                         ; $CC65
 	adc #$04                    ; $CC66
-	jmp loc_CB12                ; $CC68
+	jmp @loc_CB12               ; $CC68
 	.byte $02, $30, $21, $02                                      ; $CC6B read script
 	.byte $00                                                     ; $CC6F unread
 	.byte $A2, $07, $00, $00, $20, $00, $FF, $12                  ; $CC70 read script
 	.byte $02, $30, $21, $02, $20, $08, $02, $30, $21, $02, $20, $08, $02, $30, $21, $02; $CC78 unread
 	.byte $04, $08                                                ; $CC88 unread
 
-sub_CC8A:
+SpawnSingleObject:  ; boss/large-object spawn: palette from block, one object in slot $1F
 	lda #$01                    ; $CC8A
 	sta $099B                   ; $CC8C
-	jsr sub_CC9B                ; $CC8F
-	jsr sub_CCB0                ; $CC92
+	jsr QueueObjectGfx          ; $CC8F
+	jsr LoadObjectPalette       ; $CC92
 	ldx #$1F                    ; $CC95
 	jsr InitObjectFromBlock     ; $CC97
 	rts                         ; $CC9A
 
-sub_CC9B:
+QueueObjectGfx:  ; sets the tile-stream request from the parameter block
 	ldy #$01                    ; $CC9B
 	sty $0995                   ; $CC9D
 	ldy #$00                    ; $CCA0
@@ -1428,15 +1454,15 @@ sub_CC9B:
 	sta $2F                     ; $CCAD
 	rts                         ; $CCAF
 
-sub_CCB0:
+LoadObjectPalette:  ; 3 colours from the block into palette slots $0351-$0356
 	ldy #$01                    ; $CCB0
-loc_CCB2:
+@loc_CCB2:
 	lda ($2D),y                 ; $CCB2
 	sta $0350,y                 ; $CCB4
 	sta $0310,y                 ; $CCB7
 	iny                         ; $CCBA
 	cpy #$04                    ; $CCBB
-	bne loc_CCB2                ; $CCBD
+	bne @loc_CCB2               ; $CCBD
 	lda ($2D),y                 ; $CCBF
 	sta $0355                   ; $CCC1
 	sta $0315                   ; $CCC4
@@ -1449,18 +1475,19 @@ loc_CCB2:
 	sta $0357                   ; $CCD3
 	sta $0317                   ; $CCD6
 	rts                         ; $CCD9
-loc_CCDA:
+
+ScriptOp25_Blackout:
 	lda #$0F                    ; $CCDA
 	ldx #$0F                    ; $CCDC
-loc_CCDE:
+@loc_CCDE:
 	sta palette_buf,x           ; $CCDE
 	dex                         ; $CCE1
-	bpl loc_CCDE                ; $CCE2
+	bpl @loc_CCDE               ; $CCE2
 	ldx #$20                    ; $CCE4
-loc_CCE6:
+@loc_CCE6:
 	sta $0360,x                 ; $CCE6
 	dex                         ; $CCE9
-	bpl loc_CCE6                ; $CCEA
+	bpl @loc_CCE6               ; $CCEA
 	lda player_flags            ; $CCEC
 	ora #$20                    ; $CCEE
 	sta player_flags            ; $CCF0
@@ -1498,22 +1525,24 @@ ScriptOpApplyPalette:  ; opcode $28: palette_src -> palette_buf
 	lda #$8A                    ; $CD2D
 	sta player_flags            ; $CD2F
 	ldx #$40                    ; $CD31
-loc_CD33:
+@loc_CD33:
 	lda palette_src,x           ; $CD33
 	sta palette_buf,x           ; $CD36
 	dex                         ; $CD39
-	bpl loc_CD33                ; $CD3A
+	bpl @loc_CD33               ; $CD3A
 	jmp ScriptSkip1             ; $CD3C
-loc_CD3F:
-	jsr sub_D707                ; $CD3F
+
+ScriptOp29_ClearObjects:
+	jsr KillAllObjects          ; $CD3F
 	jmp ScriptSkip1             ; $CD42
-loc_CD45:
+
+ScriptOp2A_WaitBossDefeated:
 	lda boss_defeated           ; $CD45
-	beq loc_CD52                ; $CD48
+	beq @loc_CD52               ; $CD48
 	lda #$00                    ; $CD4A
 	sta boss_defeated           ; $CD4C
 	jmp ScriptSkip1             ; $CD4F
-loc_CD52:
+@loc_CD52:
 	rts                         ; $CD52
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CD53 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CD63 unread
@@ -1528,18 +1557,19 @@ loc_CD52:
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CDF3 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CE03 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CE13 unread
-loc_CE20:
+
+ScriptOp2B_ToggleSplit:
 	lda $099F                   ; $CE20
 	eor #$01                    ; $CE23
 	sta $099F                   ; $CE25
 	lda $099F                   ; $CE28
-	beq loc_CE3A                ; $CE2B
+	beq @loc_CE3A               ; $CE2B
 	lda #$E6                    ; $CE2D
 	sta $09A1                   ; $CE2F
 	lda #$A0                    ; $CE32
 	sta $09A0                   ; $CE34
 	jmp ScriptSkip1             ; $CE37
-loc_CE3A:
+@loc_CE3A:
 	lda #$00                    ; $CE3A
 	sta $09A1                   ; $CE3C
 	sta $09A0                   ; $CE3F
@@ -1555,24 +1585,24 @@ SpawnByMask:  ; script: 16-bit mask of slots/positions, one object per set bit
 	sta $26                     ; $CE4F
 	lda #$0F                    ; $CE51
 	sta $D0                     ; $CE53
-loc_CE55:
+@loc_CE55:
 	lsr $26                     ; $CE55
 	ror $25                     ; $CE57
-	bcc loc_CE63                ; $CE59
+	bcc @loc_CE63               ; $CE59
 	jsr FindFreeEnemySlot       ; $CE5B
-	bmi loc_CE67                ; $CE5E
+	bmi @loc_CE67               ; $CE5E
 	jsr SpawnObjectFromBlock    ; $CE60
-loc_CE63:
+@loc_CE63:
 	dec $D0                     ; $CE63
-	bpl loc_CE55                ; $CE65
-loc_CE67:
+	bpl @loc_CE55               ; $CE65
+@loc_CE67:
 	rts                         ; $CE67
 
 SpawnFormation:  ; common tail of the spawn opcodes ($2D/$2E = parameter block)
 	jsr AllocateObjects         ; $CE68
-	bcs loc_CE70                ; $CE6B
+	bcs @loc_CE70               ; $CE6B
 	jsr SpawnByMask             ; $CE6D
-loc_CE70:
+@loc_CE70:
 	lda #$03                    ; $CE70
 	jmp ScriptSkipA             ; $CE72
 
@@ -1588,17 +1618,17 @@ Unref_CE75:
 	sta $26                     ; $CE83  ; (not seen executing)
 	lda #$0F                    ; $CE85  ; (not seen executing)
 	sta $D0                     ; $CE87  ; (not seen executing)
-loc_CE89:
+@loc_CE89:
 	lsr $26                     ; $CE89  ; (not seen executing)
 	ror $25                     ; $CE8B  ; (not seen executing)
-	bcc loc_CE97                ; $CE8D  ; (not seen executing)
+	bcc @loc_CE97               ; $CE8D  ; (not seen executing)
 	jsr FindFreeEnemySlot       ; $CE8F  ; (not seen executing)
-	bmi loc_CE9B                ; $CE92  ; (not seen executing)
+	bmi @loc_CE9B               ; $CE92  ; (not seen executing)
 	jsr SpawnObjectFromBlock    ; $CE94  ; (not seen executing)
-loc_CE97:
+@loc_CE97:
 	dec $D0                     ; $CE97  ; (not seen executing)
-	bpl loc_CE89                ; $CE99  ; (not seen executing)
-loc_CE9B:
+	bpl @loc_CE89               ; $CE99  ; (not seen executing)
+@loc_CE9B:
 	rts                         ; $CE9B  ; (not seen executing)
 	.byte $20, $7C, $CF, $90, $03, $20, $75, $CE, $A9, $04, $4C, $3D, $D1; $CE9C unread
 
@@ -1625,19 +1655,19 @@ CopyObjectTemplate:
 	sta $0770,x                 ; $CECA
 	iny                         ; $CECD
 	lda ($2D),y                 ; $CECE
-	sta $0790,x                 ; $CED0
+	sta obj_angle,x             ; $CED0
 	iny                         ; $CED3
 	lda ($2D),y                 ; $CED4
-	sta $0730,x                 ; $CED6
+	sta obj_hp,x                ; $CED6
 	iny                         ; $CED9
 	lda ($2D),y                 ; $CEDA
-	sta $0750,x                 ; $CEDC
+	sta obj_points,x            ; $CEDC
 	lda #$00                    ; $CEDF
-	sta $05F0,x                 ; $CEE1
-	sta $0710,x                 ; $CEE4
+	sta obj_frame,x             ; $CEE1
+	sta obj_anim_timer,x        ; $CEE4
 	sta obj_dx_lo,x             ; $CEE7
 	sta obj_dy_lo,x             ; $CEEA
-	sta $07B0,x                 ; $CEED
+	sta obj_phase,x             ; $CEED
 	rts                         ; $CEF0
 
 SpawnObjectFromBlock:
@@ -1646,20 +1676,21 @@ SpawnObjectFromBlock:
 	ldy #$04                    ; $CEF6
 	lda ($2D),y                 ; $CEF8
 	cmp #$FF                    ; $CEFA
-	bne loc_CEFF                ; $CEFC
+	bne @loc_CEFF               ; $CEFC
 	rts                         ; $CEFE  ; (not seen executing)
-loc_CEFF:
+@loc_CEFF:
 	asl a                       ; $CEFF
 	tay                         ; $CF00
-	lda dat_CF0E,y              ; $CF01
+	lda SpawnPatternTable,y     ; $CF01
 	sta $2B                     ; $CF04
-	lda dat_CF0E+1,y            ; $CF06
+	lda SpawnPatternTable+1,y   ; $CF06
 	sta $2C                     ; $CF09
 	jmp ($002B)                 ; $CF0B
-dat_CF0E:
-	.word loc_CF1B, loc_CF37, loc_CF48, loc_CF59, loc_CF6A
+SpawnPatternTable:
+	.word SpawnPattern0, SpawnPattern1, SpawnPattern2, SpawnPattern3, SpawnPattern4
 	.byte $1A, $CF, $60                                           ; $CF18 unread
-loc_CF1B:
+
+SpawnPattern0:
 	lda $D0                     ; $CF1B
 	asl a                       ; $CF1D
 	asl a                       ; $CF1E
@@ -1669,15 +1700,16 @@ loc_CF1B:
 	sta obj_x,x                 ; $CF23
 	lda obj_active,x            ; $CF26
 	and #$40                    ; $CF28
-	beq loc_CF33                ; $CF2A
+	beq @loc_CF33               ; $CF2A
 	lda scroll_x                ; $CF2C  ; (not seen executing)
 	clc                         ; $CF2E  ; (not seen executing)
 	adc #$08                    ; $CF2F  ; (not seen executing)
 	and #$0F                    ; $CF31  ; (not seen executing)
-loc_CF33:
+@loc_CF33:
 	sta obj_y,x                 ; $CF33
 	rts                         ; $CF36
-loc_CF37:
+
+SpawnPattern1:
 	lda $D0                     ; $CF37  ; (not seen executing)
 	asl a                       ; $CF39  ; (not seen executing)
 	asl a                       ; $CF3A  ; (not seen executing)
@@ -1688,7 +1720,8 @@ loc_CF37:
 	lda #$D4                    ; $CF42  ; (not seen executing)
 	sta obj_y,x                 ; $CF44  ; (not seen executing)
 	rts                         ; $CF47  ; (not seen executing)
-loc_CF48:
+
+SpawnPattern2:
 	lda #$08                    ; $CF48  ; (not seen executing)
 	sta obj_x,x                 ; $CF4A  ; (not seen executing)
 	lda $D0                     ; $CF4D  ; (not seen executing)
@@ -1699,7 +1732,8 @@ loc_CF48:
 	adc #$08                    ; $CF53  ; (not seen executing)
 	sta obj_y,x                 ; $CF55  ; (not seen executing)
 	rts                         ; $CF58  ; (not seen executing)
-loc_CF59:
+
+SpawnPattern3:
 	lda #$F8                    ; $CF59  ; (not seen executing)
 	sta obj_x,x                 ; $CF5B  ; (not seen executing)
 	lda $D0                     ; $CF5E  ; (not seen executing)
@@ -1710,7 +1744,8 @@ loc_CF59:
 	adc #$08                    ; $CF64  ; (not seen executing)
 	sta obj_y,x                 ; $CF66  ; (not seen executing)
 	rts                         ; $CF69  ; (not seen executing)
-loc_CF6A:
+
+SpawnPattern4:
 	lda $D0                     ; $CF6A  ; (not seen executing)
 	asl a                       ; $CF6C  ; (not seen executing)
 	asl a                       ; $CF6D  ; (not seen executing)
@@ -1721,77 +1756,81 @@ loc_CF6A:
 	lda $27                     ; $CF75  ; (not seen executing)
 	sta obj_y,x                 ; $CF77  ; (not seen executing)
 	rts                         ; $CF7A  ; (not seen executing)
-loc_CF7B:
+
+AllocateObjects_Fail:
 	rts                         ; $CF7B
 
 AllocateObjects:
-	jsr sub_CFBE                ; $CF7C
-	bcs loc_CF7B                ; $CF7F
+	jsr ChooseSpritePalette     ; $CF7C
+	bcs AllocateObjects_Fail    ; $CF7F
 	jsr FindFreeSlots           ; $CF81
-	bcs loc_CF7B                ; $CF84
+	bcs AllocateObjects_Fail    ; $CF84
 	lda $2F                     ; $CF86
 	ora $34                     ; $CF88
 	sta $2F                     ; $CF8A
 	clc                         ; $CF8C
 	rts                         ; $CF8D
-loc_CF8E:
+
+ObjectSlotSearch_Found:
 	sec                         ; $CF8E
 	rts                         ; $CF8F
-loc_CF90:
+
+FindSlotWithAttr4:  ; first object or shot using sprite palette 1
 	ldx #$1F                    ; $CF90
-loc_CF92:
+@loc_CF92:
 	lda obj_active,x            ; $CF92
-	bpl loc_CF9C                ; $CF94
+	bpl @loc_CF9C               ; $CF94
 	and #$0C                    ; $CF96
 	cmp #$04                    ; $CF98
-	beq loc_CF8E                ; $CF9A
-loc_CF9C:
+	beq ObjectSlotSearch_Found  ; $CF9A
+@loc_CF9C:
 	lda eshot_active,x          ; $CF9C
-	bpl loc_CFA7                ; $CF9F
+	bpl @loc_CFA7               ; $CF9F
 	and #$0C                    ; $CFA1
 	cmp #$04                    ; $CFA3
-	beq loc_CF8E                ; $CFA5
-loc_CFA7:
+	beq ObjectSlotSearch_Found  ; $CFA5
+@loc_CFA7:
 	dex                         ; $CFA7
-	bpl loc_CF92                ; $CFA8
+	bpl @loc_CF92               ; $CFA8
 	ldy #$01                    ; $CFAA
 	sty $0995                   ; $CFAC
 	sty $0997                   ; $CFAF
 	ldy #$00                    ; $CFB2
 	lda ($2D),y                 ; $CFB4
 	sta $3E                     ; $CFB6
-loc_CFB8:
+
+UsePalette1:
 	lda #$04                    ; $CFB8
 	sta $2F                     ; $CFBA
 	clc                         ; $CFBC
 	rts                         ; $CFBD
 
-sub_CFBE:
+ChooseSpritePalette:  ; reuse a sprite palette whose colours match the block, else claim one
 	ldy #$00                    ; $CFBE
 	lda ($2D),y                 ; $CFC0
 	cmp $3D                     ; $CFC2
-	bne loc_CFC9                ; $CFC4
-	jmp loc_CFF9                ; $CFC6
-loc_CFC9:
+	bne @loc_CFC9               ; $CFC4
+	jmp @loc_CFF9               ; $CFC6
+@loc_CFC9:
 	cmp $3E                     ; $CFC9
-	bne loc_CFD0                ; $CFCB
-	jmp loc_CFB8                ; $CFCD
-loc_CFD0:
+	bne @loc_CFD0               ; $CFCB
+	jmp UsePalette1             ; $CFCD
+@loc_CFD0:
 	ldx #$1F                    ; $CFD0
-loc_CFD2:
+@loc_CFD2:
 	lda obj_active,x            ; $CFD2
-	bpl loc_CFDD                ; $CFD4
+	bpl @loc_CFDD               ; $CFD4
 	and #$0C                    ; $CFD6
-	bne loc_CFDD                ; $CFD8
-	jmp loc_CF90                ; $CFDA
-loc_CFDD:
+	bne @loc_CFDD               ; $CFD8
+	jmp FindSlotWithAttr4       ; $CFDA
+@loc_CFDD:
 	lda eshot_active,x          ; $CFDD
-	bpl loc_CFE6                ; $CFE0
+	bpl @loc_CFE6               ; $CFE0
 	and #$0C                    ; $CFE2
-	beq loc_CF90                ; $CFE4
-loc_CFE6:
+	beq FindSlotWithAttr4       ; $CFE4
+@loc_CFE6:
 	dex                         ; $CFE6
-	bpl loc_CFD2                ; $CFE7
+	bpl @loc_CFD2               ; $CFE7
 	ldy #$01                    ; $CFE9
 	sty $0995                   ; $CFEB
 	ldy #$00                    ; $CFEE
@@ -1799,17 +1838,17 @@ loc_CFE6:
 	ldy #$00                    ; $CFF3
 	lda ($2D),y                 ; $CFF5
 	sta $3D                     ; $CFF7
-loc_CFF9:
+@loc_CFF9:
 	lda #$00                    ; $CFF9
 	sta $2F                     ; $CFFB
 	clc                         ; $CFFD
 	rts                         ; $CFFE
-loc_CFFF:
+SetupPaletteSlot2:
 	.byte $A0                                                     ; $CFFF unread
 
 ; ROM chunk $05  file offset $05010-$0600F  mapped at $D000-$DFFF
 ; fixed engine bank (4K slot $D000 is never switched)
-; coverage: 2206 code bytes (1990 seen executing), 656 data bytes read, 0 gfx, 1233 never touched
+; coverage: 2223 code bytes (1990 seen executing), 656 data bytes read, 0 gfx, 1216 never touched
 
 	.byte $01                                                     ; $D000 unread
 	lda ($2D),y                 ; $D001
@@ -1832,50 +1871,50 @@ FindFreeSlots:
 	jsr PaletteMatches          ; $D01C
 	pla                         ; $D01F
 	tax                         ; $D020
-	bcc loc_D029                ; $D021
+	bcc @loc_D029               ; $D021
 	lda #$03                    ; $D023  ; (not seen executing)
 	sta $34                     ; $D025  ; (not seen executing)
 	clc                         ; $D027  ; (not seen executing)
 	rts                         ; $D028  ; (not seen executing)
-loc_D029:
+@loc_D029:
 	txa                         ; $D029
 	pha                         ; $D02A
 	ldx #$19                    ; $D02B
 	jsr PaletteMatches          ; $D02D
 	pla                         ; $D030
 	tax                         ; $D031
-	bcc loc_D03A                ; $D032
+	bcc @loc_D03A               ; $D032
 	lda #$02                    ; $D034
 	sta $34                     ; $D036
 	clc                         ; $D038
 	rts                         ; $D039
-loc_D03A:
+@loc_D03A:
 	txa                         ; $D03A
 	pha                         ; $D03B
 	ldx #$15                    ; $D03C
 	jsr PaletteMatches          ; $D03E
 	pla                         ; $D041
 	tax                         ; $D042
-	bcc loc_D048                ; $D043
-	jmp loc_CFFF                ; $D045
-loc_D048:
+	bcc @loc_D048               ; $D043
+	jmp SetupPaletteSlot2       ; $D045
+@loc_D048:
 	txa                         ; $D048
 	pha                         ; $D049
 	ldx #$11                    ; $D04A
 	jsr PaletteMatches          ; $D04C
 	pla                         ; $D04F
 	tax                         ; $D050
-	bcc loc_D056                ; $D051
-	jmp loc_D063                ; $D053
-loc_D056:
+	bcc @loc_D056               ; $D051
+	jmp @loc_D063               ; $D053
+@loc_D056:
 	jsr CountObjectsByGroup     ; $D056
 	lda $26                     ; $D059
-	beq loc_CFFF                ; $D05B
+	beq SetupPaletteSlot2       ; $D05B
 	lda $25                     ; $D05D
-	beq loc_D063                ; $D05F
+	beq @loc_D063               ; $D05F
 	sec                         ; $D061
 	rts                         ; $D062
-loc_D063:
+@loc_D063:
 	ldy #$01                    ; $D063
 	lda ($2D),y                 ; $D065
 	sta $0351                   ; $D067
@@ -1895,23 +1934,24 @@ CountObjectsByGroup:
 	sta $25                     ; $D07E
 	sta $26                     ; $D080
 	ldy #$1F                    ; $D082
-loc_D084:
+@loc_D084:
 	lda a:obj_active,y          ; $D084
-	bpl loc_D08E                ; $D087
+	bpl @loc_D08E               ; $D087
 	and #$03                    ; $D089
 	tax                         ; $D08B
 	inc $25,x                   ; $D08C
-loc_D08E:
+@loc_D08E:
 	lda eshot_active,y          ; $D08E
-	bpl loc_D098                ; $D091
+	bpl @loc_D098               ; $D091
 	and #$03                    ; $D093
 	tax                         ; $D095
 	inc $25,x                   ; $D096
-loc_D098:
+@loc_D098:
 	dey                         ; $D098
-	bpl loc_D084                ; $D099
+	bpl @loc_D084               ; $D099
 	rts                         ; $D09B
-loc_D09C:
+
+PaletteMatches_No:
 	clc                         ; $D09C
 	rts                         ; $D09D
 
@@ -1919,65 +1959,74 @@ PaletteMatches:  ; compare 3 palette bytes of a parameter block with palette_buf
 	ldy #$01                    ; $D09E
 	lda ($2D),y                 ; $D0A0
 	cmp palette_buf,x           ; $D0A2
-	bne loc_D09C                ; $D0A5
+	bne PaletteMatches_No       ; $D0A5
 	iny                         ; $D0A7
 	lda ($2D),y                 ; $D0A8
 	cmp $0341,x                 ; $D0AA
-	bne loc_D09C                ; $D0AD
+	bne PaletteMatches_No       ; $D0AD
 	iny                         ; $D0AF
 	lda ($2D),y                 ; $D0B0
 	cmp $0342,x                 ; $D0B2
-	bne loc_D09C                ; $D0B5
+	bne PaletteMatches_No       ; $D0B5
 	sec                         ; $D0B7
-loc_D0B8:
+
+FindFreeEnemySlot_None:
 	rts                         ; $D0B8
 
 FindFreeEnemySlot:
 	ldx $8A                     ; $D0B9
-	bmi loc_D0B8                ; $D0BB
-loc_D0BD:
+	bmi FindFreeEnemySlot_None  ; $D0BB
+@loc_D0BD:
 	lda obj_active,x            ; $D0BD
-	bpl loc_D0C4                ; $D0BF
+	bpl @loc_D0C4               ; $D0BF
 	dex                         ; $D0C1
-	bpl loc_D0BD                ; $D0C2
-loc_D0C4:
+	bpl @loc_D0BD               ; $D0C2
+@loc_D0C4:
 	stx $8A                     ; $D0C4
 	rts                         ; $D0C6
-loc_D0C7:
+
+ScriptOp20_ToggleScript:  ; unused
 	lda script_enabled          ; $D0C7  ; (not seen executing)
 	eor #$01                    ; $D0C9  ; (not seen executing)
 	sta script_enabled          ; $D0CB  ; (not seen executing)
 	lda #$01                    ; $D0CD  ; (not seen executing)
 	jmp ScriptSkipA             ; $D0CF  ; (not seen executing)
-loc_D0D2:
+
+ScriptOp21_TickRate:
 	lda (script_ptr),y          ; $D0D2
 	sta script_tick_mask        ; $D0D4
 	lda #$02                    ; $D0D7
 	jmp ScriptSkipA             ; $D0D9
-loc_D0DC:
+
+ScriptOp22_Wait:  ; unused
 	lda (script_ptr),y          ; $D0DC  ; (not seen executing)
 	sta script_wait             ; $D0DE  ; (not seen executing)
 	lda #$02                    ; $D0E0  ; (not seen executing)
 	jmp ScriptSkipA             ; $D0E2  ; (not seen executing)
-loc_D0E5:
+
+ScriptOp23_ScrollSpeed:
 	lda (script_ptr),y          ; $D0E5
 	sta scroll_speed            ; $D0E7
 	sta $09A5                   ; $D0EA
 	lda #$02                    ; $D0ED
 	jmp ScriptSkipA             ; $D0EF
-loc_D0F2:
+
+ScriptOp30_Sound:
 	lda (script_ptr),y          ; $D0F2
 	sta sound_request           ; $D0F4
 	lda #$02                    ; $D0F7
 	jmp ScriptSkipA             ; $D0F9
-loc_D0FC:
+
+ScriptOp2F_GameClear:
 	lda #$01                    ; $D0FC
 	sta $09A4                   ; $D0FE
 	sta $31                     ; $D101
 	rts                         ; $D103
-loc_D104:
+
+ScriptOp24_Halt:  ; unused
 	rts                         ; $D104  ; (not seen executing)
-loc_D105:
+
+ScriptOp2C_Repeat:
 	ldx $88                     ; $D105
 	inc $88                     ; $D107
 	lda (script_ptr),y          ; $D109
@@ -1992,16 +2041,18 @@ loc_D105:
 	sta script_ptr+1            ; $D11A
 	sta $DA,x                   ; $D11C
 	jmp ScriptStep              ; $D11E
-loc_D121:
+
+ScriptRepeat_Finished:
 	dec $88                     ; $D121
 	lda #$01                    ; $D123
 	jsr ScriptSkipA             ; $D125
 	jmp ScriptStep              ; $D128
-loc_D12B:
+
+ScriptOp2D_EndRepeat:
 	ldx $88                     ; $D12B
 	dex                         ; $D12D
 	dec $D2,x                   ; $D12E
-	beq loc_D121                ; $D130
+	beq ScriptRepeat_Finished   ; $D130
 	lda $D6,x                   ; $D132
 	sta script_ptr              ; $D134
 	lda $DA,x                   ; $D136
@@ -2012,16 +2063,16 @@ ScriptSkipA:  ; ($84) += A
 	clc                         ; $D13D
 	adc script_ptr              ; $D13E
 	sta script_ptr              ; $D140
-	bcc loc_D146                ; $D142
+	bcc @loc_D146               ; $D142
 	inc script_ptr+1            ; $D144
-loc_D146:
+@loc_D146:
 	rts                         ; $D146
 
 ScriptSkip1:  ; ($84) += 1
 	inc script_ptr              ; $D147
-	bne loc_D14D                ; $D149
+	bne @loc_D14D               ; $D149
 	inc script_ptr+1            ; $D14B
-loc_D14D:
+@loc_D14D:
 	rts                         ; $D14D
 	.byte $08, $08                                                ; $D14E unread
 
@@ -2031,9 +2082,9 @@ Unref_D150:
 	lda #$B7                    ; $D154  ; (not seen executing)
 	sta $2D                     ; $D156  ; (not seen executing)
 	jsr AllocateObjects         ; $D158  ; (not seen executing)
-	bcc loc_D160                ; $D15B  ; (not seen executing)
-	jmp loc_D1A2                ; $D15D  ; (not seen executing)
-loc_D160:
+	bcc @loc_D160               ; $D15B  ; (not seen executing)
+	jmp @loc_D1A2               ; $D15D  ; (not seen executing)
+@loc_D160:
 	ldy #$01                    ; $D160  ; (not seen executing)
 	lda (script_ptr),y          ; $D162  ; (not seen executing)
 	sta $25                     ; $D164  ; (not seen executing)
@@ -2042,46 +2093,46 @@ loc_D160:
 	sta $26                     ; $D169  ; (not seen executing)
 	lda #$0F                    ; $D16B  ; (not seen executing)
 	sta $D0                     ; $D16D  ; (not seen executing)
-loc_D16F:
+@loc_D16F:
 	lsr $26                     ; $D16F  ; (not seen executing)
 	ror $25                     ; $D171  ; (not seen executing)
-	bcs loc_D178                ; $D173  ; (not seen executing)
-	jmp loc_D19E                ; $D175  ; (not seen executing)
-loc_D178:
+	bcs @loc_D178               ; $D173  ; (not seen executing)
+	jmp @loc_D19E               ; $D175  ; (not seen executing)
+@loc_D178:
 	lda #$08                    ; $D178  ; (not seen executing)
-	jsr sub_D1C4                ; $D17A  ; (not seen executing)
-	bmi loc_D182                ; $D17D  ; (not seen executing)
-	jmp loc_D1A2                ; $D17F  ; (not seen executing)
-loc_D182:
+	jsr CountFreeObjectRun      ; $D17A  ; (not seen executing)
+	bmi @loc_D182               ; $D17D  ; (not seen executing)
+	jmp @loc_D1A2               ; $D17F  ; (not seen executing)
+@loc_D182:
 	ldy #$00                    ; $D182  ; (not seen executing)
-loc_D184:
+@loc_D184:
 	tya                         ; $D184  ; (not seen executing)
 	pha                         ; $D185  ; (not seen executing)
 	jsr SpawnObjectFromBlock    ; $D186  ; (not seen executing)
 	pla                         ; $D189  ; (not seen executing)
 	tay                         ; $D18A  ; (not seen executing)
 	lda obj_active,x            ; $D18B  ; (not seen executing)
-	ora dat_D1A7,y              ; $D18D  ; (not seen executing)
+	ora UnusedSpawnMaskOffsetsX,y; $D18D  ; (not seen executing)
 	lda obj_active,x            ; $D190  ; (not seen executing)
-	lda dat_D1AF,y              ; $D192  ; (not seen executing)
-	sta $05F0,x                 ; $D195  ; (not seen executing)
+	lda UnusedSpawnMaskOffsetsY,y; $D192  ; (not seen executing)
+	sta obj_frame,x             ; $D195  ; (not seen executing)
 	inx                         ; $D198  ; (not seen executing)
 	iny                         ; $D199  ; (not seen executing)
 	cpy #$08                    ; $D19A  ; (not seen executing)
-	bne loc_D184                ; $D19C  ; (not seen executing)
-loc_D19E:
+	bne @loc_D184               ; $D19C  ; (not seen executing)
+@loc_D19E:
 	dec $D0                     ; $D19E  ; (not seen executing)
-	bpl loc_D16F                ; $D1A0  ; (not seen executing)
-loc_D1A2:
+	bpl @loc_D16F               ; $D1A0  ; (not seen executing)
+@loc_D1A2:
 	lda #$03                    ; $D1A2  ; (not seen executing)
 	jmp ScriptSkipA             ; $D1A4  ; (not seen executing)
-dat_D1A7:
+UnusedSpawnMaskOffsetsX:  ; parameter data of the unreferenced Unref_D150
 	.byte $00, $20, $20, $20, $20, $20, $20, $20                  ; $D1A7 unread
-dat_D1AF:
+UnusedSpawnMaskOffsetsY:
 	.byte $00, $10, $10, $10, $10, $10, $10, $10, $0B, $30, $00, $02, $00, $80, $15, $00; $D1AF unread
 	.byte $00, $02, $00, $05, $32                                 ; $D1BF unread
 
-sub_D1C4:
+CountFreeObjectRun:  ; looks for A consecutive free object slots
 	sta $29                     ; $D1C4  ; (not seen executing)
 	lda #$00                    ; $D1C6  ; (not seen executing)
 	sta $2B                     ; $D1C8  ; (not seen executing)
@@ -2089,46 +2140,46 @@ sub_D1C4:
 	sec                         ; $D1CC  ; (not seen executing)
 	sbc $29                     ; $D1CD  ; (not seen executing)
 	sta $2C                     ; $D1CF  ; (not seen executing)
-loc_D1D1:
+@loc_D1D1:
 	ldx $2B                     ; $D1D1  ; (not seen executing)
 	ldy $29                     ; $D1D3  ; (not seen executing)
 	lda #$00                    ; $D1D5  ; (not seen executing)
-loc_D1D7:
+@loc_D1D7:
 	ora obj_active,x            ; $D1D7  ; (not seen executing)
 	inx                         ; $D1D9  ; (not seen executing)
 	dey                         ; $D1DA  ; (not seen executing)
-	bne loc_D1D7                ; $D1DB  ; (not seen executing)
+	bne @loc_D1D7               ; $D1DB  ; (not seen executing)
 	asl a                       ; $D1DD  ; (not seen executing)
-	bcs loc_D1E3                ; $D1DE  ; (not seen executing)
+	bcs @loc_D1E3               ; $D1DE  ; (not seen executing)
 	ldx $2B                     ; $D1E0  ; (not seen executing)
 	rts                         ; $D1E2  ; (not seen executing)
-loc_D1E3:
+@loc_D1E3:
 	inc $2B                     ; $D1E3  ; (not seen executing)
 	lda $2B                     ; $D1E5  ; (not seen executing)
 	cmp $2C                     ; $D1E7  ; (not seen executing)
-	bne loc_D1D1                ; $D1E9  ; (not seen executing)
+	bne @loc_D1D1               ; $D1E9  ; (not seen executing)
 	lda #$FF                    ; $D1EB  ; (not seen executing)
 	rts                         ; $D1ED  ; (not seen executing)
 
-ListFreeObjectSlots:  ; -> $0970 list
+ListFreePlayerShotSlots:  ; free player-shot slots ($A0, 12) -> $0970 list
 	sta $D0                     ; $D1EE
 	ldy #$0B                    ; $D1F0
-loc_D1F2:
-	lda a:$00A0,y               ; $D1F2
-	bmi loc_D202                ; $D1F5
+@loc_D1F2:
+	lda a:pshot_active,y        ; $D1F2
+	bmi @loc_D202               ; $D1F5
 	tya                         ; $D1F7
 	ldy $D0                     ; $D1F8
-	sta $0970,y                 ; $D1FA
+	sta free_slot_list,y        ; $D1FA
 	tay                         ; $D1FD
 	dec $D0                     ; $D1FE
-	beq loc_D205                ; $D200
-loc_D202:
+	beq @loc_D205               ; $D200
+@loc_D202:
 	dey                         ; $D202
-	bpl loc_D1F2                ; $D203
-loc_D205:
+	bpl @loc_D1F2               ; $D203
+@loc_D205:
 	rts                         ; $D205
 
-sub_D206:
+StartBossGfxDMA:  ; DMA from bank 6 into PPU $0800 (sprite patterns)
 	lda #$06                    ; $D206
 	sta $41                     ; $D208
 	lsr player_flags            ; $D20A
@@ -2159,22 +2210,22 @@ sub_D206:
 	lda #$00                    ; $D245
 	sta $08B0                   ; $D247
 	sta $0830                   ; $D24A
-	sta $0910                   ; $D24D
-	sta $0890                   ; $D250
-	sta $08F0                   ; $D253
-	sta $0870                   ; $D256
+	sta eshot_dx                ; $D24D
+	sta eshot_dy                ; $D250
+	sta eshot_dx_lo             ; $D253
+	sta eshot_dy_lo             ; $D256
 	lda #$80                    ; $D259
 	sta $0930                   ; $D25B
 	rts                         ; $D25E
 
-sub_D25F:
+ClearObjectFlagBits:  ; shifts the 15 flag bytes $A1-$AF right (clears bit 0)
 	txa                         ; $D25F
 	pha                         ; $D260
 	ldx #$0F                    ; $D261
-loc_D263:
-	lsr $A0,x                   ; $D263
+@loc_D263:
+	lsr pshot_active,x          ; $D263
 	dex                         ; $D265
-	bne loc_D263                ; $D266
+	bne @loc_D263               ; $D266
 	pla                         ; $D268
 	tax                         ; $D269
 	rts                         ; $D26A
@@ -2182,37 +2233,41 @@ loc_D263:
 RunObjectPhase:  ; bank 0 in, then one of 4 jobs depending on frame_tick & 3
 	lda #$00                    ; $D26B
 	jsr SetPrgBank              ; $D26D
-	jsr sub_D274                ; $D270
+	jsr RunObjectPhaseJob       ; $D270
 	rts                         ; $D273
 
-sub_D274:
+RunObjectPhaseJob:
 	lda frame_tick              ; $D274
 	and #$03                    ; $D276
 	asl a                       ; $D278
 	tay                         ; $D279
-	lda dat_D287,y              ; $D27A
+	lda ObjectPhaseJobTable,y   ; $D27A
 	sta $25                     ; $D27D
-	lda dat_D287+1,y            ; $D27F
+	lda ObjectPhaseJobTable+1,y ; $D27F
 	sta $26                     ; $D282
 	jmp ($0025)                 ; $D284
-dat_D287:
-	.word loc_D28F, loc_D29B, loc_D2A7, loc_D2B3
-loc_D28F:
+ObjectPhaseJobTable:
+	.word ObjectPhaseJob0, ObjectPhaseJob1, ObjectPhaseJob2, ObjectPhaseJob3
+
+ObjectPhaseJob0:
 	jsr $804D                   ; $D28F
 	jsr $891F                   ; $D292
 	jsr $84EC                   ; $D295
 	jmp $8853                   ; $D298
-loc_D29B:
+
+ObjectPhaseJob1:
 	jsr $891F                   ; $D29B
 	jsr $804D                   ; $D29E
 	jsr $84EC                   ; $D2A1
 	jmp $8853                   ; $D2A4
-loc_D2A7:
+
+ObjectPhaseJob2:
 	jsr $804D                   ; $D2A7
 	jsr $8853                   ; $D2AA
 	jsr $891F                   ; $D2AD
 	jmp $84EC                   ; $D2B0
-loc_D2B3:
+
+ObjectPhaseJob3:
 	jsr $804D                   ; $D2B3
 	jsr $8853                   ; $D2B6
 	jsr $891F                   ; $D2B9
@@ -2221,25 +2276,25 @@ loc_D2B3:
 AngleToVelocity:  ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
 	asl a                       ; $D2BF
 	tax                         ; $D2C0
-	lda dat_D526,x              ; $D2C1
+	lda AngleTableX_Lo,x        ; $D2C1
 	sta $25                     ; $D2C4
-	lda dat_D527,x              ; $D2C6
+	lda AngleTableX_Hi,x        ; $D2C6
 	sta $26                     ; $D2C9
-	lda dat_D566,x              ; $D2CB
+	lda AngleTableY_Lo,x        ; $D2CB
 	sta $27                     ; $D2CE
-	lda dat_D567,x              ; $D2D0
+	lda AngleTableY_Hi,x        ; $D2D0
 	sta $28                     ; $D2D3
 	rts                         ; $D2D5
 
 ComputeVelocity:
 	cpy #$04                    ; $D2D6
-	bne loc_D2DD                ; $D2D8
-	jmp loc_D33E                ; $D2DA  ; (not seen executing)
-loc_D2DD:
+	bne @loc_D2DD               ; $D2D8
+	jmp ComputeVelocity_Speed4  ; $D2DA  ; (not seen executing)
+@loc_D2DD:
 	cpy #$08                    ; $D2DD
-	bne loc_D2E4                ; $D2DF
-	jmp loc_D365                ; $D2E1  ; (not seen executing)
-loc_D2E4:
+	bne @loc_D2E4               ; $D2DF
+	jmp ComputeVelocity_Speed8  ; $D2E1  ; (not seen executing)
+@loc_D2E4:
 	stx $D1                     ; $D2E4
 	sty $D0                     ; $D2E6
 	asl a                       ; $D2E8
@@ -2251,26 +2306,26 @@ loc_D2E4:
 	sta $26                     ; $D2F0
 	sta $27                     ; $D2F2
 	sta $28                     ; $D2F4
-	lda dat_D3E6,x              ; $D2F6
+	lda VelocityTableX_Lo,x     ; $D2F6
 	sta $29                     ; $D2F9
-	lda dat_D3E7,x              ; $D2FB
+	lda VelocityTableX_Hi,x     ; $D2FB
 	sta $2A                     ; $D2FE
-	lda dat_D426,x              ; $D300
+	lda VelocityTableY_Lo,x     ; $D300
 	sta $2B                     ; $D303
-	lda dat_D427,x              ; $D305
+	lda VelocityTableY_Hi,x     ; $D305
 	sta $2C                     ; $D308
 	ldy #$07                    ; $D30A
-loc_D30C:
+@loc_D30C:
 	lsr $D0                     ; $D30C
-	bcc loc_D313                ; $D30E
+	bcc @loc_D313               ; $D30E
 	jsr AddVelocityPair         ; $D310
-loc_D313:
+@loc_D313:
 	asl $29                     ; $D313
 	rol $2A                     ; $D315
 	asl $2B                     ; $D317
 	rol $2C                     ; $D319
 	dey                         ; $D31B
-	bpl loc_D30C                ; $D31C
+	bpl @loc_D30C               ; $D31C
 	pla                         ; $D31E
 	tay                         ; $D31F
 	ldx $D1                     ; $D320
@@ -2292,17 +2347,17 @@ AddVelocityPair:
 	adc $2C                     ; $D339
 	sta $28                     ; $D33B
 	rts                         ; $D33D
-loc_D33E:
+ComputeVelocity_Speed4:
 	.byte $84, $D1, $0A, $A8, $B9, $E7, $D3, $85, $26, $B9, $E6, $D3, $0A, $26, $26, $0A; $D33E read
 	.byte $26, $26, $85, $25, $B9, $27, $D4, $85, $28, $B9, $26, $D4, $0A, $26, $28, $0A; $D34E read
 	.byte $26, $28, $85, $27, $A4, $D0, $60                       ; $D35E read
-loc_D365:
+ComputeVelocity_Speed8:
 	.byte $84, $D0, $0A, $A8, $B9, $E7, $D3, $85, $26, $B9, $E6, $D3, $0A, $26, $26, $0A; $D365 read
 	.byte $26, $26, $0A, $26, $26, $85, $25, $B9, $27, $D4, $85, $28, $B9, $26, $D4, $0A; $D375 read
 	.byte $26, $28, $0A, $26, $28, $0A, $26, $28, $85, $27, $A4, $D1, $60; $D385 read
 
 SetObjectVelocityFromAngle:
-	lda $0790,x                 ; $D392
+	lda obj_angle,x             ; $D392
 
 SetObjectVelocity:
 	jsr ComputeVelocity         ; $D395
@@ -2315,46 +2370,47 @@ SetObjectVelocity:
 	lda $28                     ; $D3A7
 	sta obj_dy,x                ; $D3A9
 	rts                         ; $D3AC
-loc_D3AD:
+
+ComputeVelocity_Table:
 	stx $D0                     ; $D3AD
 	asl a                       ; $D3AF
 	tax                         ; $D3B0
-	lda dat_D3E6,x              ; $D3B1
+	lda VelocityTableX_Lo,x     ; $D3B1
 	sta $25                     ; $D3B4
-	lda dat_D3E7,x              ; $D3B6
+	lda VelocityTableX_Hi,x     ; $D3B6
 	asl $25                     ; $D3B9
 	rol a                       ; $D3BB
 	asl $25                     ; $D3BC
 	rol a                       ; $D3BE
 	asl $25                     ; $D3BF
 	rol a                       ; $D3C1
-	sta $0550,y                 ; $D3C2
+	sta pshot_dx,y              ; $D3C2
 	lda $25                     ; $D3C5
 	sta $0540,y                 ; $D3C7
-	lda dat_D426,x              ; $D3CA
+	lda VelocityTableY_Lo,x     ; $D3CA
 	sta $27                     ; $D3CD
-	lda dat_D427,x              ; $D3CF
+	lda VelocityTableY_Hi,x     ; $D3CF
 	asl $27                     ; $D3D2
 	rol a                       ; $D3D4
 	asl $27                     ; $D3D5
 	rol a                       ; $D3D7
 	asl $27                     ; $D3D8
 	rol a                       ; $D3DA
-	sta $0590,y                 ; $D3DB
+	sta pshot_dy,y              ; $D3DB
 	lda $27                     ; $D3DE
 	sta $0580,y                 ; $D3E0
 	ldx $D0                     ; $D3E3
 	rts                         ; $D3E5
-dat_D3E6:
+VelocityTableX_Lo:  ; 16-bit components, interleaved lo/hi, indexed by direction*2
 	.byte $00                                                     ; $D3E6 read
-dat_D3E7:
+VelocityTableX_Hi:
 	.byte $00, $0C, $00, $18, $00, $24, $00, $30, $00, $3E, $00, $4A, $00, $56, $00, $60; $D3E7 read
 	.byte $00, $6C, $00, $78, $00, $82, $00, $8E, $00, $98, $00, $A2, $00, $AA, $00, $B4; $D3F7 read
 	.byte $00, $BC, $00, $C4, $00, $CC, $00, $D4, $00, $DA, $00, $E0, $00, $E6, $00, $EC; $D407 read
 	.byte $00, $F0, $00, $F4, $00, $F8, $00, $FA, $00, $FC, $00, $FE, $00, $FE, $00; $D417 read
-dat_D426:
+VelocityTableY_Lo:
 	.byte $00                                                     ; $D426 read
-dat_D427:
+VelocityTableY_Hi:
 	.byte $01, $FE, $00, $FE, $00, $FC, $00, $FA, $00, $F8, $00, $F4, $00, $F0, $00, $EC; $D427 read
 	.byte $00, $E6, $00, $E0, $00, $DA, $00, $D4, $00, $CC, $00, $C4, $00, $BC, $00, $B4; $D437 read
 	.byte $00, $AA, $00, $A2, $00, $98, $00, $8E, $00, $82, $00, $78, $00, $6C, $00, $60; $D447 read
@@ -2371,9 +2427,9 @@ dat_D427:
 	.byte $00, $6C, $00, $78, $00, $82, $00, $8E, $00, $98, $00, $A2, $00, $AA, $00, $B4; $D4F7 read
 	.byte $00, $BC, $00, $C4, $00, $CC, $00, $D4, $00, $DA, $00, $E0, $00, $E6, $00, $EC; $D507 read
 	.byte $00, $F0, $00, $F4, $00, $F8, $00, $FA, $00, $FC, $00, $FE, $00, $FE, $00; $D517 read
-dat_D526:
+AngleTableX_Lo:
 	.byte $00                                                     ; $D526 read
-dat_D527:
+AngleTableX_Hi:
 	.byte $00                                                     ; $D527 read
 	.byte $80, $01, $00, $03, $80, $04, $00, $06, $C0, $07, $40, $09, $C0, $0A; $D528 unread
 	.byte $00, $0C                                                ; $D536 read
@@ -2382,9 +2438,9 @@ dat_D527:
 	.byte $80, $17, $80, $18, $80, $19, $80, $1A, $40, $1B, $00, $1C, $C0, $1C; $D548 unread
 	.byte $80, $1D                                                ; $D556 read
 	.byte $00, $1E, $80, $1E, $00, $1F, $40, $1F, $80, $1F, $C0, $1F, $C0, $1F; $D558 unread
-dat_D566:
+AngleTableY_Lo:
 	.byte $00                                                     ; $D566 read
-dat_D567:
+AngleTableY_Hi:
 	.byte $20                                                     ; $D567 read
 	.byte $C0, $1F, $C0, $1F, $80, $1F, $40, $1F, $00, $1F, $80, $1E, $00, $1E; $D568 unread
 	.byte $80, $1D                                                ; $D576 read
@@ -2412,58 +2468,60 @@ dat_D567:
 	.byte $80, $1D                                                ; $D656 read
 	.byte $00, $1E, $80, $1E, $00, $1F, $40, $1F, $80, $1F, $C0, $1F, $C0, $1F, $00; $D658 unread
 
-sub_D667:
+UpdateCollisions:  ; alternates player-vs-objects and shots-vs-objects by frame
 	lda player_state            ; $D667
 	cmp #$04                    ; $D669
-	beq loc_D67B                ; $D66B
+	beq @loc_D67B               ; $D66B
 	lda frame_tick              ; $D66D
 	lsr a                       ; $D66F
-	bcc loc_D675                ; $D670
-	jmp loc_D67C                ; $D672
-loc_D675:
-	jsr sub_D824                ; $D675
-	jsr sub_DB1D                ; $D678
-loc_D67B:
+	bcc @loc_D675               ; $D670
+	jmp @loc_D67C               ; $D672
+@loc_D675:
+	jsr CollidePlayerWithObjects; $D675
+	jsr CollidePlayerWithShots  ; $D678
+@loc_D67B:
 	rts                         ; $D67B
-loc_D67C:
+@loc_D67C:
 	ldx #$00                    ; $D67C
-loc_D67E:
+
+CollideShotsWithObjects:
 	txa                         ; $D67E
 	pha                         ; $D67F
 	lda obj_active,x            ; $D680
-	bpl loc_D698                ; $D682
+	bpl CollideShotsWithObjects_Next; $D682
 	and #$40                    ; $D684
-	bne loc_D698                ; $D686
-	lda $0730,x                 ; $D688
-	beq loc_D698                ; $D68B
+	bne CollideShotsWithObjects_Next; $D686
+	lda obj_hp,x                ; $D688
+	beq CollideShotsWithObjects_Next; $D68B
 	jsr GetObjectHitbox         ; $D68D
 	ldy #$0F                    ; $D690
-loc_D692:
+@loc_D692:
 	jsr CheckObjectAgainstList  ; $D692
 	dey                         ; $D695
-	bpl loc_D692                ; $D696
-loc_D698:
+	bpl @loc_D692               ; $D696
+
+CollideShotsWithObjects_Next:
 	pla                         ; $D698
 	tax                         ; $D699
 	inx                         ; $D69A
 	cpx #$20                    ; $D69B
-	bne loc_D67E                ; $D69D
+	bne CollideShotsWithObjects ; $D69D
 	rts                         ; $D69F
 
 CheckObjectAgainstList:
 	tya                         ; $D6A0
 	pha                         ; $D6A1
-	lda a:$00A0,y               ; $D6A2
-	bpl loc_D6B7                ; $D6A5
+	lda a:pshot_active,y        ; $D6A2
+	bpl @loc_D6B7               ; $D6A5
 	lda pshot_type,y            ; $D6A7
-	beq loc_D6B7                ; $D6AA
+	beq @loc_D6B7               ; $D6AA
 	jsr TestOverlap             ; $D6AC
-	bcs loc_D6B7                ; $D6AF
+	bcs @loc_D6B7               ; $D6AF
 	pla                         ; $D6B1
 	pla                         ; $D6B2
 	pla                         ; $D6B3
-	jmp loc_D698                ; $D6B4
-loc_D6B7:
+	jmp CollideShotsWithObjects_Next; $D6B4
+@loc_D6B7:
 	pla                         ; $D6B7
 	tay                         ; $D6B8
 	rts                         ; $D6B9
@@ -2473,28 +2531,28 @@ TestOverlap:  ; |dx| < w and |dy| < h on half-resolution coordinates
 	lsr a                       ; $D6BD
 	sec                         ; $D6BE
 	sbc $2D                     ; $D6BF
-	bpl loc_D6C8                ; $D6C1
+	bpl @loc_D6C8               ; $D6C1
 	eor #$FF                    ; $D6C3
 	clc                         ; $D6C5
 	adc #$01                    ; $D6C6
-loc_D6C8:
+@loc_D6C8:
 	cmp $2F                     ; $D6C8
-	bcs loc_D6E3                ; $D6CA
+	bcs @loc_D6E3               ; $D6CA
 	lda pshot_y,y               ; $D6CC
 	lsr a                       ; $D6CF
 	sec                         ; $D6D0
 	sbc $2E                     ; $D6D1
-	bpl loc_D6DA                ; $D6D3
+	bpl @loc_D6DA               ; $D6D3
 	eor #$FF                    ; $D6D5
 	clc                         ; $D6D7
 	adc #$01                    ; $D6D8
-loc_D6DA:
+@loc_D6DA:
 	cmp $34                     ; $D6DA
-	bcs loc_D6E3                ; $D6DC
-	jsr sub_D72E                ; $D6DE
+	bcs @loc_D6E3               ; $D6DC
+	jsr DamageObject            ; $D6DE
 	clc                         ; $D6E1
 	rts                         ; $D6E2
-loc_D6E3:
+@loc_D6E3:
 	sec                         ; $D6E3
 	rts                         ; $D6E4
 
@@ -2508,70 +2566,73 @@ GetObjectHitbox:  ; size from the per-type table at $DD09
 	lda obj_type,x              ; $D6F1
 	asl a                       ; $D6F4
 	tay                         ; $D6F5
-	lda dat_DD09,y              ; $D6F6
+	lda ObjectHitboxW,y         ; $D6F6
 	clc                         ; $D6F9
 	adc #$04                    ; $D6FA
 	sta $2F                     ; $D6FC
-	lda dat_DD0A,y              ; $D6FE
+	lda ObjectHitboxH,y         ; $D6FE
 	clc                         ; $D701
 	adc #$04                    ; $D702
 	sta $34                     ; $D704
 	rts                         ; $D706
 
-sub_D707:
+KillAllObjects:
 	ldx #$1F                    ; $D707
-loc_D709:
+@loc_D709:
 	lda obj_active,x            ; $D709
-	bpl loc_D710                ; $D70B
-	jsr sub_D75F                ; $D70D
-loc_D710:
+	bpl @loc_D710               ; $D70B
+	jsr RunObjectHitHandler     ; $D70D
+@loc_D710:
 	dex                         ; $D710
-	bpl loc_D709                ; $D711
+	bpl @loc_D709               ; $D711
 	rts                         ; $D713
 	.byte $4C, $07, $D7, $A2, $1F, $B5, $B0, $10, $06, $20, $5F, $D7, $CA, $10, $F6, $60; $D714 unread
-loc_D724:
+
+RemovePlayerShot:
 	lda #$00                    ; $D724
 	sta pshot_type,y            ; $D726
-	sta $0510,y                 ; $D729
+	sta pshot_frame,y           ; $D729
 	rts                         ; $D72C
-loc_D72D:
+
+DamageObject_Done:
 	rts                         ; $D72D
 
-sub_D72E:
-	jsr sub_DAA9                ; $D72E
-	lda $0730,x                 ; $D731
-	bmi loc_D724                ; $D734
+DamageObject:  ; subtract a hit point ($0730,x); at zero award points and run the hit handler
+	jsr FlagBossHit             ; $D72E
+	lda obj_hp,x                ; $D731
+	bmi RemovePlayerShot        ; $D734
 	cmp #$01                    ; $D736
-	bne loc_D741                ; $D738
-	lda a:$00A0,y               ; $D73A
+	bne @loc_D741               ; $D738
+	lda a:pshot_active,y        ; $D73A
 	and #$40                    ; $D73D
-	bne loc_D744                ; $D73F
-loc_D741:
-	jsr loc_D724                ; $D741
-loc_D744:
-	dec $0730,x                 ; $D744
-	bne loc_D72D                ; $D747
+	bne @loc_D744               ; $D73F
+@loc_D741:
+	jsr RemovePlayerShot        ; $D741
+@loc_D744:
+	dec obj_hp,x                ; $D744
+	bne DamageObject_Done       ; $D747
 	jsr AwardPoints             ; $D749
 	lda obj_type,x              ; $D74C
 	asl a                       ; $D74F
 	tay                         ; $D750
-	lda dat_D923,y              ; $D751
+	lda ObjectHitTable,y        ; $D751
 	sta $25                     ; $D754
-	lda dat_D923+1,y            ; $D756
+	lda ObjectHitTable+1,y      ; $D756
 	sta $26                     ; $D759
 	jmp ($0025)                 ; $D75B
-loc_D75E:
+
+RunObjectHitHandler_Done:
 	rts                         ; $D75E  ; (not seen executing)
 
-sub_D75F:
-	lda $0730,x                 ; $D75F
-	bmi loc_D75E                ; $D762
+RunObjectHitHandler:  ; jmp through the per-type table at $D923
+	lda obj_hp,x                ; $D75F
+	bmi RunObjectHitHandler_Done; $D762
 	lda obj_type,x              ; $D764
 	asl a                       ; $D767
 	tay                         ; $D768
-	lda dat_D923,y              ; $D769
+	lda ObjectHitTable,y        ; $D769
 	sta $25                     ; $D76C
-	lda dat_D923+1,y            ; $D76E
+	lda ObjectHitTable+1,y      ; $D76E
 	sta $26                     ; $D771
 	jmp ($0025)                 ; $D773
 	.byte $60, $60, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $D776 unread
@@ -2586,9 +2647,9 @@ sub_D75F:
 	.byte $19, $BD, $71, $07, $4A, $E5, $2B, $69, $1C, $C9, $38, $B0, $0D, $BD, $F1, $06; $D806 unread
 	.byte $4A, $E5, $2C, $C9, $38, $B0, $03, $9D, $71, $06, $CA, $10, $DF, $60; $D816 unread
 
-sub_D824:
+CollidePlayerWithObjects:
 	lda player_state            ; $D824
-	bne loc_D881                ; $D826
+	bne @loc_D881               ; $D826
 	lda player_x                ; $D828
 	lsr a                       ; $D82B
 	sta $2D                     ; $D82C
@@ -2597,17 +2658,17 @@ sub_D824:
 	sta $2E                     ; $D832
 	lda #$1F                    ; $D834
 	sta $D0                     ; $D836
-loc_D838:
+@loc_D838:
 	ldx $D0                     ; $D838
 	lda obj_active,x            ; $D83A
-	bpl loc_D87D                ; $D83C
+	bpl @loc_D87D               ; $D83C
 	lda obj_active,x            ; $D83E
 	and #$20                    ; $D840
-	bne loc_D87D                ; $D842
+	bne @loc_D87D               ; $D842
 	lda obj_type,x              ; $D844
 	asl a                       ; $D847
 	tay                         ; $D848
-	lda dat_DD09,y              ; $D849
+	lda ObjectHitboxW,y         ; $D849
 	clc                         ; $D84C
 	adc #$02                    ; $D84D
 	sta $2F                     ; $D84F
@@ -2615,14 +2676,14 @@ loc_D838:
 	lsr a                       ; $D854
 	sec                         ; $D855
 	sbc $2D                     ; $D856
-	bpl loc_D85F                ; $D858
+	bpl @loc_D85F               ; $D858
 	eor #$FF                    ; $D85A
 	clc                         ; $D85C
 	adc #$01                    ; $D85D
-loc_D85F:
+@loc_D85F:
 	cmp $2F                     ; $D85F
-	bcs loc_D87D                ; $D861
-	lda dat_DD0A,y              ; $D863
+	bcs @loc_D87D               ; $D861
+	lda ObjectHitboxH,y         ; $D863
 	clc                         ; $D866
 	adc #$02                    ; $D867
 	sta $34                     ; $D869
@@ -2630,124 +2691,130 @@ loc_D85F:
 	lsr a                       ; $D86E
 	sec                         ; $D86F
 	sbc $2E                     ; $D870
-	bpl loc_D879                ; $D872
+	bpl @loc_D879               ; $D872
 	eor #$FF                    ; $D874
 	clc                         ; $D876
 	adc #$01                    ; $D877
-loc_D879:
+@loc_D879:
 	cmp $34                     ; $D879
-	bcc loc_D882                ; $D87B
-loc_D87D:
+	bcc @loc_D882               ; $D87B
+@loc_D87D:
 	dec $D0                     ; $D87D
-	bpl loc_D838                ; $D87F
-loc_D881:
+	bpl @loc_D838               ; $D87F
+@loc_D881:
 	rts                         ; $D881
-loc_D882:
+@loc_D882:
 	lda obj_type,x              ; $D882
 	sec                         ; $D885
 	sbc #$25                    ; $D886
-	bcs loc_D8BD                ; $D888
+	bcs PlayerHit_Dispatch      ; $D888
 	bit player_flags            ; $D88A
-	bvs loc_D87D                ; $D88C
-	lda $0730,x                 ; $D88E
-	beq loc_D87D                ; $D891
-	jmp loc_D896                ; $D893
-loc_D896:
+	bvs @loc_D87D               ; $D88C
+	lda obj_hp,x                ; $D88E
+	beq @loc_D87D               ; $D891
+	jmp PlayerHit               ; $D893
+
+PlayerHit:  ; unless invincible: sound $12, flag the player as hit
 	bit player_flags            ; $D896
-	bvs loc_D8BC                ; $D898
+	bvs @loc_D8BC               ; $D898
 	lda #$12                    ; $D89A
 	sta sound_request           ; $D89C
 	ldy #$00                    ; $D89F
-loc_D8A1:
+@loc_D8A1:
 	lda player_flags            ; $D8A1
 	ora #$04                    ; $D8A3
 	sta player_flags            ; $D8A5
 	lda #$01                    ; $D8A7
 	sta player_state            ; $D8A9
 	lda #$00                    ; $D8AB
-	sta $0980                   ; $D8AD
+	sta player_bank_frame       ; $D8AD
 	sta invincible_timer        ; $D8B0
 	dey                         ; $D8B3
-	bpl loc_D8A1                ; $D8B4
+	bpl @loc_D8A1               ; $D8B4
 	lda player_flags            ; $D8B6
 	ora #$44                    ; $D8B8
 	sta player_flags            ; $D8BA
-loc_D8BC:
+@loc_D8BC:
 	rts                         ; $D8BC
-loc_D8BD:
+
+PlayerHit_Dispatch:
 	pha                         ; $D8BD
 	lda #$10                    ; $D8BE
 	sta sound_request           ; $D8C0
 	pla                         ; $D8C3
 	asl a                       ; $D8C4
 	tay                         ; $D8C5
-	lda dat_D8D3,y              ; $D8C6
+	lda PlayerHitTable,y        ; $D8C6
 	sta $25                     ; $D8C9
-	lda dat_D8D3+1,y            ; $D8CB
+	lda PlayerHitTable+1,y      ; $D8CB
 	sta $26                     ; $D8CE
 	jmp ($0025)                 ; $D8D0
-dat_D8D3:
-	.word loc_D8F1, loc_D8D9, loc_D906
-loc_D8D9:
+PlayerHitTable:
+	.word PlayerHit_Case0, PlayerHit_Case1, PlayerHit_Case2
+
+PlayerHit_Case1:
 	lsr obj_active,x            ; $D8D9
 	lda lives                   ; $D8DB
 	cmp #$06                    ; $D8DE
-	bcs loc_D8E6                ; $D8E0
+	bcs @loc_D8E6               ; $D8E0
 	inc lives                   ; $D8E2
 	rts                         ; $D8E5
-loc_D8E6:
+@loc_D8E6:
 	jmp AwardPoints             ; $D8E6  ; (not seen executing)
 	.byte $07, $07, $07, $07, $07, $07, $63, $63                  ; $D8E9 unread
-loc_D8F1:
+
+PlayerHit_Case0:
 	lsr obj_active,x            ; $D8F1
 	lda #$51                    ; $D8F3
-	sta $0750,x                 ; $D8F5
+	sta obj_points,x            ; $D8F5
 	jsr AwardPoints             ; $D8F8
 	lda $0989                   ; $D8FB
 	cmp #$0F                    ; $D8FE
-	beq loc_D905                ; $D900
+	beq @loc_D905               ; $D900
 	inc $0989                   ; $D902
-loc_D905:
+@loc_D905:
 	rts                         ; $D905
-loc_D906:
+
+PlayerHit_Case2:
 	lsr obj_active,x            ; $D906
 	lda #$00                    ; $D908
 	sta $0988                   ; $D90A
-	lda $05F0,x                 ; $D90D
+	lda obj_frame,x             ; $D90D
 	cmp weapon                  ; $D910
-	bne loc_D920                ; $D912
+	bne @loc_D920               ; $D912
 	lda weapon_level            ; $D914
 	cmp #$02                    ; $D916
-	bne loc_D91D                ; $D918
+	bne @loc_D91D               ; $D918
 	jmp AwardPoints             ; $D91A  ; (not seen executing)
-loc_D91D:
+@loc_D91D:
 	inc weapon_level            ; $D91D
 	rts                         ; $D91F
-loc_D920:
+@loc_D920:
 	sta weapon                  ; $D920
 	rts                         ; $D922
-dat_D923:
-	.word sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991
-	.word sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, loc_D97F, loc_D97F, loc_D97F
-	.word loc_D97F, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991
-	.word sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991
-	.word sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991
-	.word sub_D991, sub_D991, sub_D991, sub_D991, sub_D991, sub_D991
-loc_D97F:
+ObjectHitTable:  ; 46 entries, by obj_type
+	.word ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode
+	.word ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjType0D_Hit, ObjType0D_Hit, ObjType0D_Hit
+	.word ObjType0D_Hit, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode
+	.word ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode
+	.word ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode
+	.word ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode, ObjHit_Explode
+
+ObjType0D_Hit:
 	lda #$00                    ; $D97F
 	sta $099B                   ; $D981
 	lda #$01                    ; $D984
 	sta boss_defeated           ; $D986
 	lsr $CD                     ; $D989
 	lsr $CE                     ; $D98B
-	jsr sub_D991                ; $D98D
+	jsr ObjHit_Explode          ; $D98D
 	rts                         ; $D990
 
-sub_D991:
+ObjHit_Explode:  ; most object types: sound $11, turn into an explosion (type $21)
 	lda #$11                    ; $D991
 	sta sound_request           ; $D993
 	lda #$20                    ; $D996
-	sta $07B0,x                 ; $D998
+	sta obj_phase,x             ; $D998
 	lda frame_tick              ; $D99B
 	lsr a                       ; $D99D
 	lsr a                       ; $D99E
@@ -2757,10 +2824,10 @@ sub_D991:
 	lda #$21                    ; $D9A5
 	sta obj_type,x              ; $D9A7
 	lda #$00                    ; $D9AA
-	sta $05F0,x                 ; $D9AC
-	sta $0730,x                 ; $D9AF
+	sta obj_frame,x             ; $D9AC
+	sta obj_hp,x                ; $D9AF
 	lda #$06                    ; $D9B2
-	sta $0710,x                 ; $D9B4
+	sta obj_anim_timer,x        ; $D9B4
 	txa                         ; $D9B7
 	eor frame_tick              ; $D9B8
 	asl a                       ; $D9BA
@@ -2769,18 +2836,18 @@ sub_D991:
 	sta $0770,x                 ; $D9BD
 	txa                         ; $D9C0
 	eor rng_a                   ; $D9C1
-	sta $0790,x                 ; $D9C3
+	sta obj_angle,x             ; $D9C3
 	inc $098C                   ; $D9C6
-	bne loc_D9D8                ; $D9C9
+	bne @loc_D9D8               ; $D9C9
 	inc $098D                   ; $D9CB
 	lda $098D                   ; $D9CE
 	ldy stage                   ; $D9D1
-	and dat_DA0B,y              ; $D9D3
-	beq loc_D9F8                ; $D9D6
-loc_D9D8:
+	and ExplosionDrop,y         ; $D9D3
+	beq @loc_D9F8               ; $D9D6
+@loc_D9D8:
 	lda $098C                   ; $D9D8
 	and #$0F                    ; $D9DB
-	bne loc_D9F7                ; $D9DD
+	bne @loc_D9F7               ; $D9DD
 	lda $098C                   ; $D9DF
 	lsr a                       ; $D9E2
 	lsr a                       ; $D9E3
@@ -2789,52 +2856,55 @@ loc_D9D8:
 	and #$07                    ; $D9E6
 	asl a                       ; $D9E8
 	tay                         ; $D9E9
-	lda dat_D9FB,y              ; $D9EA
+	lda ExplosionTable,y        ; $D9EA
 	sta $25                     ; $D9ED
-	lda dat_D9FB+1,y            ; $D9EF
+	lda ExplosionTable+1,y      ; $D9EF
 	sta $26                     ; $D9F2
 	jmp ($0025)                 ; $D9F4
-loc_D9F7:
+@loc_D9F7:
 	rts                         ; $D9F7
-loc_D9F8:
-	jmp loc_DA2A                ; $D9F8
-dat_D9FB:
-	.word loc_DA81, loc_DA13, loc_DA81, loc_DA13, loc_DA81, loc_DA13, loc_DA81, loc_DA13
-dat_DA0B:
+@loc_D9F8:
+	jmp DropItem                ; $D9F8
+ExplosionTable:
+	.word Explosion_Case0, Explosion_Case1, Explosion_Case0, Explosion_Case1, Explosion_Case0, Explosion_Case1, Explosion_Case0, Explosion_Case1
+ExplosionDrop:  ; per explosion variant: 1 = may drop an item
 	.byte $01                                                     ; $DA0B unread
 	.byte $00                                                     ; $DA0C read
 	.byte $01                                                     ; $DA0D unread
 	.byte $01                                                     ; $DA0E read
 	.byte $00, $00, $00, $00                                      ; $DA0F unread
-loc_DA13:
+
+Explosion_Case1:
 	jsr FindFreeEnemySlotY      ; $DA13
-	bmi loc_DA26                ; $DA16
+	bmi @loc_DA26               ; $DA16
 	lda #$25                    ; $DA18
 	sta obj_type,y              ; $DA1A
 	lda #$00                    ; $DA1D
-	sta $05F0,y                 ; $DA1F
+	sta obj_frame,y             ; $DA1F
 	lda #$02                    ; $DA22
-	bpl loc_DA43                ; $DA24
-loc_DA26:
+	bpl InitItemCapsule         ; $DA24
+@loc_DA26:
 	dec $098C                   ; $DA26
 	rts                         ; $DA29
-loc_DA2A:
+
+DropItem:  ; spawns an item capsule (type $26) where the enemy died
 	jsr FindFreeEnemySlotY      ; $DA2A
-	bmi loc_DA42                ; $DA2D
+	bmi @loc_DA42               ; $DA2D
 	lda #$26                    ; $DA2F
 	sta obj_type,y              ; $DA31
 	lda #$00                    ; $DA34
-	sta $05F0,y                 ; $DA36
+	sta obj_frame,y             ; $DA36
 	lda #$23                    ; $DA39
-	sta $0750,y                 ; $DA3B
+	sta obj_points,y            ; $DA3B
 	lda #$02                    ; $DA3E
-	bpl loc_DA43                ; $DA40
-loc_DA42:
+	bpl InitItemCapsule         ; $DA40
+@loc_DA42:
 	rts                         ; $DA42  ; (not seen executing)
-loc_DA43:
+
+InitItemCapsule:
 	sta $D0                     ; $DA43
 	lda $098E                   ; $DA45
-	beq loc_DA80                ; $DA48
+	beq @loc_DA80               ; $DA48
 	lda #$88                    ; $DA4A
 	ora $D0                     ; $DA4C
 	sta a:obj_active,y          ; $DA4E
@@ -2844,63 +2914,64 @@ loc_DA43:
 	sta obj_dx_lo,y             ; $DA58
 	sta obj_dx,y                ; $DA5B
 	sta obj_dy,y                ; $DA5E
-	sta $0710,y                 ; $DA61
-	sta $0730,y                 ; $DA64
+	sta obj_anim_timer,y        ; $DA61
+	sta obj_hp,y                ; $DA64
 	lda obj_y,x                 ; $DA67
 	sta obj_y,y                 ; $DA6A
 	lda obj_x,x                 ; $DA6D
 	sta obj_x,y                 ; $DA70
-	bmi loc_DA7A                ; $DA73
+	bmi @loc_DA7A               ; $DA73
 	clc                         ; $DA75
 	adc #$18                    ; $DA76
-	bne loc_DA7D                ; $DA78
-loc_DA7A:
+	bne @loc_DA7D               ; $DA78
+@loc_DA7A:
 	sec                         ; $DA7A
 	sbc #$18                    ; $DA7B
-loc_DA7D:
+@loc_DA7D:
 	sta $0770,y                 ; $DA7D
-loc_DA80:
+@loc_DA80:
 	rts                         ; $DA80
-loc_DA81:
+
+Explosion_Case0:
 	jsr FindFreeEnemySlotY      ; $DA81
-	bmi loc_DA99                ; $DA84
+	bmi @loc_DA99               ; $DA84
 	lda #$27                    ; $DA86
 	sta obj_type,y              ; $DA88
 	lda weapon                  ; $DA8B
-	sta $05F0,y                 ; $DA8D
+	sta obj_frame,y             ; $DA8D
 	lda #$14                    ; $DA90
-	sta $0750,y                 ; $DA92
+	sta obj_points,y            ; $DA92
 	lda #$02                    ; $DA95
-	bpl loc_DA43                ; $DA97
-loc_DA99:
+	bpl InitItemCapsule         ; $DA97
+@loc_DA99:
 	rts                         ; $DA99  ; (not seen executing)
 
 FindFreeEnemySlotY:
 	ldy $8A                     ; $DA9A
-	bmi loc_DAA8                ; $DA9C
-loc_DA9E:
+	bmi @loc_DAA8               ; $DA9C
+@loc_DA9E:
 	lda a:obj_active,y          ; $DA9E
-	bpl loc_DAA6                ; $DAA1
+	bpl @loc_DAA6               ; $DAA1
 	dey                         ; $DAA3
-	bpl loc_DA9E                ; $DAA4
-loc_DAA6:
+	bpl @loc_DA9E               ; $DAA4
+@loc_DAA6:
 	sty $8A                     ; $DAA6
-loc_DAA8:
+@loc_DAA8:
 	rts                         ; $DAA8
 
-sub_DAA9:
+FlagBossHit:  ; when a boss is up, start palette flash effect 3
 	lda $099B                   ; $DAA9
-	beq loc_DAB3                ; $DAAC
+	beq @loc_DAB3               ; $DAAC
 	lda #$03                    ; $DAAE
 	sta $099C                   ; $DAB0
-loc_DAB3:
+@loc_DAB3:
 	rts                         ; $DAB3
 
 AwardPoints:  ; score value from the object's $0750 nibbles
-	lda $0750,x                 ; $DAB4
+	lda obj_points,x            ; $DAB4
 	and #$0F                    ; $DAB7
 	sta $25                     ; $DAB9
-	lda $0750,x                 ; $DABB
+	lda obj_points,x            ; $DABB
 	lsr a                       ; $DABE
 	lsr a                       ; $DABF
 	lsr a                       ; $DAC0
@@ -2910,32 +2981,32 @@ AwardPoints:  ; score value from the object's $0750 nibbles
 	pha                         ; $DAC5
 	lda cur_player              ; $DAC6
 	cmp #$01                    ; $DAC9
-	beq loc_DAD3                ; $DACB
+	beq @loc_DAD3               ; $DACB
 	jsr AddScoreDigits          ; $DACD
 	pla                         ; $DAD0
 	tax                         ; $DAD1
 	rts                         ; $DAD2
-loc_DAD3:
+@loc_DAD3:
 	ldx $25                     ; $DAD3  ; (not seen executing)
 	lda $26                     ; $DAD5  ; (not seen executing)
-loc_DAD7:
+@loc_DAD7:
 	clc                         ; $DAD7  ; (not seen executing)
 	adc $1209,x                 ; $DAD8  ; (not seen executing)
 	sta $1209,x                 ; $DADB  ; (not seen executing)
 	cmp #$0A                    ; $DADE  ; (not seen executing)
-	bcc loc_DAF6                ; $DAE0  ; (not seen executing)
+	bcc @loc_DAF6               ; $DAE0  ; (not seen executing)
 	sbc #$0A                    ; $DAE2  ; (not seen executing)
 	sta $1209,x                 ; $DAE4  ; (not seen executing)
 	lda #$01                    ; $DAE7  ; (not seen executing)
 	inx                         ; $DAE9  ; (not seen executing)
 	cpx #$07                    ; $DAEA  ; (not seen executing)
-	bne loc_DAD7                ; $DAEC  ; (not seen executing)
+	bne @loc_DAD7               ; $DAEC  ; (not seen executing)
 	lda #$09                    ; $DAEE  ; (not seen executing)
-loc_DAF0:
+@loc_DAF0:
 	sta score_p2,x              ; $DAF0  ; (not seen executing)
 	dex                         ; $DAF3  ; (not seen executing)
-	bne loc_DAF0                ; $DAF4  ; (not seen executing)
-loc_DAF6:
+	bne @loc_DAF0               ; $DAF4  ; (not seen executing)
+@loc_DAF6:
 	pla                         ; $DAF6  ; (not seen executing)
 	tax                         ; $DAF7  ; (not seen executing)
 	rts                         ; $DAF8  ; (not seen executing)
@@ -2943,31 +3014,31 @@ loc_DAF6:
 AddScoreDigits:  ; BCD-style add into the 7 score digits, with carry
 	ldx $25                     ; $DAF9
 	lda $26                     ; $DAFB
-loc_DAFD:
+@loc_DAFD:
 	clc                         ; $DAFD
 	adc $1201,x                 ; $DAFE
 	sta $1201,x                 ; $DB01
 	cmp #$0A                    ; $DB04
-	bcc loc_DB1C                ; $DB06
+	bcc @loc_DB1C               ; $DB06
 	sbc #$0A                    ; $DB08
 	sta $1201,x                 ; $DB0A
 	lda #$01                    ; $DB0D
 	inx                         ; $DB0F
 	cpx #$07                    ; $DB10
-	bne loc_DAFD                ; $DB12
+	bne @loc_DAFD               ; $DB12
 	lda #$09                    ; $DB14  ; (not seen executing)
-loc_DB16:
+@loc_DB16:
 	sta score_p1,x              ; $DB16  ; (not seen executing)
 	dex                         ; $DB19  ; (not seen executing)
-	bne loc_DB16                ; $DB1A  ; (not seen executing)
-loc_DB1C:
+	bne @loc_DB16               ; $DB1A  ; (not seen executing)
+@loc_DB1C:
 	rts                         ; $DB1C
 
-sub_DB1D:
+CollidePlayerWithShots:
 	lda player_flags            ; $DB1D
-	bmi loc_DB22                ; $DB1F
+	bmi @loc_DB22               ; $DB1F
 	rts                         ; $DB21
-loc_DB22:
+@loc_DB22:
 	lda player_x,x              ; $DB22
 	sta $2D                     ; $DB25
 	lda player_y,x              ; $DB27
@@ -2977,17 +3048,17 @@ loc_DB22:
 	lda #$08                    ; $DB30
 	sta $34                     ; $DB32
 	ldy #$1F                    ; $DB34
-loc_DB36:
+@loc_DB36:
 	lda eshot_active,y          ; $DB36
-	bpl loc_DB80                ; $DB39
+	bpl @loc_DB80               ; $DB39
 	txa                         ; $DB3B
 	pha                         ; $DB3C
 	ldx eshot_type,y            ; $DB3D
-	lda dat_DB87,x              ; $DB40
+	lda EnemyShotHitboxW,x      ; $DB40
 	clc                         ; $DB43
 	adc $2F                     ; $DB44
 	sta $25                     ; $DB46
-	lda dat_DB90,x              ; $DB48
+	lda EnemyShotHitboxH,x      ; $DB48
 	clc                         ; $DB4B
 	adc $34                     ; $DB4C
 	sta $26                     ; $DB4E
@@ -2996,39 +3067,39 @@ loc_DB36:
 	lda eshot_x,y               ; $DB52
 	sec                         ; $DB55
 	sbc $2D                     ; $DB56
-	bpl loc_DB5F                ; $DB58
+	bpl @loc_DB5F               ; $DB58
 	eor #$FF                    ; $DB5A
 	clc                         ; $DB5C
 	adc #$01                    ; $DB5D
-loc_DB5F:
+@loc_DB5F:
 	cmp $25                     ; $DB5F
-	bcs loc_DB80                ; $DB61
+	bcs @loc_DB80               ; $DB61
 	lda eshot_y,y               ; $DB63
 	sec                         ; $DB66
 	sbc $2E                     ; $DB67
-	bpl loc_DB70                ; $DB69
+	bpl @loc_DB70               ; $DB69
 	eor #$FF                    ; $DB6B
 	clc                         ; $DB6D
 	adc #$01                    ; $DB6E
-loc_DB70:
+@loc_DB70:
 	cmp $26                     ; $DB70
-	bcs loc_DB80                ; $DB72
+	bcs @loc_DB80               ; $DB72
 	lda eshot_active,y          ; $DB74
 	asl a                       ; $DB77
-	bmi loc_DB80                ; $DB78
+	bmi @loc_DB80               ; $DB78
 	sta eshot_active,y          ; $DB7A
-	jsr loc_D896                ; $DB7D
-loc_DB80:
+	jsr PlayerHit               ; $DB7D
+@loc_DB80:
 	dey                         ; $DB80
-	bpl loc_DB36                ; $DB81
+	bpl @loc_DB36               ; $DB81
 	rts                         ; $DB83
 	.byte $4C, $96, $D8                                           ; $DB84 unread
-dat_DB87:
+EnemyShotHitboxW:  ; by eshot_type
 	.byte $04                                                     ; $DB87 read
 	.byte $04, $04                                                ; $DB88 unread
 	.byte $04                                                     ; $DB8A read
 	.byte $08, $08, $04, $04, $04                                 ; $DB8B unread
-dat_DB90:
+EnemyShotHitboxH:
 	.byte $04                                                     ; $DB90 read
 	.byte $04, $08                                                ; $DB91 unread
 	.byte $08                                                     ; $DB93 read
@@ -3052,7 +3123,7 @@ NMI_Handler:
 	and #$7F                    ; $DBB5
 	sta PPUCTRL                 ; $DBB7
 	lda nmi_flags               ; $DBBA
-	bpl loc_DBD8                ; $DBBD
+	bpl @loc_DBD8               ; $DBBD
 	jsr NMI_StartQueuedDMA      ; $DBBF
 	jsr NMI_UploadRow           ; $DBC2
 	jsr UploadPalette           ; $DBC5
@@ -3062,7 +3133,7 @@ NMI_Handler:
 	lda nmi_flags               ; $DBD0
 	and #$7F                    ; $DBD3
 	sta nmi_flags               ; $DBD5
-loc_DBD8:
+@loc_DBD8:
 	lda ppuctrl_shadow          ; $DBD8
 	and #$A0                    ; $DBDA
 	sta PPUCTRL                 ; $DBDC
@@ -3085,9 +3156,9 @@ loc_DBD8:
 NMI_StartQueuedDMA:
 	lda dma_queued              ; $DBFB
 	cmp #$01                    ; $DBFE
-	beq loc_DC03                ; $DC00
+	beq @loc_DC03               ; $DC00
 	rts                         ; $DC02
-loc_DC03:
+@loc_DC03:
 	lda #$00                    ; $DC03
 	sta dma_queued              ; $DC05
 	lda $41                     ; $DC08
@@ -3107,24 +3178,25 @@ loc_DC03:
 	sta UM_DMACTRL              ; $DC1E
 	rts                         ; $DC21
 
-sub_DC22:
+RunStageTimer:
 	lda stage                   ; $DC22
 	asl a                       ; $DC24
 	tay                         ; $DC25
-	lda dat_DC34,y              ; $DC26
+	lda StageTimerTable,y       ; $DC26
 	sta $12                     ; $DC29
-	lda dat_DC34+1,y            ; $DC2B
+	lda StageTimerTable+1,y     ; $DC2B
 	sta $13                     ; $DC2E
 	jsr JumpVia12               ; $DC30
 	rts                         ; $DC33
-dat_DC34:
-	.word loc_DC3C, loc_DC3C, loc_DC3C, loc_DC3C
-loc_DC3C:
+StageTimerTable:
+	.word StageTimer0, StageTimer0, StageTimer0, StageTimer0
+
+StageTimer0:
 	lda frame_tick              ; $DC3C
 	and #$0F                    ; $DC3E
-	beq loc_DC43                ; $DC40
+	beq @loc_DC43               ; $DC40
 	rts                         ; $DC42
-loc_DC43:
+@loc_DC43:
 	ldy #$00                    ; $DC43
 	ldx $0343,y                 ; $DC45
 	lda $0342,y                 ; $DC48
@@ -3149,69 +3221,85 @@ UploadPalette:  ; DMA $0340-$037F -> UM_PALETTE
 	lda #$E0                    ; $DC71
 	sta UM_DMACTRL              ; $DC73
 	rts                         ; $DC76
-loc_DC77:
+
+StageTimer0_Done:
 	rts                         ; $DC77
-	.byte $A5, $30, $C9, $06, $D0, $0A, $8A, $0A, $0A, $0A, $45, $37, $A0, $04, $D0, $06; $DC78 unread
-	.byte $60                                                     ; $DC88 unread
-loc_DC89:
+
+Unref_DC78:  ; never referenced: compares stage with 6, mixes rng_a into an index
+	lda stage                   ; $DC78  ; (not seen executing)
+	cmp #$06                    ; $DC7A  ; (not seen executing)
+	bne @loc_DC88               ; $DC7C  ; (not seen executing)
+	txa                         ; $DC7E  ; (not seen executing)
+	asl a                       ; $DC7F  ; (not seen executing)
+	asl a                       ; $DC80  ; (not seen executing)
+	asl a                       ; $DC81  ; (not seen executing)
+	eor rng_a                   ; $DC82  ; (not seen executing)
+	ldy #$04                    ; $DC84  ; (not seen executing)
+	bne Unref_DC78_Tail         ; $DC86  ; (not seen executing)
+@loc_DC88:
+	rts                         ; $DC88  ; (not seen executing)
+
+FireAimedShot:  ; enemy fires at the player using ComputeVelocity
 	ldy #$03                    ; $DC89
-	lda $0790,x                 ; $DC8B
+	lda obj_angle,x             ; $DC8B
+
+Unref_DC78_Tail:
 	jsr ComputeVelocity         ; $DC8E
 	tya                         ; $DC91
 	pha                         ; $DC92
 	lda obj_y,x                 ; $DC93
 	cmp #$CE                    ; $DC96
-	bcs loc_DCA5                ; $DC98
+	bcs @loc_DCA5               ; $DC98
 	jsr FindFreeShotSlot        ; $DC9A
-	bmi loc_DCA5                ; $DC9D
+	bmi @loc_DCA5               ; $DC9D
 	jsr SetShotVelocity         ; $DC9F
 	jsr SetShotPositionFromObject; $DCA2
-loc_DCA5:
+@loc_DCA5:
 	pla                         ; $DCA5
 	tay                         ; $DCA6
 	rts                         ; $DCA7
 
 FindFreeShotSlot:
 	ldy $8C                     ; $DCA8
-	bmi loc_DCB6                ; $DCAA
-loc_DCAC:
+	bmi @loc_DCB6               ; $DCAA
+@loc_DCAC:
 	lda eshot_active,y          ; $DCAC
-	bpl loc_DCB4                ; $DCAF
+	bpl @loc_DCB4               ; $DCAF
 	dey                         ; $DCB1
-	bpl loc_DCAC                ; $DCB2
-loc_DCB4:
+	bpl @loc_DCAC               ; $DCB2
+@loc_DCB4:
 	sty $8C                     ; $DCB4
-loc_DCB6:
+@loc_DCB6:
 	rts                         ; $DCB6
 
 ListFreeShotSlots:
 	ldy $8C                     ; $DCB7
-	bmi loc_DCD0                ; $DCB9
+	bmi @loc_DCD0               ; $DCB9
 	sta $D0                     ; $DCBB
-loc_DCBD:
+@loc_DCBD:
 	lda eshot_active,y          ; $DCBD
-	bmi loc_DCCD                ; $DCC0
+	bmi @loc_DCCD               ; $DCC0
 	tya                         ; $DCC2
 	ldy $D0                     ; $DCC3
-	sta $0970,y                 ; $DCC5
+	sta free_slot_list,y        ; $DCC5
 	tay                         ; $DCC8
 	dec $D0                     ; $DCC9
-	beq loc_DCD0                ; $DCCB
-loc_DCCD:
+	beq @loc_DCD0               ; $DCCB
+@loc_DCCD:
 	dey                         ; $DCCD
-	bpl loc_DCBD                ; $DCCE
-loc_DCD0:
+	bpl @loc_DCBD               ; $DCCE
+@loc_DCD0:
 	rts                         ; $DCD0
 
 SetShotVelocity:
 	lda $25                     ; $DCD1
-	sta $08F0,y                 ; $DCD3
+	sta eshot_dx_lo,y           ; $DCD3
 	lda $26                     ; $DCD6
-	sta $0910,y                 ; $DCD8
+	sta eshot_dx,y              ; $DCD8
 	lda $27                     ; $DCDB
-	sta $0870,y                 ; $DCDD
+	sta eshot_dy_lo,y           ; $DCDD
 	lda $28                     ; $DCE0
-	sta $0890,y                 ; $DCE2
+	sta eshot_dy,y              ; $DCE2
 	rts                         ; $DCE5
 
 SetShotPositionFromObject:
@@ -3225,14 +3313,14 @@ InitShot:
 	sta eshot_active,y          ; $DCF4
 	lda #$00                    ; $DCF7
 	sta eshot_type,y            ; $DCF9
-	sta $0810,y                 ; $DCFC
+	sta eshot_frame,y           ; $DCFC
 	sta $08B0,y                 ; $DCFF
 	sta $0830,y                 ; $DD02
 	sta $0930,y                 ; $DD05
 	rts                         ; $DD08
-dat_DD09:
+ObjectHitboxW:  ; by obj_type
 	.byte $08                                                     ; $DD09 read
-dat_DD0A:
+ObjectHitboxH:
 	.byte $08, $08, $08, $08, $08, $08, $08, $08, $08, $08, $10, $08, $08, $08, $08; $DD0A read
 	.byte $08, $08, $08, $08, $08, $08                            ; $DD19 unread
 	.byte $0C, $0C, $0C, $08, $08, $08, $08, $08, $08, $08, $08, $08; $DD1F read
@@ -3293,10 +3381,10 @@ dat_DD0A:
 UpdateStatusBar:  ; alternates the score line and the lives line each frame
 	lda frame_tick              ; $E000
 	and #$01                    ; $E002
-	beq loc_E00A                ; $E004
+	beq @loc_E00A               ; $E004
 	jsr UploadScoreLine         ; $E006
 	rts                         ; $E009
-loc_E00A:
+@loc_E00A:
 	jsr UploadLivesLine         ; $E00A
 	rts                         ; $E00D
 
@@ -3346,16 +3434,16 @@ BuildStatusBar:
 BuildScore:
 	lda cur_player              ; $E054
 	cmp #$01                    ; $E057
-	beq loc_E05F                ; $E059
+	beq @loc_E05F               ; $E059
 	jsr BuildScoreP1            ; $E05B
 	rts                         ; $E05E
-loc_E05F:
+@loc_E05F:
 	jsr BuildScoreP2            ; $E05F
 	rts                         ; $E062
 
 BuildScoreP1:
 	ldx #$00                    ; $E063
-loc_E065:
+@loc_E065:
 	txa                         ; $E065
 	pha                         ; $E066
 	lda score_p1,x              ; $E067
@@ -3366,18 +3454,18 @@ loc_E065:
 	tax                         ; $E070
 	inx                         ; $E071
 	cpx #$08                    ; $E072
-	bne loc_E065                ; $E074
-	jsr sub_E0C6                ; $E076
+	bne @loc_E065               ; $E074
+	jsr RenderScoreDigits       ; $E076
 	lda #$44                    ; $E079
 	sta $1313                   ; $E07B
 	lda #$10                    ; $E07E
 	sta $1314                   ; $E080
-	jsr sub_E0A7                ; $E083
+	jsr InitScoreDMADescriptor  ; $E083
 	rts                         ; $E086
 
 BuildScoreP2:  ; (two-player only)
 	ldx #$00                    ; $E087
-loc_E089:
+@loc_E089:
 	txa                         ; $E089
 	pha                         ; $E08A
 	lda score_p2,x              ; $E08B
@@ -3388,14 +3476,14 @@ loc_E089:
 	tax                         ; $E094
 	inx                         ; $E095
 	cpx #$08                    ; $E096
-	bne loc_E089                ; $E098
-	jsr sub_E0C6                ; $E09A
+	bne @loc_E089               ; $E098
+	jsr RenderScoreDigits       ; $E09A
 	lda #$68                    ; $E09D
 	sta $1313                   ; $E09F
 	lda #$10                    ; $E0A2
 	sta $1314                   ; $E0A4
 
-sub_E0A7:
+InitScoreDMADescriptor:
 	lda #$00                    ; $E0A7
 	sta $1310                   ; $E0A9
 	lda #$00                    ; $E0AC
@@ -3410,10 +3498,10 @@ sub_E0A7:
 	sta $1317                   ; $E0C2
 	rts                         ; $E0C5
 
-sub_E0C6:
+RenderScoreDigits:
 	ldx #$00                    ; $E0C6
 	ldy #$07                    ; $E0C8
-loc_E0CA:
+@loc_E0CA:
 	txa                         ; $E0CA
 	pha                         ; $E0CB
 	tya                         ; $E0CC
@@ -3443,13 +3531,13 @@ loc_E0CA:
 	tax                         ; $E0F8
 	inx                         ; $E0F9
 	cpx #$04                    ; $E0FA
-	bne loc_E0CA                ; $E0FC
+	bne @loc_E0CA               ; $E0FC
 	rts                         ; $E0FE
 
 DigitToTiles:
-	lda dat_E117,y              ; $E0FF
+	lda DigitTiles,y            ; $E0FF
 	sta $25                     ; $E102
-	lda dat_E118,y              ; $E104
+	lda DigitTiles_Attr,y       ; $E104
 	sta $26                     ; $E107
 	txa                         ; $E109
 	asl a                       ; $E10A
@@ -3459,27 +3547,27 @@ DigitToTiles:
 	lda $26                     ; $E111
 	sta $1301,x                 ; $E113
 	rts                         ; $E116
-dat_E117:
+DigitTiles:  ; per digit: tile / attribute pair
 	.byte $05                                                     ; $E117 read
-dat_E118:
+DigitTiles_Attr:
 	.byte $A9, $06, $A9, $07, $A9, $08, $A9, $09, $A9, $0A, $A9, $0B, $A9, $0C, $A9, $0D; $E118 read
 	.byte $A9, $0E, $A9                                           ; $E128 read
 
 UpdateLivesDisplay:  ; builds the lives icons in $1100 for the status bar DMA
 	lda lives                   ; $E12B
-	bpl loc_E134                ; $E12E
+	bpl @loc_E134               ; $E12E
 	jsr ClearLivesDisplay       ; $E130
 	rts                         ; $E133
-loc_E134:
+@loc_E134:
 	lda lives                   ; $E134
-	bne loc_E13D                ; $E137
+	bne @loc_E13D               ; $E137
 	jsr ClearLivesDisplay       ; $E139
 	rts                         ; $E13C
-loc_E13D:
+@loc_E13D:
 	ldx #$00                    ; $E13D
 	sta $1100,x                 ; $E13F
 	ldy #$00                    ; $E142
-loc_E144:
+@loc_E144:
 	inx                         ; $E144
 	lda #$03                    ; $E145
 	sta $1100,x                 ; $E147
@@ -3488,10 +3576,10 @@ loc_E144:
 	sta $1100,x                 ; $E14D
 	iny                         ; $E150
 	cpy lives                   ; $E151
-	bne loc_E144                ; $E154
-loc_E156:
+	bne @loc_E144               ; $E154
+@loc_E156:
 	cpy #$06                    ; $E156
-	beq loc_E16A                ; $E158
+	beq @loc_E16A               ; $E158
 	inx                         ; $E15A
 	lda #$00                    ; $E15B
 	sta $1100,x                 ; $E15D
@@ -3499,14 +3587,14 @@ loc_E156:
 	lda #$09                    ; $E161
 	sta $1100,x                 ; $E163
 	iny                         ; $E166
-	jmp loc_E156                ; $E167
-loc_E16A:
+	jmp @loc_E156               ; $E167
+@loc_E16A:
 	rts                         ; $E16A
 
 ClearLivesDisplay:
 	ldy #$00                    ; $E16B
 	ldx #$00                    ; $E16D
-loc_E16F:
+@loc_E16F:
 	inx                         ; $E16F
 	lda #$00                    ; $E170
 	sta $1100,x                 ; $E172
@@ -3515,7 +3603,7 @@ loc_E16F:
 	sta $1100,x                 ; $E178
 	iny                         ; $E17B
 	cpy #$06                    ; $E17C
-	bne loc_E16F                ; $E17E
+	bne @loc_E16F               ; $E17E
 	rts                         ; $E180
 	.byte $03, $A9                                                ; $E181 unread
 
@@ -3531,10 +3619,10 @@ BuildPlayerLabel:  ; "1P" / "2P"
 	jsr UpdateLivesDisplay      ; $E18F
 	lda cur_player              ; $E192
 	cmp #$01                    ; $E195
-	bne loc_E19D                ; $E197
+	bne @loc_E19D               ; $E197
 	jsr BuildPlayer2Label       ; $E199
 	rts                         ; $E19C
-loc_E19D:
+@loc_E19D:
 	lda #$00                    ; $E19D
 	sta $1120                   ; $E19F
 	lda #$01                    ; $E1A2
@@ -3586,14 +3674,14 @@ LoadGameGfx:
 
 LoadHUDGfxFor1Or2P:
 	lda $099D                   ; $E1FF
-	bne loc_E210                ; $E202
+	bne @loc_E210               ; $E202
 	lda #$5C                    ; $E204
 	sta ptr16                   ; $E206
 	lda #$E3                    ; $E208
 	sta ptr16+1                 ; $E20A
 	jsr RunDMAList              ; $E20C
 	rts                         ; $E20F
-loc_E210:
+@loc_E210:
 	lda #$A4                    ; $E210
 	sta ptr16                   ; $E212
 	lda #$E4                    ; $E214
@@ -3619,14 +3707,14 @@ Reset:
 	sta JOY1                    ; $E4CA
 	sta UM_TIMERCTRL            ; $E4CD
 	ldx #$02                    ; $E4D0
-loc_E4D2:
+@loc_E4D2:
 	lda PPUSTATUS               ; $E4D2
-	bpl loc_E4D2                ; $E4D5
-loc_E4D7:
+	bpl @loc_E4D2               ; $E4D5
+@loc_E4D7:
 	lda PPUSTATUS               ; $E4D7
-	bmi loc_E4D7                ; $E4DA
+	bmi @loc_E4D7               ; $E4DA
 	dex                         ; $E4DC
-	bne loc_E4D2                ; $E4DD
+	bne @loc_E4D2               ; $E4DD
 	lda #$65                    ; $E4DF
 	sta UM_UNLOCK               ; $E4E1
 	lda #$76                    ; $E4E4
@@ -3636,17 +3724,17 @@ loc_E4D7:
 	lda #$01                    ; $E4EE
 	sta UM_PPUMODE              ; $E4F0
 	ldx #$00                    ; $E4F3
-loc_E4F5:
+@loc_E4F5:
 	lda #$0F                    ; $E4F5
 	sta UM_PALETTE,x            ; $E4F7
 	inx                         ; $E4FA
 	cpx #$40                    ; $E4FB
-	bne loc_E4F5                ; $E4FD
+	bne @loc_E4F5               ; $E4FD
 	lda #$1E                    ; $E4FF
 	sta PPUMASK                 ; $E501
 	ldx #$00                    ; $E504
 	lda #$00                    ; $E506
-loc_E508:
+@loc_E508:
 	sta $00,x                   ; $E508
 	sta $0100,x                 ; $E50A
 	sta $0200,x                 ; $E50D
@@ -3671,7 +3759,7 @@ loc_E508:
 	sta $1500,x                 ; $E546
 	sta $1600,x                 ; $E549
 	sta $1700,x                 ; $E54C
-	sta $1800,x                 ; $E54F
+	sta snd_pause_request,x     ; $E54F
 	sta $1900,x                 ; $E552
 	sta $1A00,x                 ; $E555
 	sta $1B00,x                 ; $E558
@@ -3681,11 +3769,12 @@ loc_E508:
 	sta $1F00,x                 ; $E564
 	inx                         ; $E567
 	cpx #$00                    ; $E568
-	bne loc_E508                ; $E56A
+	bne @loc_E508               ; $E56A
 	lda UM_PRG0                 ; $E56C
 	sta prg_base                ; $E56F
 	jsr ClearOAM                ; $E572
-loc_E575:
+
+TitleLoop:  ; power-on and after each game: title module, then the chosen action
 	lda #$00                    ; $E575
 	sta PPUCTRL                 ; $E577
 	sta cur_player              ; $E57A
@@ -3693,7 +3782,7 @@ loc_E575:
 	sta module                  ; $E57F
 	jsr RunModule               ; $E581
 	jsr HandleTitleChoice       ; $E584
-	bcs loc_E575                ; $E587
+	bcs TitleLoop               ; $E587
 	jmp GameMain                ; $E589
 
 IRQ_Handler:
@@ -3785,14 +3874,15 @@ ModuleInitDispatch:
 	lda module                  ; $E639
 	asl a                       ; $E63B
 	tay                         ; $E63C
-	lda dat_E64A,y              ; $E63D
+	lda ModuleInitTable,y       ; $E63D
 	sta ptr16                   ; $E640
-	lda dat_E64A+1,y            ; $E642
+	lda ModuleInitTable+1,y     ; $E642
 	sta ptr16+1                 ; $E645
 	jmp (ptr16)                 ; $E647
-dat_E64A:
-	.word loc_E650, loc_E67C, loc_E6D2
-loc_E650:
+ModuleInitTable:
+	.word ModuleInit0, ModuleInit1, ModuleInit2
+
+ModuleInit0:
 	lda #$00                    ; $E650
 	sta $09A2                   ; $E652
 	lda #$80                    ; $E655
@@ -3800,8 +3890,8 @@ loc_E650:
 	lda #$28                    ; $E659
 	sta obj_type                ; $E65B
 	lda #$00                    ; $E65E
-	sta $05F0                   ; $E660
-	sta $07B0                   ; $E663
+	sta obj_frame               ; $E660
+	sta obj_phase               ; $E663
 	sta $0770                   ; $E666
 	lda #$00                    ; $E669
 	sta $0610                   ; $E66B
@@ -3811,30 +3901,31 @@ loc_E650:
 	lda #$5C                    ; $E676
 	sta obj_y                   ; $E678
 	rts                         ; $E67B
-loc_E67C:
+
+ModuleInit1:
 	lda #$00                    ; $E67C
 	sta $09A2                   ; $E67E
-	jsr sub_E877                ; $E681
-	jsr sub_E83F                ; $E684
-	jsr sub_E81A                ; $E687
-	jsr sub_E90C                ; $E68A
-	jsr sub_E697                ; $E68D
-	jsr sub_E99D                ; $E690
-	jsr sub_E7D6                ; $E693
+	jsr InitRankingTable        ; $E681
+	jsr CopyScoreToEntry        ; $E684
+	jsr InitNameEntry           ; $E687
+	jsr InitNameEntryB          ; $E68A
+	jsr SpawnRankingCursor      ; $E68D
+	jsr DrawRanking             ; $E690
+	jsr ModuleExtra1            ; $E693
 	rts                         ; $E696
 
-sub_E697:
+SpawnRankingCursor:  ; ranking/name entry: object type $29 as the cursor
 	lda $1334                   ; $E697
 	cmp #$01                    ; $E69A
-	beq loc_E69F                ; $E69C
+	beq @loc_E69F               ; $E69C
 	rts                         ; $E69E
-loc_E69F:
+@loc_E69F:
 	lda #$80                    ; $E69F
 	sta obj_active              ; $E6A1
 	lda #$29                    ; $E6A3
 	sta obj_type                ; $E6A5
 	lda #$00                    ; $E6A8
-	sta $05F0                   ; $E6AA
+	sta obj_frame               ; $E6AA
 	lda #$00                    ; $E6AD
 	sta obj_dx_lo               ; $E6AF
 	sta obj_dx                  ; $E6B2
@@ -3846,12 +3937,13 @@ loc_E69F:
 	sta obj_x                   ; $E6C3
 	lda #$00                    ; $E6C6
 	sta $0770                   ; $E6C8
-	sta $0790                   ; $E6CB
-	sta $07B0                   ; $E6CE
+	sta obj_angle               ; $E6CB
+	sta obj_phase               ; $E6CE
 	rts                         ; $E6D1
-loc_E6D2:
+
+ModuleInit2:
 	rts                         ; $E6D2
-loc_E6D3:
+@loc_E6D3:
 	jsr WaitVBlank              ; $E6D3
 	jsr ModuleExtraDispatch     ; $E6D6
 	lda #$02                    ; $E6D9
@@ -3866,17 +3958,17 @@ loc_E6D3:
 	dec $09A3                   ; $E6F0
 	lda $09A3                   ; $E6F3
 	cmp #$00                    ; $E6F6
-	beq loc_E6FD                ; $E6F8
+	beq @loc_E6FD               ; $E6F8
 	jsr ReadJoypads             ; $E6FA
-loc_E6FD:
-	jsr sub_E725                ; $E6FD
+@loc_E6FD:
+	jsr NameEntryInput          ; $E6FD
 	lda #$00                    ; $E700
 	sta spr_count               ; $E702
 	jsr AdvanceOAMRotation      ; $E704
-	jsr sub_E77A                ; $E707
+	jsr DrawModuleObjects       ; $E707
 	jsr HideRemainingSprites    ; $E70A
 	lda $09A2                   ; $E70D
-	beq loc_E6D3                ; $E710
+	beq @loc_E6D3               ; $E710
 	lda #$00                    ; $E712
 	sta $09A2                   ; $E714
 	lda #$02                    ; $E717
@@ -3886,52 +3978,52 @@ loc_E6FD:
 	jsr CallSoundDriver         ; $E721
 	rts                         ; $E724
 
-sub_E725:
+NameEntryInput:  ; d-pad and buttons during name entry
 	ldx cur_player              ; $E725
 	lda joy_held,x              ; $E728
 	and #$01                    ; $E72A
-	beq loc_E731                ; $E72C
-	jsr sub_E80C                ; $E72E
-loc_E731:
+	beq @loc_E731               ; $E72C
+	jsr NameEntryRight          ; $E72E
+@loc_E731:
 	ldx cur_player              ; $E731
 	lda joy_held,x              ; $E734
 	and #$02                    ; $E736
-	beq loc_E73D                ; $E738
-	jsr sub_E80D                ; $E73A
-loc_E73D:
+	beq @loc_E73D               ; $E738
+	jsr NameEntryLeft           ; $E73A
+@loc_E73D:
 	ldx cur_player              ; $E73D
 	lda joy_held,x              ; $E740
 	and #$04                    ; $E742
-	beq loc_E749                ; $E744
-	jsr sub_E814                ; $E746
-loc_E749:
+	beq @loc_E749               ; $E744
+	jsr NameEntryDown           ; $E746
+@loc_E749:
 	ldx cur_player              ; $E749
 	lda joy_held,x              ; $E74C
 	and #$08                    ; $E74E
-	beq loc_E755                ; $E750
-	jsr sub_E80E                ; $E752
-loc_E755:
+	beq @loc_E755               ; $E750
+	jsr NameEntryUp             ; $E752
+@loc_E755:
 	ldx cur_player              ; $E755
 	lda joy_pressed,x           ; $E758
 	and #$10                    ; $E75A
-	beq loc_E761                ; $E75C
+	beq @loc_E761               ; $E75C
 	jsr ModuleMainDispatch      ; $E75E
-loc_E761:
+@loc_E761:
 	ldx cur_player              ; $E761
 	lda joy_pressed,x           ; $E764
 	and #$20                    ; $E766
-	beq loc_E76D                ; $E768
-	jsr sub_E80E                ; $E76A
-loc_E76D:
+	beq @loc_E76D               ; $E768
+	jsr NameEntryUp             ; $E76A
+@loc_E76D:
 	ldx cur_player              ; $E76D
 	lda joy_pressed,x           ; $E770
 	and #$80                    ; $E772
-	beq loc_E779                ; $E774
-	jsr sub_E789                ; $E776
-loc_E779:
+	beq @loc_E779               ; $E774
+	jsr StubRts3                ; $E776
+@loc_E779:
 	rts                         ; $E779
 
-sub_E77A:
+DrawModuleObjects:  ; bank 0 object drawing for the title/ranking screens
 	lda #$00                    ; $E77A
 	sta spr_count               ; $E77C
 	lda #$00                    ; $E77E
@@ -3940,53 +4032,57 @@ sub_E77A:
 	jsr $8859                   ; $E785
 	rts                         ; $E788
 
-sub_E789:
+StubRts3:
 	rts                         ; $E789
 
 ModuleMainDispatch:
 	lda module                  ; $E78A
 	asl a                       ; $E78C
 	tay                         ; $E78D
-	lda dat_E79B,y              ; $E78E
+	lda ModuleMainTable,y       ; $E78E
 	sta ptr16                   ; $E791
-	lda dat_E79B+1,y            ; $E793
+	lda ModuleMainTable+1,y     ; $E793
 	sta ptr16+1                 ; $E796
 	jmp (ptr16)                 ; $E798
-dat_E79B:
-	.word loc_E7A1, loc_E7A7, loc_E7A1
-loc_E7A1:
+ModuleMainTable:
+	.word ModuleMain0, ModuleMain1, ModuleMain0
+
+ModuleMain0:
 	lda #$01                    ; $E7A1
 	sta $09A2                   ; $E7A3
 	rts                         ; $E7A6
-loc_E7A7:
+
+ModuleMain1:
 	lda $1334                   ; $E7A7
 	cmp #$01                    ; $E7AA
-	bne loc_E7B6                ; $E7AC
-	lda $07B0                   ; $E7AE  ; (not seen executing)
+	bne @loc_E7B6               ; $E7AC
+	lda obj_phase               ; $E7AE  ; (not seen executing)
 	cmp #$03                    ; $E7B1  ; (not seen executing)
-	beq loc_E7B6                ; $E7B3  ; (not seen executing)
+	beq @loc_E7B6               ; $E7B3  ; (not seen executing)
 	rts                         ; $E7B5  ; (not seen executing)
-loc_E7B6:
+@loc_E7B6:
 	lda #$01                    ; $E7B6
 	sta $09A2                   ; $E7B8
-loc_E7BB:
+
+ModuleExtra2:
 	rts                         ; $E7BB
 
 ModuleExtraDispatch:
 	lda module                  ; $E7BC
 	asl a                       ; $E7BE
 	tay                         ; $E7BF
-	lda dat_E7CD,y              ; $E7C0
+	lda ModuleExtraTable,y      ; $E7C0
 	sta $25                     ; $E7C3
-	lda dat_E7CD+1,y            ; $E7C5
+	lda ModuleExtraTable+1,y    ; $E7C5
 	sta $26                     ; $E7C8
 	jmp ($0025)                 ; $E7CA
-dat_E7CD:
-	.word loc_E7D3, sub_E7D6, loc_E7BB
-loc_E7D3:
-	jmp loc_EC08                ; $E7D3
+ModuleExtraTable:
+	.word ModuleExtra0, ModuleExtra1, ModuleExtra2
 
-sub_E7D6:
+ModuleExtra0:
+	jmp DrawTitleMenu           ; $E7D3
+
+ModuleExtra1:
 	lda #$00                    ; $E7D6
 	pha                         ; $E7D8
 	lda prg_base                ; $E7D9
@@ -4014,23 +4110,23 @@ sub_E7D6:
 	sta UM_DMACTRL              ; $E808
 	rts                         ; $E80B
 
-sub_E80C:
+NameEntryRight:  ; (empty)
 	rts                         ; $E80C
 
-sub_E80D:
+NameEntryLeft:  ; (empty)
 	rts                         ; $E80D
 
-sub_E80E:
+NameEntryUp:  ; sound $14
 	lda #$14                    ; $E80E
 	sta sound_request           ; $E810
 	rts                         ; $E813
 
-sub_E814:
+NameEntryDown:  ; sound $14
 	lda #$14                    ; $E814
 	sta sound_request           ; $E816
 	rts                         ; $E819
 
-sub_E81A:
+InitNameEntry:
 	lda #$07                    ; $E81A
 	sta $1330                   ; $E81C
 	sta $1335                   ; $E81F
@@ -4044,10 +4140,10 @@ sub_E81A:
 	sta $1334                   ; $E833
 	lda #$00                    ; $E836
 	sta $1336                   ; $E838
-	jsr sub_ED95                ; $E83B
+	jsr InsertRankingEntry      ; $E83B
 	rts                         ; $E83E
 
-sub_E83F:
+CopyScoreToEntry:
 	ldy #$3C                    ; $E83F
 	lda #$FF                    ; $E841
 	sta $1350,y                 ; $E843
@@ -4057,56 +4153,56 @@ sub_E83F:
 	iny                         ; $E84C
 	sta $1350,y                 ; $E84D
 	lda cur_player              ; $E850
-	beq loc_E859                ; $E853
-	jsr sub_E868                ; $E855
+	beq @loc_E859               ; $E853
+	jsr CopyP2ScoreToEntry      ; $E855
 	rts                         ; $E858
-loc_E859:
+@loc_E859:
 	ldx #$06                    ; $E859
 	ldy #$3F                    ; $E85B
-loc_E85D:
+@loc_E85D:
 	lda score_p1,x              ; $E85D
 	sta $1350,y                 ; $E860
 	iny                         ; $E863
 	dex                         ; $E864
-	bne loc_E85D                ; $E865
+	bne @loc_E85D               ; $E865
 	rts                         ; $E867
 
-sub_E868:
+CopyP2ScoreToEntry:
 	ldx #$06                    ; $E868
 	ldy #$3F                    ; $E86A
-loc_E86C:
+@loc_E86C:
 	lda score_p2,x              ; $E86C
 	sta $1350,y                 ; $E86F
 	iny                         ; $E872
 	dex                         ; $E873
-	bne loc_E86C                ; $E874
+	bne @loc_E86C               ; $E874
 	rts                         ; $E876
 
-sub_E877:
+InitRankingTable:
 	lda $1345                   ; $E877
-	beq loc_E880                ; $E87A
-	jsr sub_E8DC                ; $E87C
+	beq @loc_E880               ; $E87A
+	jsr UploadRankingTable      ; $E87C
 	rts                         ; $E87F
-loc_E880:
+@loc_E880:
 	lda #$01                    ; $E880
 	sta $1345                   ; $E882
 	ldy #$00                    ; $E885
-loc_E887:
-	lda dat_E896,y              ; $E887
+@loc_E887:
+	lda DefaultRanking,y        ; $E887
 	sta $1350,y                 ; $E88A
 	iny                         ; $E88D
 	cpy #$46                    ; $E88E
-	bne loc_E887                ; $E890
-	jsr sub_E8DC                ; $E892
+	bne @loc_E887               ; $E890
+	jsr UploadRankingTable      ; $E892
 	rts                         ; $E895
-dat_E896:
+DefaultRanking:  ; six default entries (letters, score digits)
 	.byte $19, $17, $07, $00, $00, $01, $00, $00, $00, $00, $19, $17, $07, $00, $00, $01; $E896 read
 	.byte $01, $00, $00, $00, $19, $17, $07, $00, $00, $01, $01, $01, $01, $00, $19, $17; $E8A6 read
 	.byte $07, $00, $00, $01, $01, $01, $01, $01, $19, $17, $07, $00, $00, $01, $01, $02; $E8B6 read
 	.byte $00, $00, $19, $17, $07, $00, $00, $01, $01, $03, $00, $00, $FF, $00, $00, $00; $E8C6 read
 	.byte $00, $00, $00, $00, $00, $00                            ; $E8D6 read
 
-sub_E8DC:
+UploadRankingTable:
 	lda #$04                    ; $E8DC
 	sta ptr16                   ; $E8DE
 	lda #$E9                    ; $E8E0
@@ -4132,7 +4228,7 @@ sub_E8DC:
 	.byte $09, $DE, $89, $00, $14, $00, $03                       ; $E904 read dmalist
 	.byte $FF                                                     ; $E90B unread
 
-sub_E90C:
+InitNameEntryB:
 	lda #$07                    ; $E90C
 	sta $1330                   ; $E90E
 	sta $1335                   ; $E911
@@ -4146,20 +4242,20 @@ sub_E90C:
 	sta $1334                   ; $E925
 	lda #$00                    ; $E928
 	sta $1336                   ; $E92A
-	jmp loc_E930                ; $E92D
-loc_E930:
+	jmp @loc_E930               ; $E92D
+@loc_E930:
 	lda #$50                    ; $E930
 	sta $10                     ; $E932
 	lda #$13                    ; $E934
 	sta $11                     ; $E936
-loc_E938:
+@loc_E938:
 	ldy #$00                    ; $E938
 	lda ($10),y                 ; $E93A
 	cmp #$FF                    ; $E93C
-	bne loc_E944                ; $E93E
-	jsr sub_E962                ; $E940
+	bne @loc_E944               ; $E93E
+	jsr DrawRankingRow          ; $E940
 	rts                         ; $E943
-loc_E944:
+@loc_E944:
 	lda $10                     ; $E944
 	clc                         ; $E946
 	adc $1331                   ; $E947
@@ -4170,12 +4266,12 @@ loc_E944:
 	dec $1335                   ; $E952
 	lda $1335                   ; $E955
 	cmp #$01                    ; $E958
-	bne loc_E938                ; $E95A
+	bne @loc_E938               ; $E95A
 	lda #$00                    ; $E95C
 	sta $1334                   ; $E95E
 	rts                         ; $E961
 
-sub_E962:
+DrawRankingRow:
 	lda #$50                    ; $E962
 	sta $42                     ; $E964
 	lda #$13                    ; $E966
@@ -4193,14 +4289,14 @@ sub_E962:
 	sta obj_y                   ; $E979
 	pla                         ; $E97C
 	tax                         ; $E97D
-	beq loc_E988                ; $E97E
+	beq @loc_E988               ; $E97E
 	lda #$00                    ; $E980  ; (not seen executing)
-loc_E982:
+@loc_E982:
 	clc                         ; $E982  ; (not seen executing)
 	adc #$0A                    ; $E983  ; (not seen executing)
 	dex                         ; $E985  ; (not seen executing)
-	bne loc_E982                ; $E986  ; (not seen executing)
-loc_E988:
+	bne @loc_E982               ; $E986  ; (not seen executing)
+@loc_E988:
 	sta $26                     ; $E988
 	lda $42                     ; $E98A
 	clc                         ; $E98C
@@ -4213,7 +4309,7 @@ loc_E988:
 	sta $1334                   ; $E999
 	rts                         ; $E99C
 
-sub_E99D:
+DrawRanking:
 	lda #$10                    ; $E99D
 	sta $14                     ; $E99F
 	lda #$14                    ; $E9A1
@@ -4222,7 +4318,7 @@ sub_E99D:
 	sta $10                     ; $E9A7
 	lda #$13                    ; $E9A9
 	sta $11                     ; $E9AB
-loc_E9AD:
+@loc_E9AD:
 	lda $14                     ; $E9AD
 	sta ptr16                   ; $E9AF
 	lda $15                     ; $E9B1
@@ -4233,8 +4329,8 @@ loc_E9AD:
 	sta $13                     ; $E9BB
 	txa                         ; $E9BD
 	pha                         ; $E9BE
-	jsr sub_E9E7                ; $E9BF
-	jsr sub_EA18                ; $E9C2
+	jsr DrawRankingName         ; $E9BF
+	jsr DrawRankingScore        ; $E9C2
 	pla                         ; $E9C5
 	tax                         ; $E9C6
 	lda $14                     ; $E9C7
@@ -4253,85 +4349,85 @@ loc_E9AD:
 	sta $11                     ; $E9DF
 	inx                         ; $E9E1
 	cpx #$07                    ; $E9E2
-	bne loc_E9AD                ; $E9E4
+	bne @loc_E9AD               ; $E9E4
 	rts                         ; $E9E6
 
-sub_E9E7:
+DrawRankingName:
 	ldy #$00                    ; $E9E7
 	lda ($12),y                 ; $E9E9
 	cmp #$FF                    ; $E9EB
-	bne loc_E9F3                ; $E9ED
-	jsr sub_EA06                ; $E9EF
+	bne @loc_E9F3               ; $E9ED
+	jsr DrawBlankName           ; $E9EF
 	rts                         ; $E9F2
-loc_E9F3:
+@loc_E9F3:
 	tax                         ; $E9F3
-	jsr sub_EAB3                ; $E9F4
+	jsr DrawLetter              ; $E9F4
 	iny                         ; $E9F7
 	lda ($12),y                 ; $E9F8
 	tax                         ; $E9FA
-	jsr sub_EAB3                ; $E9FB
+	jsr DrawLetter              ; $E9FB
 	iny                         ; $E9FE
 	lda ($12),y                 ; $E9FF
 	tax                         ; $EA01
-	jsr sub_EAB3                ; $EA02
+	jsr DrawLetter              ; $EA02
 	rts                         ; $EA05
 
-sub_EA06:
+DrawBlankName:
 	ldx #$00                    ; $EA06
-	jsr sub_EAB3                ; $EA08
+	jsr DrawLetter              ; $EA08
 	iny                         ; $EA0B
 	ldx #$00                    ; $EA0C
-	jsr sub_EAB3                ; $EA0E
+	jsr DrawLetter              ; $EA0E
 	iny                         ; $EA11
 	ldx #$00                    ; $EA12
-	jsr sub_EAB3                ; $EA14
+	jsr DrawLetter              ; $EA14
 	rts                         ; $EA17
 
-sub_EA18:
+DrawRankingScore:
 	iny                         ; $EA18
 	lda ($12),y                 ; $EA19
 	tax                         ; $EA1B
-	jsr sub_EA4A                ; $EA1C
+	jsr DrawBigDigit            ; $EA1C
 	iny                         ; $EA1F
 	lda ($12),y                 ; $EA20
 	tax                         ; $EA22
-	jsr sub_EA4A                ; $EA23
+	jsr DrawBigDigit            ; $EA23
 	iny                         ; $EA26
 	lda ($12),y                 ; $EA27
 	tax                         ; $EA29
-	jsr sub_EA4A                ; $EA2A
+	jsr DrawBigDigit            ; $EA2A
 	iny                         ; $EA2D
 	lda ($12),y                 ; $EA2E
 	tax                         ; $EA30
-	jsr sub_EA4A                ; $EA31
+	jsr DrawBigDigit            ; $EA31
 	iny                         ; $EA34
 	lda ($12),y                 ; $EA35
 	tax                         ; $EA37
-	jsr sub_EA4A                ; $EA38
+	jsr DrawBigDigit            ; $EA38
 	iny                         ; $EA3B
 	lda ($12),y                 ; $EA3C
 	tax                         ; $EA3E
-	jsr sub_EA4A                ; $EA3F
+	jsr DrawBigDigit            ; $EA3F
 	iny                         ; $EA42
 	lda ($12),y                 ; $EA43
 	tax                         ; $EA45
-	jsr sub_EA4A                ; $EA46
+	jsr DrawBigDigit            ; $EA46
 	rts                         ; $EA49
 
-sub_EA4A:
+DrawBigDigit:  ; 2x2-tile digits from DigitTiles2x2
 	tya                         ; $EA4A
 	pha                         ; $EA4B
 	txa                         ; $EA4C
 	asl a                       ; $EA4D
 	asl a                       ; $EA4E
 	tay                         ; $EA4F
-	lda dat_EA8B,y              ; $EA50
+	lda DigitTiles2x2,y         ; $EA50
 	sta $25                     ; $EA53
-	lda dat_EA8C,y              ; $EA55
+	lda DigitTiles2x2_1,y       ; $EA55
 	sta $26                     ; $EA58
-	lda dat_EA8D,y              ; $EA5A
+	lda DigitTiles2x2_2,y       ; $EA5A
 	sta $27                     ; $EA5D
-	lda dat_EA8E,y              ; $EA5F
+	lda DigitTiles2x2_3,y       ; $EA5F
 	sta $28                     ; $EA62
 	pla                         ; $EA64
 	tay                         ; $EA65
@@ -4361,27 +4457,27 @@ sub_EA4A:
 	pla                         ; $EA88
 	tay                         ; $EA89
 	rts                         ; $EA8A
-dat_EA8B:
+DigitTiles2x2:
 	.byte $09                                                     ; $EA8B read
-dat_EA8C:
+DigitTiles2x2_1:
 	.byte $08                                                     ; $EA8C read
-dat_EA8D:
+DigitTiles2x2_2:
 	.byte $10                                                     ; $EA8D read
-dat_EA8E:
+DigitTiles2x2_3:
 	.byte $08, $01, $08, $0A, $08, $02, $08, $0B, $08, $03, $08, $0C, $08, $04, $08, $0D; $EA8E read
 	.byte $08, $05, $08, $0C, $08, $06, $08, $0E, $08             ; $EA9E read
 	.byte $07, $08, $0F, $08, $08, $08, $10, $08                  ; $EAA7 unread
 	.byte $09, $08, $11, $08                                      ; $EAAF read
 
-sub_EAB3:
+DrawLetter:  ; letter -> two tiles from LetterTilesTop/Bottom
 	tya                         ; $EAB3
 	pha                         ; $EAB4
 	txa                         ; $EAB5
 	asl a                       ; $EAB6
 	tay                         ; $EAB7
-	lda dat_EAF4,y              ; $EAB8
+	lda LetterTilesTop,y        ; $EAB8
 	sta $25                     ; $EABB
-	lda dat_EAF5,y              ; $EABD
+	lda LetterTilesTop_Attr,y   ; $EABD
 	sta $26                     ; $EAC0
 	pla                         ; $EAC2
 	tay                         ; $EAC3
@@ -4389,9 +4485,9 @@ sub_EAB3:
 	txa                         ; $EAC5
 	asl a                       ; $EAC6
 	tay                         ; $EAC7
-	lda dat_EB2A,y              ; $EAC8
+	lda LetterTilesBottom,y     ; $EAC8
 	sta $27                     ; $EACB
-	lda dat_EB2B,y              ; $EACD
+	lda LetterTilesBottom_Attr,y; $EACD
 	sta $28                     ; $EAD0
 	pla                         ; $EAD2
 	tay                         ; $EAD3
@@ -4418,9 +4514,9 @@ sub_EAB3:
 	pla                         ; $EAF1
 	tay                         ; $EAF2
 	rts                         ; $EAF3
-dat_EAF4:
+LetterTilesTop:
 	.byte $13                                                     ; $EAF4 read
-dat_EAF5:
+LetterTilesTop_Attr:
 	.byte $B8                                                     ; $EAF5 read
 	.byte $14, $B8, $15, $B8, $16, $B8, $17, $B8, $17, $B8, $15, $B8; $EAF6 unread
 	.byte $18, $B8                                                ; $EB02 read
@@ -4430,9 +4526,9 @@ dat_EAF5:
 	.byte $25, $B8                                                ; $EB24 unread
 	.byte $26, $B8                                                ; $EB26 read
 	.byte $00, $08                                                ; $EB28 unread
-dat_EB2A:
+LetterTilesBottom:
 	.byte $27                                                     ; $EB2A read
-dat_EB2B:
+LetterTilesBottom_Attr:
 	.byte $B8                                                     ; $EB2B read
 	.byte $28, $B8, $29, $B8, $2A, $B8, $2B, $B8, $2C, $B8, $2D, $B8; $EB2C unread
 	.byte $27, $B8                                                ; $EB38 read
@@ -4443,15 +4539,16 @@ dat_EB2B:
 	.byte $3A, $B8                                                ; $EB5C read
 	.byte $00, $08                                                ; $EB5E unread
 	.incbin "gfx/bank_06.bin", $0B60, $0080          ; $EB60-$EBDF gfx
-loc_EBE0:
+
+RunDMAListAtPtr16:
 	ldy #$00                    ; $EBE0
-loc_EBE2:
+@loc_EBE2:
 	lda (ptr16),y               ; $EBE2
 	cmp #$FF                    ; $EBE4
-	bne loc_EBE9                ; $EBE6
+	bne @loc_EBE9               ; $EBE6
 	rts                         ; $EBE8
-loc_EBE9:
-	jsr sub_FA92                ; $EBE9
+@loc_EBE9:
+	jsr LoadDMAEntry            ; $EBE9
 	lda $41                     ; $EBEC
 	lsr a                       ; $EBEE
 	lsr a                       ; $EBEF
@@ -4467,19 +4564,20 @@ loc_EBE9:
 	sta UM_DMAPAGE              ; $EBFD
 	lda #$C0                    ; $EC00
 	sta UM_DMACTRL              ; $EC02
-	jmp loc_EBE2                ; $EC05
-loc_EC08:
-	lda $07B0                   ; $EC08
+	jmp @loc_EBE2               ; $EC05
+
+DrawTitleMenu:  ; title text for the selected item (obj_phase = cursor)
+	lda obj_phase               ; $EC08
 	asl a                       ; $EC0B
 	tay                         ; $EC0C
-	lda dat_EC1A,y              ; $EC0D
+	lda TitleMenuTextTable,y    ; $EC0D
 	sta ptr16                   ; $EC10
-	lda dat_EC1A+1,y            ; $EC12
+	lda TitleMenuTextTable+1,y  ; $EC12
 	sta ptr16+1                 ; $EC15
-	jmp loc_EBE0                ; $EC17
-dat_EC1A:
-	.word dat_EC22, dat_EC38, dat_EC4E, dat_EC64
-dat_EC22:
+	jmp RunDMAListAtPtr16       ; $EC17
+TitleMenuTextTable:
+	.word TitleMenuText0, TitleMenuText1, TitleMenuText2, TitleMenuText3
+TitleMenuText0:
 	.byte $00                                                     ; $EC22 read
 	.byte $A6, $EC, $58, $23, $15, $00                            ; $EC23 read dmalist
 	.byte $00                                                     ; $EC29 read
@@ -4487,7 +4585,7 @@ dat_EC22:
 	.byte $00                                                     ; $EC30 read
 	.byte $FE, $EC, $58, $24, $15, $00                            ; $EC31 read dmalist
 	.byte $FF                                                     ; $EC37 read
-dat_EC38:
+TitleMenuText1:
 	.byte $00                                                     ; $EC38 read
 	.byte $7A, $EC, $D8, $22, $15, $00                            ; $EC39 read dmalist
 	.byte $00                                                     ; $EC3F read
@@ -4495,7 +4593,7 @@ dat_EC38:
 	.byte $00                                                     ; $EC46 read
 	.byte $D2, $EC, $D8, $23, $15, $00                            ; $EC47 read dmalist
 	.byte $FF                                                     ; $EC4D read
-dat_EC4E:
+TitleMenuText2:
 	.byte $00                                                     ; $EC4E read
 	.byte $A6, $EC, $58, $23, $15, $00                            ; $EC4F read dmalist
 	.byte $00                                                     ; $EC55 read
@@ -4503,7 +4601,7 @@ dat_EC4E:
 	.byte $00                                                     ; $EC5C read
 	.byte $FE, $EC, $58, $24, $15, $00                            ; $EC5D read dmalist
 	.byte $FF                                                     ; $EC63 read
-dat_EC64:
+TitleMenuText3:
 	.byte $00                                                     ; $EC64 read
 	.byte $7A, $EC, $D8, $22, $15, $00                            ; $EC65 read dmalist
 	.byte $00                                                     ; $EC6B read
@@ -4514,65 +4612,69 @@ dat_EC64:
 	.incbin "gfx/bank_06.bin", $0C7A, $00B0          ; $EC7A-$ED29 gfx
 
 HandleTitleChoice:  ; $07B0 = menu item: one player / two players / top score / exit
-	lda $07B0                   ; $ED2A
+	lda obj_phase               ; $ED2A
 	asl a                       ; $ED2D
 	tay                         ; $ED2E
-	lda dat_ED3C,y              ; $ED2F
+	lda TitleChoiceTable,y      ; $ED2F
 	sta $10                     ; $ED32
-	lda dat_ED3C+1,y            ; $ED34
+	lda TitleChoiceTable+1,y    ; $ED34
 	sta $11                     ; $ED37
 	jmp ($0010)                 ; $ED39
-dat_ED3C:
-	.word loc_ED44, loc_ED50, loc_ED5C, loc_ED65
-loc_ED44:
+TitleChoiceTable:
+	.word TitleChoice0, TitleChoice1, TitleChoice2, TitleChoice3
+
+TitleChoice0:
 	lda #$00                    ; $ED44
 	sta $099D                   ; $ED46
 	lda #$00                    ; $ED49
 	sta cur_player              ; $ED4B
 	clc                         ; $ED4E
 	rts                         ; $ED4F
-loc_ED50:
+
+TitleChoice1:
 	lda #$01                    ; $ED50
 	sta $099D                   ; $ED52
 	lda #$00                    ; $ED55
 	sta cur_player              ; $ED57
 	clc                         ; $ED5A
 	rts                         ; $ED5B
-loc_ED5C:
+
+TitleChoice2:
 	lda #$01                    ; $ED5C
 	sta module                  ; $ED5E
 	jsr RunModule               ; $ED60
 	sec                         ; $ED63
 	rts                         ; $ED64
-loc_ED65:
-	jmp loc_F6B7                ; $ED65
+
+TitleChoice3:
+	jmp GameScriptEnd           ; $ED65
 
 ClearScores:
 	ldx #$00                    ; $ED68
 	lda #$00                    ; $ED6A
-loc_ED6C:
+@loc_ED6C:
 	sta score_p1,x              ; $ED6C
 	inx                         ; $ED6F
 	cpx #$10                    ; $ED70
-	bne loc_ED6C                ; $ED72
+	bne @loc_ED6C               ; $ED72
 	lda #$F0                    ; $ED74
 	sta $138C                   ; $ED76
 	lda #$00                    ; $ED79
 	ldy #$3D                    ; $ED7B
-loc_ED7D:
+@loc_ED7D:
 	sta $1350,y                 ; $ED7D
 	iny                         ; $ED80
 	cpy #$46                    ; $ED81
-	bne loc_ED7D                ; $ED83
+	bne @loc_ED7D               ; $ED83
 	rts                         ; $ED85
 	.byte $48, $18, $AD, $A6, $09, $4A, $4A, $4A, $85, $2E, $68, $18, $65, $2E, $60; $ED86 unread
 
-sub_ED95:
+InsertRankingEntry:
 	lda #$50                    ; $ED95
 	sta $10                     ; $ED97
 	lda #$13                    ; $ED99
 	sta $11                     ; $ED9B
-loc_ED9D:
+@loc_ED9D:
 	lda $10                     ; $ED9D
 	clc                         ; $ED9F
 	adc $1331                   ; $EDA0
@@ -4584,13 +4686,13 @@ loc_ED9D:
 	sec                         ; $EDAE
 	sbc #$01                    ; $EDAF
 	sta $1336                   ; $EDB1
-loc_EDB4:
-	jsr sub_EEDC                ; $EDB4
-	jsr sub_EF3E                ; $EDB7
+@loc_EDB4:
+	jsr RankingDispatch         ; $EDB4
+	jsr RankingDispatchB        ; $EDB7
 	jsr CompareScoreWithRanking ; $EDBA
-	bcs loc_EDC2                ; $EDBD
-	jsr sub_EDF7                ; $EDBF
-loc_EDC2:
+	bcs @loc_EDC2               ; $EDBD
+	jsr NameEntryLetterDispatch ; $EDBF
+@loc_EDC2:
 	lda $12                     ; $EDC2
 	clc                         ; $EDC4
 	adc $1331                   ; $EDC5
@@ -4602,7 +4704,7 @@ loc_EDC2:
 	sec                         ; $EDD3
 	sbc #$01                    ; $EDD4
 	sta $1336                   ; $EDD6
-	bne loc_EDB4                ; $EDD9
+	bne @loc_EDB4               ; $EDD9
 	lda $10                     ; $EDDB
 	clc                         ; $EDDD
 	adc $1331                   ; $EDDE
@@ -4615,41 +4717,50 @@ loc_EDC2:
 	sbc #$01                    ; $EDED
 	sta $1335                   ; $EDEF
 	cmp #$01                    ; $EDF2
-	bne loc_ED9D                ; $EDF4
+	bne @loc_ED9D               ; $EDF4
 	rts                         ; $EDF6
 
-sub_EDF7:
+NameEntryLetterDispatch:
 	lda $1331                   ; $EDF7
 	sec                         ; $EDFA
 	sbc #$01                    ; $EDFB
 	asl a                       ; $EDFD
 	tay                         ; $EDFE
-	lda dat_EE0C,y              ; $EDFF
+	lda NameEntryLetterTable,y  ; $EDFF
 	sta $25                     ; $EE02
-	lda dat_EE0C+1,y            ; $EE04
+	lda NameEntryLetterTable+1,y; $EE04
 	sta $26                     ; $EE07
 	jmp ($0025)                 ; $EE09
-dat_EE0C:
-	.word loc_EE22, loc_EE23, loc_EE23, loc_EE24, loc_EE25, loc_EE26, loc_EE27, loc_EE28
-	.word loc_EE29, loc_EE2A
+NameEntryLetterTable:
+	.word NameEntryLetterCase0, NameEntryLetterCase1, NameEntryLetterCase1, NameEntryLetterCase3, NameEntryLetterCase4, NameEntryLetterCase5, NameEntryLetterCase6, NameEntryLetterCase7
+	.word NameEntryLetterCase8, NameEntryLetterCase9
 	.byte $DB, $EE                                                ; $EE20 unread
-loc_EE22:
+
+NameEntryLetterCase0:
 	rts                         ; $EE22  ; (not seen executing)
-loc_EE23:
+
+NameEntryLetterCase1:
 	rts                         ; $EE23  ; (not seen executing)
-loc_EE24:
+
+NameEntryLetterCase3:
 	rts                         ; $EE24  ; (not seen executing)
-loc_EE25:
+
+NameEntryLetterCase4:
 	rts                         ; $EE25  ; (not seen executing)
-loc_EE26:
+
+NameEntryLetterCase5:
 	rts                         ; $EE26  ; (not seen executing)
-loc_EE27:
+
+NameEntryLetterCase6:
 	rts                         ; $EE27  ; (not seen executing)
-loc_EE28:
+
+NameEntryLetterCase7:
 	rts                         ; $EE28  ; (not seen executing)
-loc_EE29:
+
+NameEntryLetterCase8:
 	rts                         ; $EE29  ; (not seen executing)
-loc_EE2A:
+
+NameEntryLetterCase9:
 	ldy #$00                    ; $EE2A
 	tya                         ; $EE2C
 	pha                         ; $EE2D
@@ -4748,36 +4859,43 @@ loc_EE2A:
 	rts                         ; $EEDA
 	.byte $60                                                     ; $EEDB unread
 
-sub_EEDC:
+RankingDispatch:
 	lda $1333                   ; $EEDC
 	sec                         ; $EEDF
 	sbc #$01                    ; $EEE0
 	asl a                       ; $EEE2
 	tay                         ; $EEE3
-	lda dat_EEF1,y              ; $EEE4
+	lda RankingTable,y          ; $EEE4
 	sta $25                     ; $EEE7
-	lda dat_EEF1+1,y            ; $EEE9
+	lda RankingTable+1,y        ; $EEE9
 	sta $26                     ; $EEEC
 	jmp ($0025)                 ; $EEEE
-dat_EEF1:
-	.word loc_EEFF, loc_EF00, loc_EF07, loc_EF0E, loc_EF0F, loc_EF10, loc_EF11
-loc_EEFF:
+RankingTable:
+	.word RankingCase0, RankingCase1, RankingCase2, RankingCase3, RankingCase4, RankingCase5, RankingCase6
+
+RankingCase0:
 	rts                         ; $EEFF  ; (not seen executing)
-loc_EF00:
+
+RankingCase1:
 	sta $133C                   ; $EF00  ; (not seen executing)
 	sta $133D                   ; $EF03  ; (not seen executing)
 	rts                         ; $EF06  ; (not seen executing)
-loc_EF07:
+
+RankingCase2:
 	sta $133A                   ; $EF07  ; (not seen executing)
 	sta $133B                   ; $EF0A  ; (not seen executing)
 	rts                         ; $EF0D  ; (not seen executing)
-loc_EF0E:
+
+RankingCase3:
 	rts                         ; $EF0E  ; (not seen executing)
-loc_EF0F:
+
+RankingCase4:
 	rts                         ; $EF0F  ; (not seen executing)
-loc_EF10:
+
+RankingCase5:
 	rts                         ; $EF10  ; (not seen executing)
-loc_EF11:
+
+RankingCase6:
 	ldy $1332                   ; $EF11
 	lda ($10),y                 ; $EF14
 	sta $1337                   ; $EF16
@@ -4801,32 +4919,39 @@ loc_EF11:
 	sta $133D                   ; $EF3A
 	rts                         ; $EF3D
 
-sub_EF3E:
+RankingDispatchB:
 	lda $1333                   ; $EF3E
 	sec                         ; $EF41
 	sbc #$01                    ; $EF42
 	asl a                       ; $EF44
 	tay                         ; $EF45
-	lda dat_EF53,y              ; $EF46
+	lda RankingTableB,y         ; $EF46
 	sta $25                     ; $EF49
-	lda dat_EF53+1,y            ; $EF4B
+	lda RankingTableB+1,y       ; $EF4B
 	sta $26                     ; $EF4E
 	jmp ($0025)                 ; $EF50
-dat_EF53:
-	.word loc_EF61, loc_EF62, loc_EF63, loc_EF64, loc_EF65, loc_EF66, loc_EF67
-loc_EF61:
+RankingTableB:
+	.word RankingCaseB0, RankingCaseB1, RankingCaseB2, RankingCaseB3, RankingCaseB4, RankingCaseB5, RankingCaseB6
+
+RankingCaseB0:
 	rts                         ; $EF61  ; (not seen executing)
-loc_EF62:
+
+RankingCaseB1:
 	rts                         ; $EF62  ; (not seen executing)
-loc_EF63:
+
+RankingCaseB2:
 	rts                         ; $EF63  ; (not seen executing)
-loc_EF64:
+
+RankingCaseB3:
 	rts                         ; $EF64  ; (not seen executing)
-loc_EF65:
+
+RankingCaseB4:
 	rts                         ; $EF65  ; (not seen executing)
-loc_EF66:
+
+RankingCaseB5:
 	rts                         ; $EF66  ; (not seen executing)
-loc_EF67:
+
+RankingCaseB6:
 	ldy $1332                   ; $EF67
 	lda ($12),y                 ; $EF6A
 	sta $133E                   ; $EF6C
@@ -4853,52 +4978,52 @@ loc_EF67:
 CompareScoreWithRanking:
 	lda $1337                   ; $EF94
 	cmp $133E                   ; $EF97
-	bcc loc_EFE6                ; $EF9A
-	beq loc_EFA0                ; $EF9C
+	bcc @loc_EFE6               ; $EF9A
+	beq @loc_EFA0               ; $EF9C
 	sec                         ; $EF9E  ; (not seen executing)
 	rts                         ; $EF9F  ; (not seen executing)
-loc_EFA0:
+@loc_EFA0:
 	lda $1338                   ; $EFA0
 	cmp $133F                   ; $EFA3
-	bcc loc_EFE6                ; $EFA6
-	beq loc_EFAC                ; $EFA8
+	bcc @loc_EFE6               ; $EFA6
+	beq @loc_EFAC               ; $EFA8
 	sec                         ; $EFAA  ; (not seen executing)
 	rts                         ; $EFAB  ; (not seen executing)
-loc_EFAC:
+@loc_EFAC:
 	lda $1339                   ; $EFAC
 	cmp $1340                   ; $EFAF
-	bcc loc_EFE6                ; $EFB2
-	beq loc_EFB8                ; $EFB4
+	bcc @loc_EFE6               ; $EFB2
+	beq @loc_EFB8               ; $EFB4
 	sec                         ; $EFB6
 	rts                         ; $EFB7
-loc_EFB8:
+@loc_EFB8:
 	lda $133A                   ; $EFB8
 	cmp $1341                   ; $EFBB
-	bcc loc_EFE6                ; $EFBE
-	beq loc_EFC4                ; $EFC0
+	bcc @loc_EFE6               ; $EFBE
+	beq @loc_EFC4               ; $EFC0
 	sec                         ; $EFC2
 	rts                         ; $EFC3
-loc_EFC4:
+@loc_EFC4:
 	lda $133B                   ; $EFC4
 	cmp $1342                   ; $EFC7
-	bcc loc_EFE6                ; $EFCA
-	beq loc_EFD0                ; $EFCC
+	bcc @loc_EFE6               ; $EFCA
+	beq @loc_EFD0               ; $EFCC
 	sec                         ; $EFCE
 	rts                         ; $EFCF
-loc_EFD0:
+@loc_EFD0:
 	lda $133C                   ; $EFD0
 	cmp $1343                   ; $EFD3
-	bcc loc_EFE6                ; $EFD6
-	beq loc_EFDC                ; $EFD8
+	bcc @loc_EFE6               ; $EFD6
+	beq @loc_EFDC               ; $EFD8
 	sec                         ; $EFDA  ; (not seen executing)
 	rts                         ; $EFDB  ; (not seen executing)
-loc_EFDC:
+@loc_EFDC:
 	lda $133D                   ; $EFDC
 	cmp $1344                   ; $EFDF
-	bcc loc_EFE6                ; $EFE2
+	bcc @loc_EFE6               ; $EFE2
 	sec                         ; $EFE4
 	rts                         ; $EFE5
-loc_EFE6:
+@loc_EFE6:
 	clc                         ; $EFE6
 	rts                         ; $EFE7
 GameScript:  ; the whole game's stage script (tools/dump_script.py)
@@ -5017,7 +5142,8 @@ GameScript:  ; the whole game's stage script (tools/dump_script.py)
 	.byte $2C, $08, $2E, $2D, $2C, $06, $09, $22, $22, $2D, $2C, $08, $2E, $2D, $07, $11; $F690 read script
 	.byte $82, $2C, $20, $2E, $2D, $30, $FE, $30, $05, $29, $2C, $04, $2E, $2D, $10, $2A; $F6A0 read script
 	.byte $23, $01, $2C, $20, $2E, $2D, $2F                       ; $F6B0 read script
-loc_F6B7:
+
+GameScriptEnd:  ; first code after the script: shutdown used on EXIT
 	lda #$80                    ; $F6B7
 	tax                         ; $F6B9
 	sei                         ; $F6BA
@@ -5028,21 +5154,21 @@ loc_F6B7:
 	sta UM_IRQMASK              ; $F6C5
 	lda #$00                    ; $F6C8
 	sta SND_CHN                 ; $F6CA
-loc_F6CD:
+@loc_F6CD:
 	lda PPUSTATUS               ; $F6CD
-	bmi loc_F6CD                ; $F6D0
-loc_F6D2:
+	bmi @loc_F6CD               ; $F6D0
+@loc_F6D2:
 	lda PPUSTATUS               ; $F6D2
-	bpl loc_F6D2                ; $F6D5
+	bpl @loc_F6D2               ; $F6D5
 	ldy #$3F                    ; $F6D7
-loc_F6D9:
+@loc_F6D9:
 	lda #$0E                    ; $F6D9
 	sta UM_PALETTE,y            ; $F6DB
 	dey                         ; $F6DE
-	bpl loc_F6D9                ; $F6DF
+	bpl @loc_F6D9               ; $F6DF
 	lda #$00                    ; $F6E1
 	ldy #$00                    ; $F6E3
-loc_F6E5:
+@loc_F6E5:
 	sta a:$0000,y               ; $F6E5
 	sta $0100,y                 ; $F6E8
 	sta $0200,y                 ; $F6EB
@@ -5067,7 +5193,7 @@ loc_F6E5:
 	sta $1500,y                 ; $F724
 	sta $1600,y                 ; $F727
 	sta $1700,y                 ; $F72A
-	sta $1800,y                 ; $F72D
+	sta snd_pause_request,y     ; $F72D
 	sta $1900,y                 ; $F730
 	sta $1A00,y                 ; $F733
 	sta $1B00,y                 ; $F736
@@ -5076,13 +5202,13 @@ loc_F6E5:
 	sta $1E00,y                 ; $F73F
 	sta $1F00,y                 ; $F742
 	iny                         ; $F745
-	bne loc_F6E5                ; $F746
+	bne @loc_F6E5               ; $F746
 	lda #$63                    ; $F748
 	sta $00                     ; $F74A
 	lda #$F7                    ; $F74C
 	sta $01                     ; $F74E
 	ldy #$00                    ; $F750
-loc_F752:
+@loc_F752:
 	lda ($00),y                 ; $F752
 	sta a:$0002,y               ; $F754
 	iny                         ; $F757
@@ -5090,7 +5216,7 @@ loc_F752:
 	clc                         ; $F759
 	adc #$63                    ; $F75A
 	cmp #$AA                    ; $F75C
-	bne loc_F752                ; $F75E
+	bne @loc_F752               ; $F75E
 	jmp a:$0002                 ; $F760
 	.byte $8A, $29, $E0, $8D, $26, $40, $8A, $0A, $0A, $0A, $18, $69, $00, $8D, $40, $40; $F763 read
 	.byte $18, $69, $01, $8D, $41, $40, $18, $69, $01, $8D, $42, $40, $18, $69, $01, $8D; $F773 read
@@ -5100,7 +5226,7 @@ loc_F752:
 
 ClearOAM:  ; all sprites to Y=$F8, then OAM DMA
 	ldx #$00                    ; $F7AA
-loc_F7AC:
+@loc_F7AC:
 	lda #$F8                    ; $F7AC
 	sta $0200,x                 ; $F7AE
 	inx                         ; $F7B1
@@ -5108,7 +5234,7 @@ loc_F7AC:
 	inx                         ; $F7B3
 	inx                         ; $F7B4
 	cpx #$00                    ; $F7B5
-	bne loc_F7AC                ; $F7B7
+	bne @loc_F7AC               ; $F7B7
 	lda #$02                    ; $F7B9
 	sta OAMDMA                  ; $F7BB
 	rts                         ; $F7BE
@@ -5124,13 +5250,14 @@ AdvanceOAMRotation:  ; sprite-slot rotation for flicker ($5E/$5F, step $C4)
 	sbc #$C4                    ; $F7CA
 	sta oam_index               ; $F7CC
 	rts                         ; $F7CE
-loc_F7CF:
+
+DrawMetasprite_Full:
 	rts                         ; $F7CF
 
 DrawMetasprite:  ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, tile+$35, attr+$36
 	lda spr_count               ; $F7D0
 	cmp #$40                    ; $F7D2
-	bcs loc_F7CF                ; $F7D4
+	bcs DrawMetasprite_Full     ; $F7D4
 	lda #$00                    ; $F7D6
 	sta spr_x+1                 ; $F7D8
 	sta spr_y+1                 ; $F7DA
@@ -5139,43 +5266,43 @@ DrawMetasprite:  ; ($16) = metasprite: [dy tile attr dx]... $80; pos $56/$58, ti
 	lda $53                     ; $F7E0
 	sta spr_y                   ; $F7E2
 	ldy #$00                    ; $F7E4
-loc_F7E6:
+@loc_F7E6:
 	ldx oam_index               ; $F7E6
 	lda (ptr16),y               ; $F7E8
 	cmp #$80                    ; $F7EA
-	beq loc_F7CF                ; $F7EC
-	bcs loc_F809                ; $F7EE
+	beq DrawMetasprite_Full     ; $F7EC
+	bcs @loc_F809               ; $F7EE
 	lda spr_y                   ; $F7F0
 	clc                         ; $F7F2
 	adc (ptr16),y               ; $F7F3
 	sta $5C                     ; $F7F5
 	lda spr_y+1                 ; $F7F7
 	adc #$00                    ; $F7F9
-	bne loc_F81C                ; $F7FB
+	bne @loc_F81C               ; $F7FB
 	lda $5C                     ; $F7FD
 	cmp #$F0                    ; $F7FF
-	bcc loc_F806                ; $F801
-	jmp loc_F81C                ; $F803  ; (not seen executing)
-loc_F806:
-	jmp loc_F856                ; $F806
-loc_F809:
+	bcc @loc_F806               ; $F801
+	jmp @loc_F81C               ; $F803  ; (not seen executing)
+@loc_F806:
+	jmp @loc_F856               ; $F806
+@loc_F809:
 	lda spr_y                   ; $F809
 	clc                         ; $F80B
 	adc (ptr16),y               ; $F80C
 	sta $5C                     ; $F80E
 	lda spr_y+1                 ; $F810
 	adc #$FF                    ; $F812
-	bne loc_F81C                ; $F814
+	bne @loc_F81C               ; $F814
 	lda $5C                     ; $F816
 	cmp #$F0                    ; $F818
-	bcc loc_F806                ; $F81A
-loc_F81C:
+	bcc @loc_F806               ; $F81A
+@loc_F81C:
 	iny                         ; $F81C
 	iny                         ; $F81D
 	iny                         ; $F81E
 	iny                         ; $F81F
-	jmp loc_F7E6                ; $F820
-loc_F823:
+	jmp @loc_F7E6               ; $F820
+@loc_F823:
 	sta $0200,x                 ; $F823
 	dex                         ; $F826
 	dey                         ; $F827
@@ -5185,8 +5312,8 @@ loc_F823:
 	and #$DF                    ; $F82D
 	sta $0200,x                 ; $F82F
 	cmp #$FE                    ; $F832
-	bne loc_F836                ; $F834
-loc_F836:
+	bne @loc_F836               ; $F834
+@loc_F836:
 	dey                         ; $F836
 	dex                         ; $F837
 	lda (ptr16),y               ; $F838
@@ -5205,9 +5332,9 @@ loc_F836:
 	adc #$01                    ; $F84D
 	sta spr_count               ; $F84F
 	cmp #$40                    ; $F851
-	bne loc_F7E6                ; $F853
+	bne @loc_F7E6               ; $F853
 	rts                         ; $F855
-loc_F856:
+@loc_F856:
 	lda $5C                     ; $F856
 	sta $0200,x                 ; $F858
 	inx                         ; $F85B
@@ -5219,39 +5346,40 @@ loc_F856:
 	lda (ptr16),y               ; $F861
 	sta $5A                     ; $F863
 	cmp #$80                    ; $F865
-	bcs loc_F87F                ; $F867
+	bcs @loc_F87F               ; $F867
 	lda spr_x                   ; $F869
 	clc                         ; $F86B
 	adc (ptr16),y               ; $F86C
 	sta $5A                     ; $F86E
 	lda spr_x+1                 ; $F870
 	adc #$00                    ; $F872
-	bne loc_F892                ; $F874
+	bne @loc_F892               ; $F874
 	lda $5A                     ; $F876
 	cmp #$F9                    ; $F878
-	bcc loc_F823                ; $F87A
-	jmp loc_F892                ; $F87C
-loc_F87F:
+	bcc @loc_F823               ; $F87A
+	jmp @loc_F892               ; $F87C
+@loc_F87F:
 	lda spr_x                   ; $F87F
 	clc                         ; $F881
 	adc (ptr16),y               ; $F882
 	sta $5A                     ; $F884
 	lda spr_x+1                 ; $F886
 	adc #$FF                    ; $F888
-	bne loc_F892                ; $F88A
+	bne @loc_F892               ; $F88A
 	lda $5A                     ; $F88C
 	cmp #$F9                    ; $F88E
-	bcc loc_F823                ; $F890
-loc_F892:
+	bcc @loc_F823               ; $F890
+@loc_F892:
 	iny                         ; $F892
-	jmp loc_F7E6                ; $F893
-loc_F896:
+	jmp @loc_F7E6               ; $F893
+
+HideRemainingSprites_Done:
 	rts                         ; $F896
 
 HideRemainingSprites:
 	lda spr_count               ; $F897
 	cmp #$40                    ; $F899
-	bcs loc_F896                ; $F89B
+	bcs HideRemainingSprites_Done; $F89B
 	ldx oam_index               ; $F89D
 	lda #$F8                    ; $F89F
 	sta $0200,x                 ; $F8A1
@@ -5306,7 +5434,7 @@ ReadJoypad:
 	lda #$00                    ; $F8FD
 	sta JOY1                    ; $F8FF
 	ldy #$08                    ; $F902
-loc_F904:
+@loc_F904:
 	lda JOY1,x                  ; $F904
 	lsr a                       ; $F907
 	rol joy_held,x              ; $F908
@@ -5314,136 +5442,136 @@ loc_F904:
 	ora joy_held,x              ; $F90C
 	sta joy_held,x              ; $F90E
 	dey                         ; $F910
-	bne loc_F904                ; $F911
+	bne @loc_F904               ; $F911
 	rts                         ; $F913
 
 WaitVBlank:  ; polls PPUSTATUS (used while the NMI is off)
 	lda PPUSTATUS               ; $F914
 	bmi WaitVBlank              ; $F917
-loc_F919:
+@loc_F919:
 	lda PPUSTATUS               ; $F919
-	bpl loc_F919                ; $F91C
+	bpl @loc_F919               ; $F91C
 	rts                         ; $F91E
 
 FadeIn:  ; steps palette_buf towards palette_src, $0380 frames per step
 	lda #$00                    ; $F91F
 	sta $0382                   ; $F921
-loc_F924:
+@loc_F924:
 	lda $0380                   ; $F924
 	sta $0381                   ; $F927
-loc_F92A:
+@loc_F92A:
 	jsr WaitVBlank              ; $F92A
 	lda #$02                    ; $F92D
 	sta OAMDMA                  ; $F92F
 	jsr MaybeUploadPalette      ; $F932
 	dec $0381                   ; $F935
-	bne loc_F92A                ; $F938
+	bne @loc_F92A               ; $F938
 	ldx #$00                    ; $F93A
 	ldy #$00                    ; $F93C
-loc_F93E:
+@loc_F93E:
 	lda palette_src,y           ; $F93E
 	cmp palette_buf,y           ; $F941
-	bne loc_F949                ; $F944
-	jmp loc_F96B                ; $F946
-loc_F949:
+	bne @loc_F949               ; $F944
+	jmp @loc_F96B               ; $F946
+@loc_F949:
 	lda palette_buf,y           ; $F949
 	sec                         ; $F94C
 	sbc palette_src,y           ; $F94D
 	and #$0F                    ; $F950
-	beq loc_F95F                ; $F952
+	beq @loc_F95F               ; $F952
 	lda palette_src,y           ; $F954
 	and #$0F                    ; $F957
 	sta palette_buf,y           ; $F959
-	jmp loc_F968                ; $F95C
-loc_F95F:
+	jmp @loc_F968               ; $F95C
+@loc_F95F:
 	lda palette_buf,y           ; $F95F
 	clc                         ; $F962
 	adc #$10                    ; $F963
 	sta palette_buf,y           ; $F965
-loc_F968:
+@loc_F968:
 	inc $0382                   ; $F968
-loc_F96B:
+@loc_F96B:
 	inx                         ; $F96B
 	iny                         ; $F96C
 	cpy #$40                    ; $F96D
-	bcs loc_F974                ; $F96F
-	jmp loc_F93E                ; $F971
-loc_F974:
+	bcs @loc_F974               ; $F96F
+	jmp @loc_F93E               ; $F971
+@loc_F974:
 	lda $0382                   ; $F974
-	beq loc_F981                ; $F977
+	beq @loc_F981               ; $F977
 	lda #$01                    ; $F979
 	sta $0382                   ; $F97B
-	jmp loc_F924                ; $F97E
-loc_F981:
+	jmp @loc_F924               ; $F97E
+@loc_F981:
 	rts                         ; $F981
 
 FadeOut:  ; steps palette_buf towards black
 	lda #$00                    ; $F982
 	sta $0382                   ; $F984
-loc_F987:
+@loc_F987:
 	lda $0380                   ; $F987
 	sta $0381                   ; $F98A
-loc_F98D:
+@loc_F98D:
 	jsr WaitVBlank              ; $F98D
 	lda #$02                    ; $F990
 	sta OAMDMA                  ; $F992
 	jsr MaybeUploadPalette      ; $F995
 	dec $0381                   ; $F998
-	bne loc_F98D                ; $F99B
+	bne @loc_F98D               ; $F99B
 	ldy #$00                    ; $F99D
 	ldx #$00                    ; $F99F
-loc_F9A1:
+@loc_F9A1:
 	lda palette_buf,y           ; $F9A1
 	cmp #$0D                    ; $F9A4
-	beq loc_F9C3                ; $F9A6
+	beq @loc_F9C3               ; $F9A6
 	lda palette_buf,y           ; $F9A8
 	cmp #$10                    ; $F9AB
-	bcc loc_F9BB                ; $F9AD
+	bcc @loc_F9BB               ; $F9AD
 	lda palette_buf,y           ; $F9AF
 	sec                         ; $F9B2
 	sbc #$10                    ; $F9B3
 	sta palette_buf,y           ; $F9B5
-	jmp loc_F9C0                ; $F9B8
-loc_F9BB:
+	jmp @loc_F9C0               ; $F9B8
+@loc_F9BB:
 	lda #$0D                    ; $F9BB
 	sta palette_buf,y           ; $F9BD
-loc_F9C0:
+@loc_F9C0:
 	inc $0382                   ; $F9C0
-loc_F9C3:
+@loc_F9C3:
 	inx                         ; $F9C3
 	iny                         ; $F9C4
 	cpy #$40                    ; $F9C5
-	bcs loc_F9CC                ; $F9C7
-	jmp loc_F9A1                ; $F9C9
-loc_F9CC:
+	bcs @loc_F9CC               ; $F9C7
+	jmp @loc_F9A1               ; $F9C9
+@loc_F9CC:
 	lda $0382                   ; $F9CC
-	beq loc_F9D9                ; $F9CF
+	beq @loc_F9D9               ; $F9CF
 	lda #$01                    ; $F9D1
 	sta $0382                   ; $F9D3
-	jmp loc_F987                ; $F9D6
-loc_F9D9:
+	jmp @loc_F987               ; $F9D6
+@loc_F9D9:
 	rts                         ; $F9D9
 
 MaybeUploadPalette:
 	lsr $0382                   ; $F9DA
-	bcc loc_F9E2                ; $F9DD
+	bcc @loc_F9E2               ; $F9DD
 	jsr UploadPaletteDirect     ; $F9DF
-loc_F9E2:
+@loc_F9E2:
 	rts                         ; $F9E2
 
 UploadPaletteDirect:
 	ldx #$00                    ; $F9E3
-loc_F9E5:
+@loc_F9E5:
 	lda palette_buf,x           ; $F9E5
 	sta UM_PALETTE,x            ; $F9E8
 	inx                         ; $F9EB
 	cpx #$40                    ; $F9EC
-	bne loc_F9E5                ; $F9EE
+	bne @loc_F9E5               ; $F9EE
 	rts                         ; $F9F0
 
 CopyBytesAddBrightness:  ; ($1A) -> ($1C), $1E/$1F+1 bytes, + $0991 each
 	ldy #$00                    ; $F9F1
-loc_F9F3:
+@loc_F9F3:
 	lda ($1A),y                 ; $F9F3
 	clc                         ; $F9F5
 	adc brightness              ; $F9F6
@@ -5457,33 +5585,34 @@ loc_F9F3:
 	lda $1F                     ; $FA08
 	sbc #$00                    ; $FA0A
 	sta $1F                     ; $FA0C
-	bcs loc_F9F3                ; $FA0E
+	bcs @loc_F9F3               ; $FA0E
 	rts                         ; $FA10
 
 IncPtr1A:
 	inc $1A                     ; $FA11
-	bne loc_FA17                ; $FA13
+	bne @loc_FA17               ; $FA13
 	inc $1B                     ; $FA15
-loc_FA17:
+@loc_FA17:
 	rts                         ; $FA17
 
 IncPtr1C:
 	inc $1C                     ; $FA18
-	bne loc_FA1E                ; $FA1A
+	bne @loc_FA1E               ; $FA1A
 	inc $1D                     ; $FA1C  ; (not seen executing)
-loc_FA1E:
+@loc_FA1E:
 	rts                         ; $FA1E
 	.byte $A0, $00, $8A, $91, $1C, $20, $18, $FA, $A5, $1E, $38, $E9, $01, $85, $1E, $A5; $FA1F unread
 	.byte $1F, $E9, $00, $85, $1F, $B0, $EB, $60                  ; $FA2F unread
-loc_FA37:
+
+RunDMAList_Done:
 	rts                         ; $FA37
 
 RunDMAList:  ; ($16) = list of 7-byte entries [bank srclo srchi dstlo dsthi lenlo lenhi], $FF ends
 	ldy #$00                    ; $FA38
-loc_FA3A:
+@loc_FA3A:
 	lda (ptr16),y               ; $FA3A
 	cmp #$FF                    ; $FA3C
-	beq loc_FA37                ; $FA3E
+	beq RunDMAList_Done         ; $FA3E
 	sta $41                     ; $FA40
 	iny                         ; $FA42
 	lda (ptr16),y               ; $FA43
@@ -5521,16 +5650,16 @@ loc_FA3A:
 	lda #$C0                    ; $FA7E
 	sta UM_DMACTRL              ; $FA80
 	jsr WaitVBlank              ; $FA83
-	jmp loc_FA3A                ; $FA86
+	jmp @loc_FA3A               ; $FA86
 
 PrepareDMAEntry:  ; first entry of ($16), not started
 	ldy #$00                    ; $FA89
 	lda (ptr16),y               ; $FA8B
 	cmp #$FF                    ; $FA8D
-	bne sub_FA92                ; $FA8F
+	bne LoadDMAEntry            ; $FA8F
 	rts                         ; $FA91  ; (not seen executing)
 
-sub_FA92:
+LoadDMAEntry:
 	sta $41                     ; $FA92
 	iny                         ; $FA94
 	lda (ptr16),y               ; $FA95
@@ -5561,14 +5690,14 @@ DMASourceInPage:  ; srchi += (bank & 3) * $20
 	and #$03                    ; $FAC6
 	tax                         ; $FAC8
 	pla                         ; $FAC9
-loc_FACA:
+@loc_FACA:
 	dex                         ; $FACA
 	cpx #$FF                    ; $FACB
-	beq loc_FAD5                ; $FACD
+	beq @loc_FAD5               ; $FACD
 	clc                         ; $FACF
 	adc #$20                    ; $FAD0
-	jmp loc_FACA                ; $FAD2
-loc_FAD5:
+	jmp @loc_FACA               ; $FAD2
+@loc_FAD5:
 	rts                         ; $FAD5
 
 Unref_FAD6:
@@ -5588,12 +5717,12 @@ Unref_FAD6:
 	sta ($1A),y                 ; $FAED  ; (not seen executing)
 	ldy #$04                    ; $FAEF  ; (not seen executing)
 	lda ($1A),y                 ; $FAF1  ; (not seen executing)
-	bpl loc_FAFA                ; $FAF3  ; (not seen executing)
+	bpl @loc_FAFA               ; $FAF3  ; (not seen executing)
 	lda #$FF                    ; $FAF5  ; (not seen executing)
-	jmp loc_FAFC                ; $FAF7  ; (not seen executing)
-loc_FAFA:
+	jmp @loc_FAFC               ; $FAF7  ; (not seen executing)
+@loc_FAFA:
 	lda #$00                    ; $FAFA  ; (not seen executing)
-loc_FAFC:
+@loc_FAFC:
 	ldy #$02                    ; $FAFC  ; (not seen executing)
 	adc ($1A),y                 ; $FAFE  ; (not seen executing)
 	sta ($1A),y                 ; $FB00  ; (not seen executing)
@@ -5635,16 +5764,16 @@ Multiply8x8:  ; $70 * $74 -> $78/$79
 	lda #$00                    ; $FCDC
 	sta $78                     ; $FCDE
 	ldx #$08                    ; $FCE0
-loc_FCE2:
+@loc_FCE2:
 	lsr $70                     ; $FCE2
-	bcc loc_FCE9                ; $FCE4
+	bcc @loc_FCE9               ; $FCE4
 	clc                         ; $FCE6
 	adc $74                     ; $FCE7
-loc_FCE9:
+@loc_FCE9:
 	ror a                       ; $FCE9
 	ror $78                     ; $FCEA
 	dex                         ; $FCEC
-	bne loc_FCE2                ; $FCED
+	bne @loc_FCE2               ; $FCED
 	sta $79                     ; $FCEF
 	rts                         ; $FCF1
 	.byte $A5, $20, $0A, $0A, $85, $21, $0A, $0A, $18, $65, $21, $38, $65, $20, $85, $20; $FCF2 unread

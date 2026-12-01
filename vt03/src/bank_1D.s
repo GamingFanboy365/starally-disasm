@@ -12,11 +12,11 @@ StopChannels:
 	lda #$00                    ; $8000
 	stx $E2                     ; $8002
 	tax                         ; $8004
-loc_1D_8005:
+@loc_1D_8005:
 	sta $7707,x                 ; $8005
 	inx                         ; $8008
 	cpx #$06                    ; $8009
-	bcc loc_1D_8005             ; $800B
+	bcc @loc_1D_8005            ; $800B
 	sta $776A                   ; $800D
 	ldx $E2                     ; $8010
 
@@ -44,15 +44,15 @@ sub_1D_8012:
 sub_1D_8044:
 	sta $775E                   ; $8044
 	cmp #$37                    ; $8047
-	bcc loc_1D_804E             ; $8049
+	bcc @loc_1D_804E            ; $8049
 	jmp loc_1D_8566             ; $804B  ; (not seen executing)
-loc_1D_804E:
+@loc_1D_804E:
 	cmp #$28                    ; $804E
-	bcc loc_1D_8055             ; $8050
+	bcc @loc_1D_8055            ; $8050
 	jsr StopChannels            ; $8052
-loc_1D_8055:
-	jmp loc_1D_8058             ; $8055
-loc_1D_8058:
+@loc_1D_8055:
+	jmp @loc_1D_8058            ; $8055
+@loc_1D_8058:
 	stx $E4                     ; $8058
 	sty $E5                     ; $805A
 	lda $775E                   ; $805C
@@ -66,17 +66,17 @@ loc_1D_8058:
 	ldy #$00                    ; $806C
 	lda ($E8),y                 ; $806E
 	sta $EA                     ; $8070
-loc_1D_8072:
+@loc_1D_8072:
 	iny                         ; $8072
 	lda ($E8),y                 ; $8073
 	tax                         ; $8075
 	lda $775E                   ; $8076
 	cmp $7707,x                 ; $8079
-	bcs loc_1D_8083             ; $807C
+	bcs @loc_1D_8083            ; $807C
 	iny                         ; $807E
 	iny                         ; $807F
-	jmp loc_1D_80E9             ; $8080
-loc_1D_8083:
+	jmp @loc_1D_80E9            ; $8080
+@loc_1D_8083:
 	iny                         ; $8083
 	lda ($E8),y                 ; $8084
 	sta $7725,x                 ; $8086
@@ -90,46 +90,46 @@ loc_1D_8083:
 	lda #$01                    ; $8098
 	sta $7701,x                 ; $809A
 	cpx #$03                    ; $809D
-	beq loc_1D_80CD             ; $809F
+	beq @loc_1D_80CD            ; $809F
 	lda #$F8                    ; $80A1
 	sta $7755,x                 ; $80A3
 	cpx #$05                    ; $80A6
-	beq loc_1D_80CD             ; $80A8
+	beq @loc_1D_80CD            ; $80A8
 	lda #$00                    ; $80AA
 	sta $7772,x                 ; $80AC
 	sta $776D,x                 ; $80AF
 	sta $7786,x                 ; $80B2
 	cpx #$04                    ; $80B5
-	beq loc_1D_80CD             ; $80B7
+	beq @loc_1D_80CD            ; $80B7
 	sta $778E,x                 ; $80B9
 	cpx #$02                    ; $80BC
-	beq loc_1D_80CD             ; $80BE
+	beq @loc_1D_80CD            ; $80BE
 	sta $77B9,x                 ; $80C0
 	lda #$01                    ; $80C3
 	sta $77AD,x                 ; $80C5
 	lda #$80                    ; $80C8
 	sta $77BB,x                 ; $80CA
-loc_1D_80CD:
+@loc_1D_80CD:
 	sty $E2                     ; $80CD
 	ldy #$00                    ; $80CF
 	lda ($E6),y                 ; $80D1
 	iny                         ; $80D3
 	cmp #$10                    ; $80D4
-	bcc loc_1D_80DD             ; $80D6
+	bcc @loc_1D_80DD            ; $80D6
 	cpx #$04                    ; $80D8
-	beq loc_1D_80DD             ; $80DA
+	beq @loc_1D_80DD            ; $80DA
 	dey                         ; $80DC
-loc_1D_80DD:
+@loc_1D_80DD:
 	tya                         ; $80DD
 	sta $7713,x                 ; $80DE
 	ldy $E2                     ; $80E1
 	lda $775E                   ; $80E3
 	sta $7707,x                 ; $80E6
-loc_1D_80E9:
+@loc_1D_80E9:
 	dec $EA                     ; $80E9
-	bmi loc_1D_80F0             ; $80EB
-	jmp loc_1D_8072             ; $80ED
-loc_1D_80F0:
+	bmi @loc_1D_80F0            ; $80EB
+	jmp @loc_1D_8072            ; $80ED
+@loc_1D_80F0:
 	ldx $E4                     ; $80F0
 	ldy $E5                     ; $80F2
 	rts                         ; $80F4
@@ -147,7 +147,7 @@ sub_1D_811B:
 	ora $7769                   ; $8120
 	bne loc_1D_8111             ; $8123
 	lda $775B,x                 ; $8125
-	jsr ApplyPitchSlide         ; $8128
+	jsr WriteChannelVolume      ; $8128
 	ldx #$00                    ; $812B
 loc_1D_812D:
 	lda $77A9,x                 ; $812D
@@ -164,32 +164,32 @@ loc_1D_812D:
 TickChannels:
 	ldx #$00                    ; $8162
 	ldy #$00                    ; $8164
-loc_1D_8166:
+@loc_1D_8166:
 	stx $7758                   ; $8166
 	sty $775D                   ; $8169
 	lda $7707,x                 ; $816C
-	beq loc_1D_8174             ; $816F
+	beq @loc_1D_8174            ; $816F
 	jsr sub_1D_8181             ; $8171
-loc_1D_8174:
+@loc_1D_8174:
 	inx                         ; $8174
 	cpx #$06                    ; $8175
 	beq loc_1D_8180             ; $8177
 	lda dat_1D_8D23,x           ; $8179
 	tay                         ; $817C
-	jmp loc_1D_8166             ; $817D
+	jmp @loc_1D_8166            ; $817D
 loc_1D_8180:
 	rts                         ; $8180
 
 sub_1D_8181:
 	jsr sub_1D_8D08             ; $8181
 	lda $7769                   ; $8184
-	beq loc_1D_8190             ; $8187
+	beq @loc_1D_8190            ; $8187
 	lda $7707,x                 ; $8189  ; (not seen executing)
 	cmp #$27                    ; $818C  ; (not seen executing)
 	bne loc_1D_8180             ; $818E  ; (not seen executing)
-loc_1D_8190:
+@loc_1D_8190:
 	dec $7701,x                 ; $8190
-	bne loc_1D_81A7             ; $8193
+	bne @loc_1D_81A7            ; $8193
 	ldy #$00                    ; $8195
 	lda $7725,x                 ; $8197
 	sta $E0                     ; $819A
@@ -197,45 +197,45 @@ loc_1D_8190:
 	sta $E1                     ; $819F
 	lda $7713,x                 ; $81A1
 	jmp loc_1D_84A5             ; $81A4
-loc_1D_81A7:
+@loc_1D_81A7:
 	cpx #$02                    ; $81A7
-	beq loc_1D_821C             ; $81A9
+	beq @loc_1D_821C            ; $81A9
 	bcs loc_1D_8180             ; $81AB
 	lda $7713,x                 ; $81AD
 	and #$41                    ; $81B0
 	bne loc_1D_8180             ; $81B2
 	lda $77BB,x                 ; $81B4
-	bmi loc_1D_81DD             ; $81B7
+	bmi @loc_1D_81DD            ; $81B7
 	lda $770D,x                 ; $81B9  ; (not seen executing)
 	sta $E2                     ; $81BC  ; (not seen executing)
 	lda $77BB,x                 ; $81BE  ; (not seen executing)
 	and #$10                    ; $81C1  ; (not seen executing)
-	beq loc_1D_81CA             ; $81C3  ; (not seen executing)
+	beq @loc_1D_81CA            ; $81C3  ; (not seen executing)
 	lda $E2                     ; $81C5  ; (not seen executing)
 	asl a                       ; $81C7  ; (not seen executing)
 	sta $E2                     ; $81C8  ; (not seen executing)
-loc_1D_81CA:
+@loc_1D_81CA:
 	lda $7701,x                 ; $81CA  ; (not seen executing)
-loc_1D_81CD:
+@loc_1D_81CD:
 	sec                         ; $81CD  ; (not seen executing)
 	sbc $E2                     ; $81CE  ; (not seen executing)
-	beq loc_1D_820C             ; $81D0  ; (not seen executing)
-	bcs loc_1D_81CD             ; $81D2  ; (not seen executing)
-loc_1D_81D4:
+	beq @loc_1D_820C            ; $81D0  ; (not seen executing)
+	bcs @loc_1D_81CD            ; $81D2  ; (not seen executing)
+@loc_1D_81D4:
 	lda $7713,x                 ; $81D4  ; (not seen executing)
 	and #$06                    ; $81D7  ; (not seen executing)
 	cmp #$06                    ; $81D9  ; (not seen executing)
-	beq loc_1D_81EC             ; $81DB  ; (not seen executing)
-loc_1D_81DD:
+	beq @loc_1D_81EC            ; $81DB  ; (not seen executing)
+@loc_1D_81DD:
 	lda $7772,x                 ; $81DD
 	and #$10                    ; $81E0
-	beq loc_1D_81EC             ; $81E2
+	beq @loc_1D_81EC            ; $81E2
 	dec $77AD,x                 ; $81E4  ; (not seen executing)
-	bne loc_1D_81EC             ; $81E7  ; (not seen executing)
+	bne @loc_1D_81EC            ; $81E7  ; (not seen executing)
 	inc $77AD,x                 ; $81E9  ; (not seen executing)
-loc_1D_81EC:
+@loc_1D_81EC:
 	dec $7799,x                 ; $81EC
-	bne loc_1D_820B             ; $81EF
+	bne @loc_1D_820B            ; $81EF
 	inc $7799,x                 ; $81F1
 	jsr sub_1D_830F             ; $81F4
 	lda $7713,x                 ; $81F7
@@ -247,35 +247,35 @@ loc_1D_81EC:
 	lda dat_1D_8D29,y           ; $8203
 	sta $E3                     ; $8206
 	jmp ($00E2)                 ; $8208
-loc_1D_820B:
+@loc_1D_820B:
 	rts                         ; $820B  ; (not seen executing)
-loc_1D_820C:
+@loc_1D_820C:
 	lda $7791,x                 ; $820C  ; (not seen executing)
 	sta $EC                     ; $820F  ; (not seen executing)
 	lda $7794,x                 ; $8211  ; (not seen executing)
 	sta $ED                     ; $8214  ; (not seen executing)
 	jsr sub_1D_8831             ; $8216  ; (not seen executing)
-	jmp loc_1D_81D4             ; $8219  ; (not seen executing)
-loc_1D_821C:
+	jmp @loc_1D_81D4            ; $8219  ; (not seen executing)
+@loc_1D_821C:
 	inc $7764                   ; $821C
 	lda $7764                   ; $821F
 	and #$40                    ; $8222
-	bne loc_1D_8247             ; $8224
+	bne @loc_1D_8247            ; $8224
 	lda $7764                   ; $8226
 	and #$0F                    ; $8229
-	bne loc_1D_8247             ; $822B
+	bne @loc_1D_8247            ; $822B
 	lda $7761,x                 ; $822D
-	beq loc_1D_8247             ; $8230
+	beq @loc_1D_8247            ; $8230
 	cmp #$80                    ; $8232
-	bcs loc_1D_8247             ; $8234
+	bcs @loc_1D_8247            ; $8234
 	lda $7789                   ; $8236
 	sec                         ; $8239
 	sbc #$40                    ; $823A
-	bcc loc_1D_8247             ; $823C
+	bcc @loc_1D_8247            ; $823C
 	sta $7789                   ; $823E  ; (not seen executing)
 	sta TRI_LINEAR              ; $8241  ; (not seen executing)
 	jsr ApuDelay                ; $8244  ; (not seen executing)
-loc_1D_8247:
+@loc_1D_8247:
 	rts                         ; $8247
 loc_1D_8248:
 	lda $7797,x                 ; $8248
@@ -293,78 +293,78 @@ loc_1D_8258:
 	cmp #$FB                    ; $825E
 	bcs loc_1D_82BD             ; $8260
 	cmp #$10                    ; $8262
-	bcc loc_1D_826D             ; $8264
+	bcc @loc_1D_826D            ; $8264
 	lsr a                       ; $8266
 	lsr a                       ; $8267
 	lsr a                       ; $8268
 	lsr a                       ; $8269
 	sta $7799,x                 ; $826A
-loc_1D_826D:
+@loc_1D_826D:
 	inc $779B,x                 ; $826D
 	lda ($E2),y                 ; $8270
 	and #$0F                    ; $8272
 	beq loc_1D_8282             ; $8274
 	sec                         ; $8276
 	sbc $77BF,x                 ; $8277
-	bcc loc_1D_8280             ; $827A
-	beq loc_1D_8280             ; $827C
+	bcc @loc_1D_8280            ; $827A
+	beq @loc_1D_8280            ; $827C
 	bne loc_1D_8282             ; $827E
-loc_1D_8280:
+@loc_1D_8280:
 	lda #$01                    ; $8280  ; (not seen executing)
 loc_1D_8282:
 	sta $775B,x                 ; $8282
 
-ApplyPitchSlide:
+WriteChannelVolume:
 	ora $775B,x                 ; $8285
-	beq loc_1D_8292             ; $8288
+	beq @loc_1D_8292            ; $8288
 	sec                         ; $828A
 	sbc $776D,x                 ; $828B
-	bcc loc_1D_82AF             ; $828E
-	beq loc_1D_82AF             ; $8290
-loc_1D_8292:
+	bcc @loc_1D_82AF            ; $828E
+	beq @loc_1D_82AF            ; $8290
+@loc_1D_8292:
 	sta $E2                     ; $8292
 	lda $7772,x                 ; $8294
 	and #$20                    ; $8297
-	bne loc_1D_82B3             ; $8299
+	bne @loc_1D_82B3            ; $8299
 	lda $E2                     ; $829B
 	ora $7767,x                 ; $829D
-loc_1D_82A0:
+@loc_1D_82A0:
 	jsr ChannelRegisterOffset   ; $82A0
-	bcs loc_1D_82AB             ; $82A3
+	bcs @loc_1D_82AB            ; $82A3
 	sta SQ1_VOL,x               ; $82A5
 	jsr ApuDelay                ; $82A8
-loc_1D_82AB:
+@loc_1D_82AB:
 	ldx $7758                   ; $82AB
 	rts                         ; $82AE
-loc_1D_82AF:
+@loc_1D_82AF:
 	lda #$01                    ; $82AF  ; (not seen executing)
-	bne loc_1D_8292             ; $82B1  ; (not seen executing)
-loc_1D_82B3:
+	bne @loc_1D_8292            ; $82B1  ; (not seen executing)
+@loc_1D_82B3:
 	lda $77B9,x                 ; $82B3  ; (not seen executing)
 	and #$F0                    ; $82B6  ; (not seen executing)
 	ora $E2                     ; $82B8  ; (not seen executing)
-	jmp loc_1D_82A0             ; $82BA  ; (not seen executing)
+	jmp @loc_1D_82A0            ; $82BA  ; (not seen executing)
 loc_1D_82BD:
 	cmp #$FE                    ; $82BD
-	beq loc_1D_82CF             ; $82BF
+	beq @loc_1D_82CF            ; $82BF
 	bcs loc_1D_8342             ; $82C1
 	inc $779B,x                 ; $82C3  ; (not seen executing)
 	lda $779B,x                 ; $82C6  ; (not seen executing)
 	sta $779F,x                 ; $82C9  ; (not seen executing)
 	jmp loc_1D_8258             ; $82CC  ; (not seen executing)
-loc_1D_82CF:
+@loc_1D_82CF:
 	iny                         ; $82CF  ; (not seen executing)
 	inc $779D,x                 ; $82D0  ; (not seen executing)
 	lda ($E2),y                 ; $82D3  ; (not seen executing)
 	cmp $779D,x                 ; $82D5  ; (not seen executing)
-	bne loc_1D_82EB             ; $82D8  ; (not seen executing)
+	bne @loc_1D_82EB            ; $82D8  ; (not seen executing)
 	lda #$00                    ; $82DA  ; (not seen executing)
 	sta $779D,x                 ; $82DC  ; (not seen executing)
 	sta $779F,x                 ; $82DF  ; (not seen executing)
 	inc $779B,x                 ; $82E2  ; (not seen executing)
 	inc $779B,x                 ; $82E5  ; (not seen executing)
 	jmp loc_1D_8258             ; $82E8  ; (not seen executing)
-loc_1D_82EB:
+@loc_1D_82EB:
 	lda $779F,x                 ; $82EB  ; (not seen executing)
 	sta $779B,x                 ; $82EE  ; (not seen executing)
 	jmp loc_1D_8258             ; $82F1  ; (not seen executing)
@@ -392,11 +392,11 @@ sub_1D_830F:
 loc_1D_8332:
 	lda $77B9,x                 ; $8332
 	and #$02                    ; $8335
-	beq loc_1D_8341             ; $8337
+	beq @loc_1D_8341            ; $8337
 	lda $7772,x                 ; $8339  ; (not seen executing)
 	ora #$20                    ; $833C  ; (not seen executing)
 	sta $7772,x                 ; $833E  ; (not seen executing)
-loc_1D_8341:
+@loc_1D_8341:
 	rts                         ; $8341
 loc_1D_8342:
 	lda $7713,x                 ; $8342
@@ -414,7 +414,7 @@ loc_1D_834D:
 	jmp loc_1D_8282             ; $8356  ; (not seen executing)
 loc_1D_8359:
 	lda $77BB,x                 ; $8359
-	bmi loc_1D_8388             ; $835C
+	bmi @loc_1D_8388            ; $835C
 	sty $E2                     ; $835E  ; (not seen executing)
 	lda $77BB,x                 ; $8360  ; (not seen executing)
 	and #$0F                    ; $8363  ; (not seen executing)
@@ -427,52 +427,52 @@ loc_1D_8359:
 	sbc $E4                     ; $8370  ; (not seen executing)
 	and #$03                    ; $8372  ; (not seen executing)
 	cpx #$01                    ; $8374  ; (not seen executing)
-	bne loc_1D_837A             ; $8376  ; (not seen executing)
+	bne @loc_1D_837A            ; $8376  ; (not seen executing)
 	ora #$04                    ; $8378  ; (not seen executing)
-loc_1D_837A:
+@loc_1D_837A:
 	tay                         ; $837A  ; (not seen executing)
 	lda $77C1,y                 ; $837B  ; (not seen executing)
 	sta $EC                     ; $837E  ; (not seen executing)
 	lda $77C9,y                 ; $8380  ; (not seen executing)
 	sta $ED                     ; $8383  ; (not seen executing)
 	jsr WriteChannelPeriodHi    ; $8385  ; (not seen executing)
-loc_1D_8388:
+@loc_1D_8388:
 	lda $77B9,x                 ; $8388
 	and #$0C                    ; $838B
 	bne loc_1D_834C             ; $838D
 	lda $7797,x                 ; $838F
-	bmi loc_1D_83B9             ; $8392
+	bmi @loc_1D_83B9            ; $8392
 	lda $779B,x                 ; $8394
-	bmi loc_1D_83B9             ; $8397
+	bmi @loc_1D_83B9            ; $8397
 	dec $77A7,x                 ; $8399
-	beq loc_1D_83A1             ; $839C
+	beq @loc_1D_83A1            ; $839C
 	jmp loc_1D_8248             ; $839E  ; (not seen executing)
-loc_1D_83A1:
+@loc_1D_83A1:
 	inc $77BF,x                 ; $83A1
 	lda $77BF,x                 ; $83A4
 	cmp #$10                    ; $83A7
-	bcc loc_1D_83B0             ; $83A9
+	bcc @loc_1D_83B0            ; $83A9
 	lda #$0F                    ; $83AB  ; (not seen executing)
 	sta $77BF,x                 ; $83AD  ; (not seen executing)
-loc_1D_83B0:
+@loc_1D_83B0:
 	lda $77A5,x                 ; $83B0
 	sta $77A7,x                 ; $83B3
 	jmp loc_1D_8248             ; $83B6
-loc_1D_83B9:
+@loc_1D_83B9:
 	dec $77A7,x                 ; $83B9  ; (not seen executing)
 	bne loc_1D_834C             ; $83BC  ; (not seen executing)
 	lda $77A5,x                 ; $83BE  ; (not seen executing)
 	sta $77A7,x                 ; $83C1  ; (not seen executing)
 	dec $775B,x                 ; $83C4  ; (not seen executing)
-	bmi loc_1D_83D2             ; $83C7  ; (not seen executing)
+	bmi @loc_1D_83D2            ; $83C7  ; (not seen executing)
 	lda #$01                    ; $83C9  ; (not seen executing)
 	cmp $775B,x                 ; $83CB  ; (not seen executing)
-	beq loc_1D_83D2             ; $83CE  ; (not seen executing)
-	bcs loc_1D_83D8             ; $83D0  ; (not seen executing)
-loc_1D_83D2:
+	beq @loc_1D_83D2            ; $83CE  ; (not seen executing)
+	bcs @loc_1D_83D8            ; $83D0  ; (not seen executing)
+@loc_1D_83D2:
 	lda $775B,x                 ; $83D2  ; (not seen executing)
-	jmp ApplyPitchSlide         ; $83D5  ; (not seen executing)
-loc_1D_83D8:
+	jmp WriteChannelVolume      ; $83D5  ; (not seen executing)
+@loc_1D_83D8:
 	inc $775B,x                 ; $83D8  ; (not seen executing)
 	rts                         ; $83DB  ; (not seen executing)
 loc_1D_83DC:
@@ -490,23 +490,23 @@ loc_1D_83DC:
 	cmp #$FB                    ; $83F2  ; (not seen executing)
 	bcs loc_1D_8468             ; $83F4  ; (not seen executing)
 	cmp #$10                    ; $83F6  ; (not seen executing)
-	bcc loc_1D_8401             ; $83F8  ; (not seen executing)
+	bcc @loc_1D_8401            ; $83F8  ; (not seen executing)
 	lsr a                       ; $83FA  ; (not seen executing)
 	lsr a                       ; $83FB  ; (not seen executing)
 	lsr a                       ; $83FC  ; (not seen executing)
 	lsr a                       ; $83FD  ; (not seen executing)
 	sta $77AD,x                 ; $83FE  ; (not seen executing)
-loc_1D_8401:
+@loc_1D_8401:
 	inc $77B3,x                 ; $8401  ; (not seen executing)
 	lda ($E2),y                 ; $8404  ; (not seen executing)
 	and #$0F                    ; $8406  ; (not seen executing)
 	sta $E2                     ; $8408  ; (not seen executing)
 	cmp #$08                    ; $840A  ; (not seen executing)
-	bcs loc_1D_8415             ; $840C  ; (not seen executing)
+	bcs @loc_1D_8415            ; $840C  ; (not seen executing)
 	jsr sub_1D_8423             ; $840E  ; (not seen executing)
 	jsr sub_1D_8438             ; $8411  ; (not seen executing)
 	rts                         ; $8414  ; (not seen executing)
-loc_1D_8415:
+@loc_1D_8415:
 	lda #$10                    ; $8415  ; (not seen executing)
 	sec                         ; $8417  ; (not seen executing)
 	sbc $E2                     ; $8418  ; (not seen executing)
@@ -519,13 +519,13 @@ sub_1D_8423:
 	lda $77AF,x                 ; $8423  ; (not seen executing)
 	tax                         ; $8426  ; (not seen executing)
 	lda $E2                     ; $8427  ; (not seen executing)
-loc_1D_8429:
+@loc_1D_8429:
 	dex                         ; $8429  ; (not seen executing)
-	beq loc_1D_8432             ; $842A  ; (not seen executing)
+	beq @loc_1D_8432            ; $842A  ; (not seen executing)
 	clc                         ; $842C  ; (not seen executing)
 	adc $E2                     ; $842D  ; (not seen executing)
-	jmp loc_1D_8429             ; $842F  ; (not seen executing)
-loc_1D_8432:
+	jmp @loc_1D_8429            ; $842F  ; (not seen executing)
+@loc_1D_8432:
 	ldx $7758                   ; $8432  ; (not seen executing)
 	sta $E2                     ; $8435  ; (not seen executing)
 	rts                         ; $8437  ; (not seen executing)
@@ -534,12 +534,12 @@ sub_1D_8438:
 	clc                         ; $8438  ; (not seen executing)
 	adc $7791,x                 ; $8439  ; (not seen executing)
 	sta $EC                     ; $843C  ; (not seen executing)
-	bcc loc_1D_8448             ; $843E  ; (not seen executing)
+	bcc @loc_1D_8448            ; $843E  ; (not seen executing)
 	lda $7794,x                 ; $8440  ; (not seen executing)
 	sta $ED                     ; $8443  ; (not seen executing)
 	inc $ED                     ; $8445  ; (not seen executing)
 	rts                         ; $8447  ; (not seen executing)
-loc_1D_8448:
+@loc_1D_8448:
 	lda $7794,x                 ; $8448  ; (not seen executing)
 	sta $ED                     ; $844B  ; (not seen executing)
 	rts                         ; $844D  ; (not seen executing)
@@ -548,42 +548,42 @@ sub_1D_844E:
 	lda $7791,x                 ; $844E  ; (not seen executing)
 	sec                         ; $8451  ; (not seen executing)
 	sbc $E2                     ; $8452  ; (not seen executing)
-	bcs loc_1D_8460             ; $8454  ; (not seen executing)
+	bcs @loc_1D_8460            ; $8454  ; (not seen executing)
 	sta $EC                     ; $8456  ; (not seen executing)
 	lda $7794,x                 ; $8458  ; (not seen executing)
 	sta $ED                     ; $845B  ; (not seen executing)
 	dec $ED                     ; $845D  ; (not seen executing)
 	rts                         ; $845F  ; (not seen executing)
-loc_1D_8460:
+@loc_1D_8460:
 	sta $EC                     ; $8460  ; (not seen executing)
 	lda $7794,x                 ; $8462  ; (not seen executing)
 	sta $ED                     ; $8465  ; (not seen executing)
 	rts                         ; $8467  ; (not seen executing)
 loc_1D_8468:
 	cmp #$FE                    ; $8468  ; (not seen executing)
-	beq loc_1D_847A             ; $846A  ; (not seen executing)
-	bcs loc_1D_849F             ; $846C  ; (not seen executing)
+	beq @loc_1D_847A            ; $846A  ; (not seen executing)
+	bcs @loc_1D_849F            ; $846C  ; (not seen executing)
 	inc $77B3,x                 ; $846E  ; (not seen executing)
 	lda $77B3,x                 ; $8471  ; (not seen executing)
 	sta $77B5,x                 ; $8474  ; (not seen executing)
 	jmp loc_1D_83DC             ; $8477  ; (not seen executing)
-loc_1D_847A:
+@loc_1D_847A:
 	iny                         ; $847A  ; (not seen executing)
 	inc $77B7,x                 ; $847B  ; (not seen executing)
 	lda ($E2),y                 ; $847E  ; (not seen executing)
 	cmp $77B7,x                 ; $8480  ; (not seen executing)
-	bne loc_1D_8496             ; $8483  ; (not seen executing)
+	bne @loc_1D_8496            ; $8483  ; (not seen executing)
 	lda #$00                    ; $8485  ; (not seen executing)
 	sta $77B7,x                 ; $8487  ; (not seen executing)
 	sta $77B5,x                 ; $848A  ; (not seen executing)
 	inc $77B3,x                 ; $848D  ; (not seen executing)
 	inc $77B3,x                 ; $8490  ; (not seen executing)
 	jmp loc_1D_83DC             ; $8493  ; (not seen executing)
-loc_1D_8496:
+@loc_1D_8496:
 	lda $77B5,x                 ; $8496  ; (not seen executing)
 	sta $77B3,x                 ; $8499  ; (not seen executing)
 	jmp loc_1D_83DC             ; $849C  ; (not seen executing)
-loc_1D_849F:
+@loc_1D_849F:
 	lda #$FF                    ; $849F  ; (not seen executing)
 	sta $77AD,x                 ; $84A1  ; (not seen executing)
 	rts                         ; $84A4  ; (not seen executing)
@@ -598,9 +598,9 @@ loc_1D_84AB:
 	lda ($E0),y                 ; $84B2
 	and #$F0                    ; $84B4
 	cmp #$C0                    ; $84B6
-	bcs loc_1D_84BD             ; $84B8
+	bcs @loc_1D_84BD            ; $84B8
 	jmp loc_1D_872B             ; $84BA
-loc_1D_84BD:
+@loc_1D_84BD:
 	and #$30                    ; $84BD
 	lsr a                       ; $84BF
 	lsr a                       ; $84C0
@@ -619,21 +619,21 @@ loc_1D_84D8:
 	lda ($E0),y                 ; $84D8  ; (not seen executing)
 	and #$F0                    ; $84DA  ; (not seen executing)
 	cmp #$F0                    ; $84DC  ; (not seen executing)
-	bne loc_1D_84EE             ; $84DE  ; (not seen executing)
+	bne @loc_1D_84EE            ; $84DE  ; (not seen executing)
 	lda ($E0),y                 ; $84E0  ; (not seen executing)
 	and #$0F                    ; $84E2  ; (not seen executing)
 	cmp #$0B                    ; $84E4  ; (not seen executing)
-	bcs loc_1D_84EB             ; $84E6  ; (not seen executing)
+	bcs @loc_1D_84EB            ; $84E6  ; (not seen executing)
 	jmp loc_1D_88A3             ; $84E8  ; (not seen executing)
-loc_1D_84EB:
+@loc_1D_84EB:
 	jmp loc_1D_8B93             ; $84EB  ; (not seen executing)
-loc_1D_84EE:
+@loc_1D_84EE:
 	cmp #$E0                    ; $84EE  ; (not seen executing)
 	beq loc_1D_8534             ; $84F0  ; (not seen executing)
 	cmp #$D0                    ; $84F2  ; (not seen executing)
-	beq loc_1D_84F9             ; $84F4  ; (not seen executing)
+	beq @loc_1D_84F9            ; $84F4  ; (not seen executing)
 	jmp loc_1D_88A3             ; $84F6  ; (not seen executing)
-loc_1D_84F9:
+@loc_1D_84F9:
 	lda ($E0),y                 ; $84F9  ; (not seen executing)
 	and #$0F                    ; $84FB  ; (not seen executing)
 	sta $770D,x                 ; $84FD  ; (not seen executing)
@@ -649,15 +649,15 @@ loc_1D_850C:
 	lsr a                       ; $8510  ; (not seen executing)
 	lsr a                       ; $8511  ; (not seen executing)
 	cmp #$0F                    ; $8512  ; (not seen executing)
-	bne loc_1D_851C             ; $8514  ; (not seen executing)
+	bne @loc_1D_851C            ; $8514  ; (not seen executing)
 	lda #$0F                    ; $8516  ; (not seen executing)
 	sta SND_CHN                 ; $8518  ; (not seen executing)
 	rts                         ; $851B  ; (not seen executing)
-loc_1D_851C:
+@loc_1D_851C:
 	cmp #$0C                    ; $851C  ; (not seen executing)
-	bne loc_1D_8521             ; $851E  ; (not seen executing)
+	bne @loc_1D_8521            ; $851E  ; (not seen executing)
 	rts                         ; $8520  ; (not seen executing)
-loc_1D_8521:
+@loc_1D_8521:
 	tax                         ; $8521  ; (not seen executing)
 	lda $7716                   ; $8522  ; (not seen executing)
 	bmi loc_1D_855F             ; $8525  ; (not seen executing)
@@ -673,22 +673,22 @@ loc_1D_8534:
 	lda ($E0),y                 ; $853C  ; (not seen executing)
 	and #$0F                    ; $853E  ; (not seen executing)
 	cmp #$04                    ; $8540  ; (not seen executing)
-	bne loc_1D_854D             ; $8542  ; (not seen executing)
+	bne @loc_1D_854D            ; $8542  ; (not seen executing)
 	lda #$03                    ; $8544  ; (not seen executing)
 	sta $7784                   ; $8546  ; (not seen executing)
-loc_1D_8549:
+@loc_1D_8549:
 	iny                         ; $8549  ; (not seen executing)
 	jmp loc_1D_84D8             ; $854A  ; (not seen executing)
-loc_1D_854D:
+@loc_1D_854D:
 	cmp #$03                    ; $854D  ; (not seen executing)
-	bne loc_1D_8556             ; $854F  ; (not seen executing)
+	bne @loc_1D_8556            ; $854F  ; (not seen executing)
 	lda #$0F                    ; $8551  ; (not seen executing)
 	sta $7784                   ; $8553  ; (not seen executing)
-loc_1D_8556:
-	bne loc_1D_8549             ; $8556  ; (not seen executing)
+@loc_1D_8556:
+	bne @loc_1D_8549            ; $8556  ; (not seen executing)
 	lda #$1B                    ; $8558  ; (not seen executing)
 	sta $7784                   ; $855A  ; (not seen executing)
-	bne loc_1D_8549             ; $855D  ; (not seen executing)
+	bne @loc_1D_8549            ; $855D  ; (not seen executing)
 loc_1D_855F:
 	txa                         ; $855F  ; (not seen executing)
 	clc                         ; $8560  ; (not seen executing)
@@ -720,30 +720,30 @@ loc_1D_856F:
 loc_1D_8597:
 	lda ($E0),y                 ; $8597
 	cmp #$E6                    ; $8599
-	bcs loc_1D_85A0             ; $859B
-	jmp loc_1D_85B5             ; $859D
-loc_1D_85A0:
+	bcs @loc_1D_85A0            ; $859B
+	jmp @loc_1D_85B5            ; $859D
+@loc_1D_85A0:
 	cmp #$F0                    ; $85A0
-	bcc loc_1D_85B1             ; $85A2
+	bcc @loc_1D_85B1            ; $85A2
 	and #$0F                    ; $85A4
 	cmp #$0B                    ; $85A6
-	bcc loc_1D_85AD             ; $85A8
+	bcc @loc_1D_85AD            ; $85A8
 	jmp loc_1D_8B93             ; $85AA
-loc_1D_85AD:
+@loc_1D_85AD:
 	lda ($E0),y                 ; $85AD
-	bne loc_1D_85B5             ; $85AF
-loc_1D_85B1:
+	bne @loc_1D_85B5            ; $85AF
+@loc_1D_85B1:
 	cpx #$05                    ; $85B1
-	beq loc_1D_85B5             ; $85B3
-loc_1D_85B5:
+	beq @loc_1D_85B5            ; $85B3
+@loc_1D_85B5:
 	and #$F0                    ; $85B5
 	cmp #$00                    ; $85B7
-	bne loc_1D_862E             ; $85B9
+	bne @loc_1D_862E            ; $85B9
 	lda ($E0),y                 ; $85BB
 	and #$0F                    ; $85BD
-	bne loc_1D_85C4             ; $85BF
-	jmp loc_1D_862E             ; $85C1
-loc_1D_85C4:
+	bne @loc_1D_85C4            ; $85BF
+	jmp @loc_1D_862E            ; $85C1
+@loc_1D_85C4:
 	sta $770D,x                 ; $85C4
 	lda $7713,x                 ; $85C7
 	and #$F9                    ; $85CA
@@ -751,101 +751,101 @@ loc_1D_85C4:
 	iny                         ; $85CF
 	lda ($E0),y                 ; $85D0
 	cpx #$02                    ; $85D2
-	beq loc_1D_861C             ; $85D4
+	beq @loc_1D_861C            ; $85D4
 	cpx #$05                    ; $85D6
-	bne loc_1D_85E2             ; $85D8
+	bne @loc_1D_85E2            ; $85D8
 	lda #$30                    ; $85DA
 	sta $7767,x                 ; $85DC
-	jmp loc_1D_8626             ; $85DF
-loc_1D_85E2:
+	jmp @loc_1D_8626            ; $85DF
+@loc_1D_85E2:
 	sta $7767,x                 ; $85E2
 	iny                         ; $85E5
 	lda ($E0),y                 ; $85E6
 	cmp #$88                    ; $85E8
-	beq loc_1D_860F             ; $85EA
+	beq @loc_1D_860F            ; $85EA
 	lda $7713,x                 ; $85EC
 	ora #$80                    ; $85EF
 	sta $7713,x                 ; $85F1
 	lda ($E0),y                 ; $85F4
-loc_1D_85F6:
+@loc_1D_85F6:
 	cpx #$04                    ; $85F6
-	bne loc_1D_85FD             ; $85F8
+	bne @loc_1D_85FD            ; $85F8
 	sta $777A                   ; $85FA
-loc_1D_85FD:
+@loc_1D_85FD:
 	jsr ChannelRegisterOffset   ; $85FD
-	bcs loc_1D_8608             ; $8600
+	bcs @loc_1D_8608            ; $8600
 	sta SQ1_SWEEP,x             ; $8602
 	jsr ApuDelay                ; $8605
-loc_1D_8608:
+@loc_1D_8608:
 	ldx $7758                   ; $8608
 	iny                         ; $860B
-loc_1D_860C:
+@loc_1D_860C:
 	jmp loc_1D_8597             ; $860C
-loc_1D_860F:
+@loc_1D_860F:
 	lda $7713,x                 ; $860F
 	and #$7F                    ; $8612
 	sta $7713,x                 ; $8614
 	lda #$7F                    ; $8617
-	jmp loc_1D_85F6             ; $8619
-loc_1D_861C:
+	jmp @loc_1D_85F6            ; $8619
+@loc_1D_861C:
 	sta TRI_LINEAR              ; $861C  ; (not seen executing)
 	jsr ApuDelay                ; $861F  ; (not seen executing)
 	iny                         ; $8622  ; (not seen executing)
 	jmp loc_1D_8597             ; $8623  ; (not seen executing)
-loc_1D_8626:
+@loc_1D_8626:
 	cmp #$00                    ; $8626
-	bne loc_1D_860C             ; $8628
+	bne @loc_1D_860C            ; $8628
 	iny                         ; $862A  ; (not seen executing)
 	jmp loc_1D_8597             ; $862B  ; (not seen executing)
-loc_1D_862E:
+@loc_1D_862E:
 	cpx #$05                    ; $862E
-	bne loc_1D_8639             ; $8630
+	bne @loc_1D_8639            ; $8630
 	lda ($E0),y                 ; $8632
 	cmp #$10                    ; $8634
-	bne loc_1D_8639             ; $8636
+	bne @loc_1D_8639            ; $8636
 	iny                         ; $8638  ; (not seen executing)
-loc_1D_8639:
+@loc_1D_8639:
 	lda $770D,x                 ; $8639
 	sta $7701,x                 ; $863C
 	lda ($E0),y                 ; $863F
 	cpx #$02                    ; $8641
-	beq loc_1D_8668             ; $8643
+	beq @loc_1D_8668            ; $8643
 	lsr a                       ; $8645
 	lsr a                       ; $8646
 	lsr a                       ; $8647
 	lsr a                       ; $8648
 	sta $7761,x                 ; $8649
 	cpx #$05                    ; $864C
-	beq loc_1D_865A             ; $864E
+	beq @loc_1D_865A            ; $864E
 	lda $7767,x                 ; $8650
 	and #$10                    ; $8653
-	beq loc_1D_8684             ; $8655
+	beq @loc_1D_8684            ; $8655
 	lda $7761,x                 ; $8657
-loc_1D_865A:
+@loc_1D_865A:
 	ora $7767,x                 ; $865A
-loc_1D_865D:
+@loc_1D_865D:
 	jsr ChannelRegisterOffset   ; $865D
-	bcs loc_1D_8668             ; $8660
+	bcs @loc_1D_8668            ; $8660
 	sta SQ1_VOL,x               ; $8662
 	jsr ApuDelay                ; $8665
-loc_1D_8668:
+@loc_1D_8668:
 	ldx $7758                   ; $8668
 	lda ($E0),y                 ; $866B
 	and #$0F                    ; $866D
 	cpx #$05                    ; $866F
-	beq loc_1D_867C             ; $8671
+	beq @loc_1D_867C            ; $8671
 	sta $ED                     ; $8673
 	lda ($E0),y                 ; $8675
-	beq loc_1D_867C             ; $8677
+	beq @loc_1D_867C            ; $8677
 	iny                         ; $8679
 	lda ($E0),y                 ; $867A
-loc_1D_867C:
+@loc_1D_867C:
 	sta $EC                     ; $867C
 	jsr WriteChannelRegisters   ; $867E
 	jmp loc_1D_8C8D             ; $8681
-loc_1D_8684:
+@loc_1D_8684:
 	lda $7767,x                 ; $8684  ; (not seen executing)
-	jmp loc_1D_865D             ; $8687  ; (not seen executing)
+	jmp @loc_1D_865D            ; $8687  ; (not seen executing)
 loc_1D_868A:
 	lda ($E0),y                 ; $868A
 	and #$0F                    ; $868C
@@ -855,37 +855,37 @@ loc_1D_868A:
 	sta $7764                   ; $8692
 	lda $7763                   ; $8695
 	sta $E2                     ; $8698
-	beq loc_1D_86B3             ; $869A
+	beq @loc_1D_86B3            ; $869A
 	cmp #$80                    ; $869C
-	bcs loc_1D_86CA             ; $869E
+	bcs @loc_1D_86CA            ; $869E
 	inc $E2                     ; $86A0
 	lda $E2                     ; $86A2
-loc_1D_86A4:
+@loc_1D_86A4:
 	dex                         ; $86A4
-	beq loc_1D_86AF             ; $86A5
+	beq @loc_1D_86AF            ; $86A5
 	clc                         ; $86A7
 	adc $E2                     ; $86A8
-	bcs loc_1D_86B3             ; $86AA
-	jmp loc_1D_86A4             ; $86AC
-loc_1D_86AF:
+	bcs @loc_1D_86B3            ; $86AA
+	jmp @loc_1D_86A4            ; $86AC
+@loc_1D_86AF:
 	cmp #$80                    ; $86AF
-	bcc loc_1D_86B5             ; $86B1
-loc_1D_86B3:
+	bcc @loc_1D_86B5            ; $86B1
+@loc_1D_86B3:
 	lda #$90                    ; $86B3  ; (not seen executing)
-loc_1D_86B5:
+@loc_1D_86B5:
 	sta TRI_LINEAR              ; $86B5
 	jsr ApuDelay                ; $86B8
 	sta $7789                   ; $86BB
 	ldx $7758                   ; $86BE
 	lda $7772,x                 ; $86C1
-	bpl loc_1D_86C7             ; $86C4
+	bpl @loc_1D_86C7            ; $86C4
 	rts                         ; $86C6  ; (not seen executing)
-loc_1D_86C7:
+@loc_1D_86C7:
 	jmp loc_1D_8768             ; $86C7
-loc_1D_86CA:
+@loc_1D_86CA:
 	sec                         ; $86CA  ; (not seen executing)
 	sbc #$80                    ; $86CB  ; (not seen executing)
-	jmp loc_1D_86B5             ; $86CD  ; (not seen executing)
+	jmp @loc_1D_86B5            ; $86CD  ; (not seen executing)
 loc_1D_86D0:
 	lda #$01                    ; $86D0  ; (not seen executing)
 	sta $7799,x                 ; $86D2  ; (not seen executing)
@@ -909,11 +909,11 @@ sub_1D_86F8:
 	sta $7772,x                 ; $86FD
 	lda $77B9,x                 ; $8700
 	lsr a                       ; $8703
-	bcc loc_1D_870E             ; $8704
+	bcc @loc_1D_870E            ; $8704
 	lda $7772,x                 ; $8706  ; (not seen executing)
 	ora #$20                    ; $8709  ; (not seen executing)
 	sta $7772,x                 ; $870B  ; (not seen executing)
-loc_1D_870E:
+@loc_1D_870E:
 	rts                         ; $870E
 loc_1D_870F:
 	and #$7F                    ; $870F  ; (not seen executing)
@@ -934,9 +934,9 @@ loc_1D_870F:
 loc_1D_872B:
 	jsr loc_1D_88A3             ; $872B
 	cpx #$02                    ; $872E
-	bne loc_1D_8735             ; $8730
+	bne @loc_1D_8735            ; $8730
 	jmp loc_1D_868A             ; $8732
-loc_1D_8735:
+@loc_1D_8735:
 	jsr sub_1D_86F8             ; $8735
 	lda $7797,x                 ; $8738
 	bmi loc_1D_86D0             ; $873B
@@ -986,36 +986,36 @@ loc_1D_878D:
 	ldx $7758                   ; $878F
 	lda $778B,x                 ; $8792
 	tax                         ; $8795
-loc_1D_8796:
+@loc_1D_8796:
 	cpx #$05                    ; $8796
-	beq loc_1D_87A1             ; $8798
+	beq @loc_1D_87A1            ; $8798
 	lsr $ED                     ; $879A
 	ror $EC                     ; $879C
 	inx                         ; $879E
-	bne loc_1D_8796             ; $879F
-loc_1D_87A1:
+	bne @loc_1D_8796            ; $879F
+@loc_1D_87A1:
 	ldx $7758                   ; $87A1
 	lda $EC                     ; $87A4
 	sta $7791,x                 ; $87A6
 	lda $ED                     ; $87A9
 	sta $7794,x                 ; $87AB
 	cpx #$02                    ; $87AE
-	beq loc_1D_87CD             ; $87B0
+	beq @loc_1D_87CD            ; $87B0
 	lda $77BB,x                 ; $87B2
-	bmi loc_1D_87BA             ; $87B5
+	bmi @loc_1D_87BA            ; $87B5
 	jsr sub_1D_8831             ; $87B7  ; (not seen executing)
-loc_1D_87BA:
+@loc_1D_87BA:
 	lda $7772,x                 ; $87BA
 	and #$10                    ; $87BD
-	beq loc_1D_87CD             ; $87BF
+	beq @loc_1D_87CD            ; $87BF
 	lda $77AB,x                 ; $87C1  ; (not seen executing)
-	bne loc_1D_87CD             ; $87C4  ; (not seen executing)
+	bne @loc_1D_87CD            ; $87C4  ; (not seen executing)
 	tya                         ; $87C6  ; (not seen executing)
 	pha                         ; $87C7  ; (not seen executing)
 	jsr loc_1D_83DC             ; $87C8  ; (not seen executing)
 	pla                         ; $87CB  ; (not seen executing)
 	tay                         ; $87CC  ; (not seen executing)
-loc_1D_87CD:
+@loc_1D_87CD:
 	jsr WriteChannelRegisters   ; $87CD
 	jmp loc_1D_8C8D             ; $87D0
 
@@ -1027,12 +1027,12 @@ WriteChannelRegisters:
 	beq WriteChannelPeriodHi    ; $87DC
 	lda $7772,x                 ; $87DE
 	and #$10                    ; $87E1
-	beq loc_1D_87ED             ; $87E3
+	beq @loc_1D_87ED            ; $87E3
 	lda $77AD,x                 ; $87E5  ; (not seen executing)
 	cmp #$FF                    ; $87E8  ; (not seen executing)
-	bne loc_1D_87ED             ; $87EA  ; (not seen executing)
+	bne @loc_1D_87ED            ; $87EA  ; (not seen executing)
 	rts                         ; $87EC  ; (not seen executing)
-loc_1D_87ED:
+@loc_1D_87ED:
 	lda $ED                     ; $87ED
 	cmp $7755,x                 ; $87EF
 	bne loc_1D_8806             ; $87F2
@@ -1057,14 +1057,14 @@ loc_1D_8816:
 	lda $EC                     ; $8816
 	ldx $7758                   ; $8818
 	cpx #$02                    ; $881B
-	bcs loc_1D_8822             ; $881D
+	bcs @loc_1D_8822            ; $881D
 	sta $77A9,x                 ; $881F
-loc_1D_8822:
+@loc_1D_8822:
 	jsr ChannelRegisterOffset   ; $8822
-	bcs loc_1D_882D             ; $8825
+	bcs @loc_1D_882D            ; $8825
 	sta SQ1_LO,x                ; $8827
 	jsr ApuDelay                ; $882A
-loc_1D_882D:
+@loc_1D_882D:
 	ldx $7758                   ; $882D
 	rts                         ; $8830
 
@@ -1072,9 +1072,9 @@ sub_1D_8831:
 	sty $E2                     ; $8831  ; (not seen executing)
 	lda $77BD,x                 ; $8833  ; (not seen executing)
 	cpx #$01                    ; $8836  ; (not seen executing)
-	bne loc_1D_883C             ; $8838  ; (not seen executing)
+	bne @loc_1D_883C            ; $8838  ; (not seen executing)
 	ora #$04                    ; $883A  ; (not seen executing)
-loc_1D_883C:
+@loc_1D_883C:
 	tay                         ; $883C  ; (not seen executing)
 	lda $ED                     ; $883D  ; (not seen executing)
 	sta $77C9,y                 ; $883F  ; (not seen executing)
@@ -1082,21 +1082,21 @@ loc_1D_883C:
 	sta $77C1,y                 ; $8844  ; (not seen executing)
 	lda $77BB,x                 ; $8847  ; (not seen executing)
 	and #$40                    ; $884A  ; (not seen executing)
-	beq loc_1D_8869             ; $884C  ; (not seen executing)
+	beq @loc_1D_8869            ; $884C  ; (not seen executing)
 	lda $77BB,x                 ; $884E  ; (not seen executing)
 	and #$BF                    ; $8851  ; (not seen executing)
 	sta $77BB,x                 ; $8853  ; (not seen executing)
 	lda #$03                    ; $8856  ; (not seen executing)
 	sta $E4                     ; $8858  ; (not seen executing)
-loc_1D_885A:
+@loc_1D_885A:
 	iny                         ; $885A  ; (not seen executing)
 	lda $ED                     ; $885B  ; (not seen executing)
 	sta $77C9,y                 ; $885D  ; (not seen executing)
 	lda $EC                     ; $8860  ; (not seen executing)
 	sta $77C1,y                 ; $8862  ; (not seen executing)
 	dec $E4                     ; $8865  ; (not seen executing)
-	bne loc_1D_885A             ; $8867  ; (not seen executing)
-loc_1D_8869:
+	bne @loc_1D_885A            ; $8867  ; (not seen executing)
+@loc_1D_8869:
 	ldy $E2                     ; $8869  ; (not seen executing)
 	inc $77BD,x                 ; $886B  ; (not seen executing)
 	lda $77BD,x                 ; $886E  ; (not seen executing)
@@ -1107,26 +1107,26 @@ loc_1D_8869:
 sub_1D_8877:
 	lda $7786,x                 ; $8877
 	sta $E2                     ; $887A
-	beq loc_1D_888F             ; $887C
-	bpl loc_1D_8890             ; $887E  ; (not seen executing)
+	beq @loc_1D_888F            ; $887C
+	bpl @loc_1D_8890            ; $887E  ; (not seen executing)
 	and #$7F                    ; $8880  ; (not seen executing)
 	sta $E2                     ; $8882  ; (not seen executing)
 	lda $EC                     ; $8884  ; (not seen executing)
 	clc                         ; $8886  ; (not seen executing)
 	adc $E2                     ; $8887  ; (not seen executing)
 	sta $EC                     ; $8889  ; (not seen executing)
-	bcc loc_1D_888F             ; $888B  ; (not seen executing)
+	bcc @loc_1D_888F            ; $888B  ; (not seen executing)
 	inc $ED                     ; $888D  ; (not seen executing)
-loc_1D_888F:
+@loc_1D_888F:
 	rts                         ; $888F
-loc_1D_8890:
+@loc_1D_8890:
 	lda $EC                     ; $8890  ; (not seen executing)
 	sec                         ; $8892  ; (not seen executing)
 	sbc $E2                     ; $8893  ; (not seen executing)
 	sta $EC                     ; $8895  ; (not seen executing)
-	bcs loc_1D_889B             ; $8897  ; (not seen executing)
+	bcs @loc_1D_889B            ; $8897  ; (not seen executing)
 	dec $ED                     ; $8899  ; (not seen executing)
-loc_1D_889B:
+@loc_1D_889B:
 	rts                         ; $889B  ; (not seen executing)
 loc_1D_889C:
 	jsr loc_1D_8C8D             ; $889C  ; (not seen executing)
@@ -1138,23 +1138,23 @@ loc_1D_88A3:
 
 sub_1D_88A7:
 	sta $E2                     ; $88A7
-	beq loc_1D_88B8             ; $88A9
+	beq @loc_1D_88B8            ; $88A9
 	lda $770D,x                 ; $88AB
-loc_1D_88AE:
+@loc_1D_88AE:
 	clc                         ; $88AE
 	adc $770D,x                 ; $88AF
 	dec $E2                     ; $88B2
-	bne loc_1D_88AE             ; $88B4
-	beq loc_1D_88BB             ; $88B6
-loc_1D_88B8:
+	bne @loc_1D_88AE            ; $88B4
+	beq @loc_1D_88BB            ; $88B6
+@loc_1D_88B8:
 	lda $770D,x                 ; $88B8
-loc_1D_88BB:
+@loc_1D_88BB:
 	sta $7701,x                 ; $88BB
 	cpx #$02                    ; $88BE
-	bcs loc_1D_88DD             ; $88C0
+	bcs @loc_1D_88DD            ; $88C0
 	lda $7772,x                 ; $88C2
 	and #$10                    ; $88C5
-	beq loc_1D_88DD             ; $88C7
+	beq @loc_1D_88DD            ; $88C7
 	lda $77AB,x                 ; $88C9  ; (not seen executing)
 	sta $77AD,x                 ; $88CC  ; (not seen executing)
 	inc $77AD,x                 ; $88CF  ; (not seen executing)
@@ -1162,9 +1162,9 @@ loc_1D_88BB:
 	sta $77B3,x                 ; $88D4  ; (not seen executing)
 	sta $77B7,x                 ; $88D7  ; (not seen executing)
 	sta $77B5,x                 ; $88DA  ; (not seen executing)
-loc_1D_88DD:
+@loc_1D_88DD:
 	cpx #$02                    ; $88DD
-	beq loc_1D_88F3             ; $88DF
+	beq @loc_1D_88F3            ; $88DF
 	cpx #$03                    ; $88E1
 	beq loc_1D_889C             ; $88E3
 	lda $77A3,x                 ; $88E5
@@ -1172,7 +1172,7 @@ loc_1D_88DD:
 	sta $77A1,x                 ; $88EB
 	lda #$01                    ; $88EE
 	sta $77A7,x                 ; $88F0
-loc_1D_88F3:
+@loc_1D_88F3:
 	rts                         ; $88F3
 
 sub_1D_88F4:
@@ -1181,17 +1181,17 @@ sub_1D_88F4:
 	lda #$00                    ; $88F8
 	sta $E4                     ; $88FA
 	sta $E5                     ; $88FC
-loc_1D_88FE:
+@loc_1D_88FE:
 	dec $E2                     ; $88FE
-	bmi loc_1D_8910             ; $8900
+	bmi @loc_1D_8910            ; $8900
 	clc                         ; $8902
 	lda $7701,x                 ; $8903
 	adc $E4                     ; $8906
 	sta $E4                     ; $8908
-	bcc loc_1D_88FE             ; $890A
+	bcc @loc_1D_88FE            ; $890A
 	inc $E5                     ; $890C  ; (not seen executing)
-	bne loc_1D_88FE             ; $890E  ; (not seen executing)
-loc_1D_8910:
+	bne @loc_1D_88FE            ; $890E  ; (not seen executing)
+@loc_1D_8910:
 	asl a                       ; $8910
 	rol $E5                     ; $8911
 	asl a                       ; $8913
@@ -1206,32 +1206,32 @@ loc_1D_8910:
 ChannelRegisterOffset:
 	pha                         ; $891F
 	cpx #$00                    ; $8920
-	beq loc_1D_892B             ; $8922
-loc_1D_8924:
+	beq @loc_1D_892B            ; $8922
+@loc_1D_8924:
 	clc                         ; $8924
-loc_1D_8925:
+@loc_1D_8925:
 	lda dat_1D_8D23,x           ; $8925
 	tax                         ; $8928
 	pla                         ; $8929
 	rts                         ; $892A
-loc_1D_892B:
+@loc_1D_892B:
 	lda $770B                   ; $892B
-	beq loc_1D_8924             ; $892E
+	beq @loc_1D_8924            ; $892E
 	sec                         ; $8930
-	bne loc_1D_8925             ; $8931
+	bne @loc_1D_8925            ; $8931
 	jsr sub_1D_88A7             ; $8933
 	lda #$00                    ; $8936
 	cpx #$02                    ; $8938
-	bne loc_1D_8942             ; $893A
+	bne @loc_1D_8942            ; $893A
 	jsr ResetApu                ; $893C
-	jmp loc_1D_894F             ; $893F
-loc_1D_8942:
+	jmp @loc_1D_894F            ; $893F
+@loc_1D_8942:
 	lda #$30                    ; $8942
 	jsr ChannelRegisterOffset   ; $8944
-	bcs loc_1D_894F             ; $8947
+	bcs @loc_1D_894F            ; $8947
 	sta SQ1_VOL,x               ; $8949
 	jsr ApuDelay                ; $894C
-loc_1D_894F:
+@loc_1D_894F:
 	ldx $7758                   ; $894F
 	lda $7713,x                 ; $8952
 	ora #$40                    ; $8955
@@ -1241,7 +1241,7 @@ loc_1D_894F:
 	iny                         ; $8960
 	lda ($E0),y                 ; $8961
 	cpx #$02                    ; $8963
-	beq loc_1D_89BC             ; $8965
+	beq @loc_1D_89BC            ; $8965
 	and #$F0                    ; $8967
 	sta $7767,x                 ; $8969
 	lda ($E0),y                 ; $896C
@@ -1250,23 +1250,23 @@ loc_1D_894F:
 	iny                         ; $8973
 	lda ($E0),y                 ; $8974
 	and #$40                    ; $8976
-	bne loc_1D_897F             ; $8978
+	bne @loc_1D_897F            ; $8978
 	lda ($E0),y                 ; $897A
-	jmp loc_1D_898B             ; $897C
-loc_1D_897F:
+	jmp @loc_1D_898B            ; $897C
+@loc_1D_897F:
 	lda $7772,x                 ; $897F  ; (not seen executing)
 	ora #$80                    ; $8982  ; (not seen executing)
 	sta $7772,x                 ; $8984  ; (not seen executing)
 	lda ($E0),y                 ; $8987  ; (not seen executing)
 	and #$BF                    ; $8989  ; (not seen executing)
-loc_1D_898B:
+@loc_1D_898B:
 	sta $7797,x                 ; $898B
-	bpl loc_1D_8994             ; $898E
+	bpl @loc_1D_8994            ; $898E
 	lda #$00                    ; $8990  ; (not seen executing)
-	beq loc_1D_8997             ; $8992  ; (not seen executing)
-loc_1D_8994:
+	beq @loc_1D_8997            ; $8992  ; (not seen executing)
+@loc_1D_8994:
 	lda $7761,x                 ; $8994
-loc_1D_8997:
+@loc_1D_8997:
 	sta $776D,x                 ; $8997
 	iny                         ; $899A
 	lda ($E0),y                 ; $899B
@@ -1279,14 +1279,14 @@ loc_1D_8997:
 	lsr a                       ; $89A7
 	sta $77A5,x                 ; $89A8
 	lda $77A5,x                 ; $89AB
-	bne loc_1D_89B5             ; $89AE
+	bne @loc_1D_89B5            ; $89AE
 	lda #$01                    ; $89B0  ; (not seen executing)
 	sta $77A5,x                 ; $89B2  ; (not seen executing)
-loc_1D_89B5:
+@loc_1D_89B5:
 	sta $77A7,x                 ; $89B5
 	iny                         ; $89B8
 	jmp loc_1D_84AB             ; $89B9
-loc_1D_89BC:
+@loc_1D_89BC:
 	sta $7763                   ; $89BC
 	iny                         ; $89BF
 	jmp loc_1D_84AB             ; $89C0
@@ -1296,11 +1296,11 @@ loc_1D_89BC:
 	sta $7772,x                 ; $89CA
 	lda $E2                     ; $89CD
 	cmp #$06                    ; $89CF
-	bcs loc_1D_89DA             ; $89D1
+	bcs @loc_1D_89DA            ; $89D1
 	sta $778B,x                 ; $89D3
 	iny                         ; $89D6
 	jmp loc_1D_84AB             ; $89D7
-loc_1D_89DA:
+@loc_1D_89DA:
 	and #$0F                    ; $89DA
 	sec                         ; $89DC
 	sbc #$06                    ; $89DD
@@ -1322,40 +1322,40 @@ dat_1D_89F2:
 	.byte $2C, $AB, $84, $A8, $2C, $9B, $89                       ; $8A2C unread
 	iny                         ; $8A33
 	lda ($E0),y                 ; $8A34
-	beq loc_1D_8A4D             ; $8A36
+	beq @loc_1D_8A4D            ; $8A36
 	and #$0F                    ; $8A38
-	beq loc_1D_8A5D             ; $8A3A
+	beq @loc_1D_8A5D            ; $8A3A
 	lda ($E0),y                 ; $8A3C  ; (not seen executing)
 	sta $77B9,x                 ; $8A3E  ; (not seen executing)
 	lda $7772,x                 ; $8A41  ; (not seen executing)
 	ora #$20                    ; $8A44  ; (not seen executing)
 	sta $7772,x                 ; $8A46  ; (not seen executing)
-loc_1D_8A49:
+@loc_1D_8A49:
 	iny                         ; $8A49
 	jmp loc_1D_84AB             ; $8A4A
-loc_1D_8A4D:
+@loc_1D_8A4D:
 	lda $7772,x                 ; $8A4D  ; (not seen executing)
 	and #$DF                    ; $8A50  ; (not seen executing)
 	sta $7772,x                 ; $8A52  ; (not seen executing)
 	lda #$00                    ; $8A55  ; (not seen executing)
 	sta $77B9,x                 ; $8A57  ; (not seen executing)
-	jmp loc_1D_8A49             ; $8A5A  ; (not seen executing)
-loc_1D_8A5D:
+	jmp @loc_1D_8A49            ; $8A5A  ; (not seen executing)
+@loc_1D_8A5D:
 	lda ($E0),y                 ; $8A5D
 	sta $7767,x                 ; $8A5F
-	jmp loc_1D_8A49             ; $8A62
+	jmp @loc_1D_8A49            ; $8A62
 	iny                         ; $8A65
 	lda ($E0),y                 ; $8A66
-	bmi loc_1D_8A72             ; $8A68
+	bmi @loc_1D_8A72            ; $8A68
 	asl a                       ; $8A6A
-loc_1D_8A6B:
+@loc_1D_8A6B:
 	sta $778E,x                 ; $8A6B
 	iny                         ; $8A6E
 	jmp loc_1D_84AB             ; $8A6F
-loc_1D_8A72:
+@loc_1D_8A72:
 	asl a                       ; $8A72  ; (not seen executing)
 	ora #$80                    ; $8A73  ; (not seen executing)
-	jmp loc_1D_8A6B             ; $8A75  ; (not seen executing)
+	jmp @loc_1D_8A6B            ; $8A75  ; (not seen executing)
 	.byte $A8, $D1, $E0, $F0, $3F, $58, $E9, $50, $9D, $B1, $77, $DD, $72, $77, $09, $10; $8A78 unread
 	.byte $9D, $72, $77, $A8, $D1, $E0, $49, $F0, $2A, $2A, $2A, $2A, $A9, $00, $F0, $16; $8A88 unread
 	.byte $85, $E2, $A6, $E2, $F0, $0D, $DD, $0D, $77, $18, $7D, $0D, $77, $A6, $E2, $B0; $8A98 unread
@@ -1366,7 +1366,8 @@ loc_1D_8A72:
 	.byte $C9, $00, $9D, $BD, $77, $A8, $2C, $AB, $84, $C9, $80, $9D, $BB, $77, $B0, $F5; $8AE8 unread
 	.byte $A8, $D1, $E0, $9D, $86, $77, $DD, $13, $77, $A8, $2C, $AB, $84, $A8, $D1, $E0; $8AF8 unread
 	.byte $8D, $6A, $77, $C9, $00, $8D, $70, $77, $A8, $2C, $AB, $84; $8B08 unread
-loc_1D_8B14:
+
+SetFillCursorY:
 	lda $7731,x                 ; $8B14
 	sta $7725,x                 ; $8B17
 	lda $7737,x                 ; $8B1A
@@ -1391,15 +1392,15 @@ loc_1D_8B23:
 loc_1D_8B40:
 	lda $7713,x                 ; $8B40
 	lsr a                       ; $8B43
-	bcs loc_1D_8B49             ; $8B44
+	bcs @loc_1D_8B49            ; $8B44
 	jmp loc_1D_84AB             ; $8B46
-loc_1D_8B49:
+@loc_1D_8B49:
 	jmp loc_1D_8597             ; $8B49
 loc_1D_8B4C:
 	inc $7719,x                 ; $8B4C
 	cmp $7719,x                 ; $8B4F
 	beq loc_1D_8B64             ; $8B52
-	bcs loc_1D_8B14             ; $8B54
+	bcs SetFillCursorY          ; $8B54
 loc_1D_8B56:
 	ldy #$00                    ; $8B56
 	lda $7725,x                 ; $8B58
@@ -1424,9 +1425,9 @@ loc_1D_8B64:
 	sta $E1                     ; $8B7D
 	lda $7713,x                 ; $8B7F
 	lsr a                       ; $8B82
-	bcs loc_1D_8B88             ; $8B83
+	bcs @loc_1D_8B88            ; $8B83
 	jmp loc_1D_84AB             ; $8B85  ; (not seen executing)
-loc_1D_8B88:
+@loc_1D_8B88:
 	lda $7713,x                 ; $8B88
 	and #$FB                    ; $8B8B
 	sta $7713,x                 ; $8B8D
@@ -1434,21 +1435,21 @@ loc_1D_8B88:
 loc_1D_8B93:
 	cmp #$0E                    ; $8B93
 	beq loc_1D_8B23             ; $8B95
-	bcc loc_1D_8B9C             ; $8B97
-	jmp loc_1D_8C18             ; $8B99
-loc_1D_8B9C:
+	bcc @loc_1D_8B9C            ; $8B97
+	jmp @loc_1D_8C18            ; $8B99
+@loc_1D_8B9C:
 	cmp #$0D                    ; $8B9C
-	beq loc_1D_8BD9             ; $8B9E
+	beq @loc_1D_8BD9            ; $8B9E
 	cmp #$0C                    ; $8BA0
-	beq loc_1D_8BCD             ; $8BA2
+	beq @loc_1D_8BCD            ; $8BA2
 	cmp #$0B                    ; $8BA4
-	beq loc_1D_8BB3             ; $8BA6
+	beq @loc_1D_8BB3            ; $8BA6
 	lda ($E0),y                 ; $8BA8  ; (not seen executing)
 	and #$0F                    ; $8BAA  ; (not seen executing)
 	sta $776D,x                 ; $8BAC  ; (not seen executing)
 	iny                         ; $8BAF  ; (not seen executing)
 	jmp loc_1D_84AB             ; $8BB0  ; (not seen executing)
-loc_1D_8BB3:
+@loc_1D_8BB3:
 	iny                         ; $8BB3
 	tya                         ; $8BB4
 	clc                         ; $8BB5
@@ -1461,18 +1462,18 @@ loc_1D_8BB3:
 	ora #$08                    ; $8BC5
 	sta $7713,x                 ; $8BC7
 	jmp loc_1D_84A5             ; $8BCA
-loc_1D_8BCD:
+@loc_1D_8BCD:
 	iny                         ; $8BCD  ; (not seen executing)
 	lda $7713,x                 ; $8BCE  ; (not seen executing)
 	and #$DF                    ; $8BD1  ; (not seen executing)
 	sta $7713,x                 ; $8BD3  ; (not seen executing)
 	jmp loc_1D_84A5             ; $8BD6  ; (not seen executing)
-loc_1D_8BD9:
+@loc_1D_8BD9:
 	lda $7713,x                 ; $8BD9  ; (not seen executing)
 	and #$20                    ; $8BDC  ; (not seen executing)
-	beq loc_1D_8BE3             ; $8BDE  ; (not seen executing)
-	jmp loc_1D_8C01             ; $8BE0  ; (not seen executing)
-loc_1D_8BE3:
+	beq @loc_1D_8BE3            ; $8BDE  ; (not seen executing)
+	jmp @loc_1D_8C01            ; $8BE0  ; (not seen executing)
+@loc_1D_8BE3:
 	jsr ReadChannelDataPtr      ; $8BE3  ; (not seen executing)
 	iny                         ; $8BE6  ; (not seen executing)
 	tya                         ; $8BE7  ; (not seen executing)
@@ -1487,7 +1488,7 @@ loc_1D_8BE3:
 	ora #$20                    ; $8BF9  ; (not seen executing)
 	sta $7713,x                 ; $8BFB  ; (not seen executing)
 	jmp loc_1D_8B56             ; $8BFE  ; (not seen executing)
-loc_1D_8C01:
+@loc_1D_8C01:
 	lda $7749,x                 ; $8C01  ; (not seen executing)
 	sta $E0                     ; $8C04  ; (not seen executing)
 	lda $774F,x                 ; $8C06  ; (not seen executing)
@@ -1497,7 +1498,7 @@ loc_1D_8C01:
 	sta $7713,x                 ; $8C10  ; (not seen executing)
 	ldy #$00                    ; $8C13  ; (not seen executing)
 	jmp loc_1D_84A5             ; $8C15  ; (not seen executing)
-loc_1D_8C18:
+@loc_1D_8C18:
 	lda $7707,x                 ; $8C18
 	sta $E4                     ; $8C1B
 	lda #$00                    ; $8C1D
@@ -1514,10 +1515,10 @@ loc_1D_8C18:
 	jmp ($00E2)                 ; $8C33
 	lda #$30                    ; $8C36
 	jsr ChannelRegisterOffset   ; $8C38
-	bcs loc_1D_8C43             ; $8C3B
+	bcs @loc_1D_8C43            ; $8C3B
 	sta SQ1_VOL,x               ; $8C3D
 	jsr ApuDelay                ; $8C40
-loc_1D_8C43:
+@loc_1D_8C43:
 	ldx $7758                   ; $8C43
 	rts                         ; $8C46
 
@@ -1541,10 +1542,10 @@ ResetApu:
 	sta $7717                   ; $8C6F
 	stx $778A                   ; $8C72
 	lda $7707,x                 ; $8C75
-	beq loc_1D_8C80             ; $8C78
+	beq @loc_1D_8C80            ; $8C78
 	ldy $775D                   ; $8C7A
 	jsr sub_1D_811B             ; $8C7D
-loc_1D_8C80:
+@loc_1D_8C80:
 	ldx $7758                   ; $8C80
 	rts                         ; $8C83
 	.byte $C9, $30, $8D, $0C, $40, $40, $AA, $8C, $60             ; $8C84 unread
@@ -1580,18 +1581,18 @@ ApuDelay:  ; 10 nops: spacing between APU register writes
 	nop                         ; $8CB2
 	nop                         ; $8CB3
 	rts                         ; $8CB4
-	lda $77CD                   ; $8CB5
+	lda sound_request           ; $8CB5
 	cmp #$FF                    ; $8CB8
-	beq loc_1D_8CC8             ; $8CBA
+	beq @loc_1D_8CC8            ; $8CBA
 	cmp #$FE                    ; $8CBC
-	beq loc_1D_8CCC             ; $8CBE
+	beq @loc_1D_8CCC            ; $8CBE
 	jsr sub_1D_8CEC             ; $8CC0
 	lda #$FF                    ; $8CC3
-	sta $77CD                   ; $8CC5
-loc_1D_8CC8:
+	sta sound_request           ; $8CC5
+@loc_1D_8CC8:
 	jsr TickChannels            ; $8CC8
 	rts                         ; $8CCB
-loc_1D_8CCC:
+@loc_1D_8CCC:
 	lda #$00                    ; $8CCC
 	sta $7707                   ; $8CCE
 	sta $7708                   ; $8CD1
@@ -1602,11 +1603,11 @@ loc_1D_8CCC:
 	jsr sub_1D_8012             ; $8CE0
 	jsr TickChannels            ; $8CE3
 	lda #$FF                    ; $8CE6
-	sta $77CD                   ; $8CE8
+	sta sound_request           ; $8CE8
 	rts                         ; $8CEB
 
 sub_1D_8CEC:
-	ldy $77CD                   ; $8CEC
+	ldy sound_request           ; $8CEC
 	lda dat_1D_8FF8,y           ; $8CEF
 	jsr sub_1D_8044             ; $8CF2
 	rts                         ; $8CF5
@@ -1623,11 +1624,11 @@ loc_1D_8CF6:
 sub_1D_8D08:
 	ldy #$31                    ; $8D08
 	cmp #$32                    ; $8D0A
-	beq loc_1D_8D14             ; $8D0C
+	beq @loc_1D_8D14            ; $8D0C
 	cmp #$36                    ; $8D0E
-	beq loc_1D_8D14             ; $8D10
+	beq @loc_1D_8D14            ; $8D10
 	ldy #$3D                    ; $8D12
-loc_1D_8D14:
+@loc_1D_8D14:
 	lda #$07                    ; $8D14
 	rts                         ; $8D16
 dat_1D_8D17:

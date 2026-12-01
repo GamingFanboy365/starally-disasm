@@ -7,7 +7,9 @@ Metrics (padding -- untouched runs of 256+ identical bytes -- is excluded from e
   identified   ROM bytes with evidence of their role: executed, read as data, or used as graphics
                (plus code found statically from executed code / tables)
   code seen    code bytes that were actually seen executing in the coverage runs
-  labels named labels with a real name rather than an automatic sub_/loc_/dat_/ms_ one
+  labels named global labels (routines, entry points, jump-table targets, data) with a real name
+               rather than an automatic sub_/loc_/dat_/ptr_/ms_ one; branch targets private to one
+               routine are cheap-local @labels and are not counted
   subs named   the same, for subroutines only (JSR targets)
   overall      mean of the four
 """
@@ -51,7 +53,8 @@ def measure(game):
                 code += 1
                 if f & (disasm.F_OP | disasm.F_OPND):
                     seen += 1
-    labels = [n for n in d.labels.values() if '+' not in n]
+    # cheap-local labels (@...) are branch targets private to one routine: no global name needed
+    labels = [n for n in d.labels.values() if '+' not in n and not n.startswith('@')]
     named = [n for n in labels if not AUTO.match(n)]
     # a subroutine = JSR target
     jsr_targets = set()

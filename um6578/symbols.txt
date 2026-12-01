@@ -207,7 +207,7 @@ ram 099E cur_player
 lab D07C CountObjectsByGroup
 lab D09E PaletteMatches         ; compare 3 palette bytes of a parameter block with palette_buf
 lab D0B9 FindFreeEnemySlot
-lab D1EE ListFreeObjectSlots    ; -> $0970 list
+lab D1EE ListFreePlayerShotSlots ; free player-shot slots ($A0, 12) -> $0970 list
 lab D26B RunObjectPhase         ; bank 0 in, then one of 4 jobs depending on frame_tick & 3
 lab D2BF AngleToVelocity        ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
 lab D323 AddVelocityPair
@@ -281,7 +281,7 @@ lab 00:88C9 MoveObject              ; position += velocity (16-bit)
 lab 00:895B UpdateEnemyShot         ; dispatch on $07F0,x
 lab 00:898D DrawEnemyShot
 lab 00:89C4 MoveEnemyShot
-lab 00:8A8F SubtractObjectY
+lab 00:8A8F SubtractObjectDY
 lab 00:8BDB EnemyFireAtPlayer
 lab 00:8C51 HalveVector             ; ($29/$2A, $2B/$2C) /= 2, signed
 lab 00:8C62 VectorToPlayer          ; player position - object position -> $25-$28
@@ -312,7 +312,7 @@ lab 02:8CB5 SoundUpdate             ; called once per frame (CallSoundDriver): s
 lab 02:8CEC StartRequestedSound     ; sound_request -> sound number via the table at $8FF8
 lab 02:8044 PlaySound               ; A = sound number
 lab 02:8000 StopChannels
-lab 02:80F5 SelectSong
+lab 02:80F5 SetSoundPause           ; A<>0: silence the APU, A=0: restore
 lab 02:8162 TickChannels
 lab 02:8CAA ApuDelay                ; 10 nops: spacing between APU register writes
 lab 02:8C47 ResetApu
@@ -320,7 +320,7 @@ lab 02:891F ChannelRegisterOffset
 lab 02:87D3 WriteChannelRegisters
 lab 02:8804 WriteChannelPeriodHi
 lab 02:8C9D ReadChannelDataPtr
-lab 02:8285 ApplyPitchSlide
+lab 02:8285 WriteChannelVolume      ; envelope volume - attenuation, OR duty bits -> SQx_VOL
 ram 18CD sound_request              ; $FF none, $FE stop all, else a sound id (cleared to $FF when started)
 lab D2D6 ComputeVelocity
 lab D395 SetObjectVelocity
@@ -338,3 +338,503 @@ ram 099A boss_defeated            ; set when a boss dies; script opcode $2A wait
 ram 098B script_tick_mask
 ram 0089 script_wait
 ram 0086 script_enabled
+
+# ---- jump/pointer tables named by pattern (tools/disasm.py 'names') ----
+# shared targets first, so they get a meaningful name instead of the first slot's
+lab 00:8AF4 ObjUpdate_Default           ; object types with no behaviour of their own
+lab D991 ObjHit_Explode                 ; most object types: sound $11, turn into an explosion (type $21)
+names 00:807B PlayerState{i}            ; 0 = playing, 1 = dying / respawning
+names 00:8121 FireWeapon{i}
+names 00:8326 PlayerSteer{i}            ; joy_held & 3 (left/right) -> ship banking
+names 00:8538 PlayerShotType{i}_Update
+names 00:896D EnemyShotType{i}_Update
+names 00:8AA0 ObjType{i:02X}_Update
+names 00:8E90 ObjType0C_Phase{i}
+names 00:8EE2 ObjType0D_Phase{i}
+names 00:8FD2 ObjType0E_Phase{i}
+names 01:90F9 ObjType0F_Phase{i}
+names 01:923D ObjType10_Phase{i}
+names 01:9EA4 ObjType28_Case{i}
+names 01:9FB2 ObjType29_Case{i}
+names C5A7 PaletteEffect{i}
+names CF0E SpawnPattern{i}
+names D287 ObjectPhaseJob{i}            ; RunObjectPhase: frame_tick & 3
+names D8D3 PlayerHit_Case{i}
+names D923 ObjType{i:02X}_Hit
+names D9FB Explosion_Case{i}
+names DC34 StageTimer{i}
+names E64A ModuleInit{i}                ; 0 title, 1 ranking, 2 ending
+names E79B ModuleMain{i}
+names E7CD ModuleExtra{i}
+names EC1A TitleMenuText{i}
+names ED3C TitleChoice{i}               ; 0 one player, 1 two players, 2 top score, 3 exit
+names EE0C NameEntryLetterCase{i}
+names EEF1 RankingCase{i}
+names EF53 RankingCaseB{i}
+# metasprite tables: per object type -> list of animation frames -> metasprites
+names 01:95EB ObjType{i:02X}_Frames sub=ObjType{i:02X}_Frame{j}
+names 01:94BF HitSparkFrames sub=HitSparkFrame{j}          ; player-shot type 0 = hit spark
+names 01:94A5 PlayerSprites sub=PlayerFrame{j}
+names 01:9CE6 EnemyShotType{i}_Frames sub=EnemyShotType{i}_Frame{j}
+ram 07B0 obj_phase                      ; per object; also the title menu cursor (slot 0)
+
+# ---- fixed bank: remaining labels (full pass) ----
+code 0533E
+code 05365
+code 04FFF
+code 05C78
+rom 05C78 Unref_DC78              ; never referenced: compares stage with 6, mixes rng_a into an index
+lab C06B CopyPaletteFromStack      ; pops a palette pointer pushed by the caller, copies 64 bytes to palette_src
+lab C0B7 StartGame                 ; (re)entry for each player's game: gfx, InitGame, stage 1, fade in
+lab C3ED SetFillCursorY
+lab C471 NMI_UploadRow_Done
+lab C4D3 SetFillCursorXAndBuildRow
+lab C4E1 QueueRowUpload
+lab C55C CheckPause_Done
+lab C69D StartTileStreamDMA        ; 1 KiB DMA into PPU page $0997*4 from the queued bank
+lab C7CF StatusBarPalette          ; 8 colours copied to palette_src+$18
+lab C83D ScriptTick_Waiting
+lab C83F ScriptTick_Done
+lab C8CB ScriptOp00_Spawn          ; formation spawners: each points $2D/$2E at the 13-byte block after it
+lab C8E3 ScriptOp01_Spawn
+lab C8FB ScriptOp02_Spawn
+lab C913 ScriptOp03_Spawn
+lab C92B ScriptOp04_Spawn
+lab C943 ScriptOp05_Spawn          ; unused: purple variant of op $04
+lab C95B ScriptOp06_Spawn
+lab C973 ScriptOp07_Spawn
+lab C98B ScriptOp08_Spawn
+lab C9A3 ScriptOp09_Spawn
+lab C9BB ScriptOp0A_Spawn          ; unused: grey variant of op $09
+lab C9D3 ScriptOp0B_Spawn
+lab C9EB ScriptOp0C_Spawn
+lab CC8A SpawnSingleObject         ; boss/large-object spawn: palette from block, one object in slot $1F
+lab CC9B QueueObjectGfx            ; sets the tile-stream request from the parameter block
+lab CCB0 LoadObjectPalette         ; 3 colours from the block into palette slots $0351-$0356
+lab CCDA ScriptOp25_Blackout
+lab CD3F ScriptOp29_ClearObjects
+lab CD45 ScriptOp2A_WaitBossDefeated
+lab CE20 ScriptOp2B_ToggleSplit
+lab CF0E SpawnPatternTable
+lab CF7B AllocateObjects_Fail
+lab CF8E ObjectSlotSearch_Found
+lab CF90 FindSlotWithAttr4         ; first object or shot using sprite palette 1
+lab CFB8 UsePalette1
+lab CFBE ChooseSpritePalette       ; reuse a sprite palette whose colours match the block, else claim one
+lab CFFF SetupPaletteSlot2
+lab D09C PaletteMatches_No
+lab D0B8 FindFreeEnemySlot_None
+lab D0C7 ScriptOp20_ToggleScript   ; unused
+lab D0D2 ScriptOp21_TickRate
+lab D0DC ScriptOp22_Wait           ; unused
+lab D0E5 ScriptOp23_ScrollSpeed
+lab D0F2 ScriptOp30_Sound
+lab D0FC ScriptOp2F_GameClear
+lab D104 ScriptOp24_Halt           ; unused
+lab D105 ScriptOp2C_Repeat
+lab D121 ScriptRepeat_Finished
+lab D12B ScriptOp2D_EndRepeat
+lab D1A7 UnusedSpawnMaskOffsetsX   ; parameter data of the unreferenced Unref_D150
+lab D1AF UnusedSpawnMaskOffsetsY
+lab D1C4 CountFreeObjectRun        ; looks for A consecutive free object slots
+lab D206 StartBossGfxDMA           ; DMA from bank 6 into PPU $0800 (sprite patterns)
+lab D25F ClearObjectFlagBits       ; shifts the 15 flag bytes $A1-$AF right (clears bit 0)
+lab D274 RunObjectPhaseJob
+lab D287 ObjectPhaseJobTable
+lab D33E ComputeVelocity_Speed4
+lab D365 ComputeVelocity_Speed8
+lab D3AD ComputeVelocity_Table
+lab D3E6 VelocityTableX_Lo         ; 16-bit components, interleaved lo/hi, indexed by direction*2
+lab D3E7 VelocityTableX_Hi
+lab D426 VelocityTableY_Lo
+lab D427 VelocityTableY_Hi
+lab D526 AngleTableX_Lo
+lab D527 AngleTableX_Hi
+lab D566 AngleTableY_Lo
+lab D567 AngleTableY_Hi
+lab D667 UpdateCollisions          ; alternates player-vs-objects and shots-vs-objects by frame
+lab D67E CollideShotsWithObjects
+lab D698 CollideShotsWithObjects_Next
+lab D707 KillAllObjects
+lab D724 RemovePlayerShot
+lab D72D DamageObject_Done
+lab D72E DamageObject              ; subtract a hit point ($0730,x); at zero award points and run the hit handler
+lab D75E RunObjectHitHandler_Done
+lab D75F RunObjectHitHandler       ; jmp through the per-type table at $D923
+lab D824 CollidePlayerWithObjects
+lab D896 PlayerHit                 ; unless invincible: sound $12, flag the player as hit
+lab D8BD PlayerHit_Dispatch
+lab D8D3 PlayerHitTable
+lab D923 ObjectHitTable            ; 46 entries, by obj_type
+lab D9FB ExplosionTable
+lab DA0B ExplosionDrop             ; per explosion variant: 1 = may drop an item
+lab DA2A DropItem                  ; spawns an item capsule (type $26) where the enemy died
+lab DA43 InitItemCapsule
+lab DAA9 FlagBossHit               ; when a boss is up, start palette flash effect 3
+lab DB1D CollidePlayerWithShots
+lab DB87 EnemyShotHitboxW          ; by eshot_type
+lab DB90 EnemyShotHitboxH
+lab DC22 RunStageTimer
+lab DC34 StageTimerTable
+lab DC77 StageTimer0_Done
+lab DC89 FireAimedShot             ; enemy fires at the player using ComputeVelocity
+lab DD09 ObjectHitboxW             ; by obj_type
+lab DD0A ObjectHitboxH
+lab E0A7 InitScoreDMADescriptor
+lab E0C6 RenderScoreDigits
+lab E117 DigitTiles                ; per digit: tile / attribute pair
+lab E118 DigitTiles_Attr
+lab E575 TitleLoop                 ; power-on and after each game: title module, then the chosen action
+lab E64A ModuleInitTable
+lab E697 SpawnRankingCursor        ; ranking/name entry: object type $29 as the cursor
+lab E725 NameEntryInput            ; d-pad and buttons during name entry
+lab E77A DrawModuleObjects         ; bank 0 object drawing for the title/ranking screens
+lab E789 StubRts3
+lab E79B ModuleMainTable
+lab E7CD ModuleExtraTable
+lab E80C NameEntryRight            ; (empty)
+lab E80D NameEntryLeft             ; (empty)
+lab E80E NameEntryUp               ; sound $14
+lab E814 NameEntryDown             ; sound $14
+lab E81A InitNameEntry
+lab E83F CopyScoreToEntry
+lab E868 CopyP2ScoreToEntry
+lab E877 InitRankingTable
+lab E896 DefaultRanking            ; six default entries (letters, score digits)
+lab E8DC UploadRankingTable
+lab E90C InitNameEntryB
+lab E962 DrawRankingRow
+lab E99D DrawRanking
+lab E9E7 DrawRankingName
+lab EA06 DrawBlankName
+lab EA18 DrawRankingScore
+lab EA4A DrawBigDigit              ; 2x2-tile digits from DigitTiles2x2
+lab EA8B DigitTiles2x2
+lab EA8C DigitTiles2x2_1
+lab EA8D DigitTiles2x2_2
+lab EA8E DigitTiles2x2_3
+lab EAB3 DrawLetter                ; letter -> two tiles from LetterTilesTop/Bottom
+lab EAF4 LetterTilesTop
+lab EAF5 LetterTilesTop_Attr
+lab EB2A LetterTilesBottom
+lab EB2B LetterTilesBottom_Attr
+lab EBE0 RunDMAListAtPtr16
+lab EC08 DrawTitleMenu             ; title text for the selected item (obj_phase = cursor)
+lab EC1A TitleMenuTextTable
+lab ED3C TitleChoiceTable
+lab ED95 InsertRankingEntry
+lab EDF7 NameEntryLetterDispatch
+lab EE0C NameEntryLetterTable
+lab EEDC RankingDispatch
+lab EEF1 RankingTable
+lab EF3E RankingDispatchB
+lab EF53 RankingTableB
+lab F6B7 GameScriptEnd             ; first code after the script: shutdown used on EXIT
+lab F7CF DrawMetasprite_Full
+lab F896 HideRemainingSprites_Done
+lab FA37 RunDMAList_Done
+lab FA92 LoadDMAEntry
+lab C5A7 PaletteEffectTable
+lab DC8E Unref_DC78_Tail
+
+# merged from um6578_bank_02_names.txt
+lab 02:8012 SilenceApu              ; SND_CHN off/on, TRI_LINEAR 0, SQ1/SQ2/NOISE vol $30, sweeps $7F (tail of StopChannels, also used for stop-all)
+lab 02:8111 RestoreSq1_Muted        ; channel resting/sfx-format: write vol $30 instead of envelope volume, then period
+lab 02:811B RestoreSq1Registers     ; rewrite SQ1 vol/period from channel 0's shadows (after the SQ1 sfx channel 4 ends)
+lab 02:812D RestoreSq1_WritePeriod  ; SQ1_LO,y = $18A9,x ; SQ1_HI,y = $1855,x | 8
+lab 02:8180 TickChannels_Rts        ; shared rts (also TickChannel early exits)
+lab 02:8181 TickChannel             ; one channel per frame: count down note, parse next event, run envelope/decay
+lab 02:8248 EnvelopeStep            ; phase 0: pointer from EnvelopePtrTable[$1897,x], read next envelope byte
+lab 02:8258 EnvelopeReadByte        ; byte at $189B,x: >= $FB control, hi nibble = hold frames, lo nibble = volume
+lab 02:8282 SetChannelVolume        ; A -> $185B,x (current volume), then write it (falls into ApplyPitchSlide)
+lab 02:82BD EnvelopeControlByte     ; $FB-$FD loop mark, $FE nn loop nn times, $FF end -> sustain
+lab 02:830F CheckNoteRelease        ; once remaining note time < $18A1,x switch envelope phase to 6 (release)
+lab 02:8332 ReleaseDutySwitch       ; $18B9,x bit1: enable alternate duty ($1872,x bit5) at release
+lab 02:8342 EnvelopeEnd             ; envelope $FF: phase bits -> 4 (sustain)
+lab 02:834C Envelope_Rts            ; shared rts
+lab 02:834D SetReleaseVolumeFixed   ; release volume = ($18B9,x & $0C) >> 2
+lab 02:8359 EnvelopeReleasePhase    ; phase 6: echo replay, then fade by release rate $18A5,x
+lab 02:8423 MulByVibratoDepth       ; $E2 *= $18AF,x (vibrato depth)
+lab 02:8438 AddToNotePeriod         ; ($EC,$ED) = base period ($1891/$1894,x) + A
+lab 02:844E SubFromNotePeriod       ; ($EC,$ED) = base period - $E2
+lab 02:8468 VibratoControlByte      ; vibrato table control bytes $FB-$FD/$FE/$FF (as volume envelope)
+lab 02:84A5 ParseChannelData        ; A = $1813,x flags: bit0 set -> ParseSfxData, else ParseMusicData
+lab 02:84AB ParseMusicData          ; music format: $00-$BF note, $Cn rest, $Dn instrument, $En octave/ext, $Fn control
+lab 02:84D8 ParseDrumData           ; channel 3 (drum track) format
+lab 02:8534 DrumCmdSelectKit        ; drum $En: use DMC kit, $1884 = 3/$0F/$1B by n
+lab 02:855F PlayDrumKitSample       ; DMC sample = drum number + $1884
+lab 02:8566 PlayDmcSound            ; sound numbers >= $37: DMC sample (A - $35)
+lab 02:856F PlayDmcSample           ; A = sample index: DMC registers from DmcSample* (4 bytes per sample)
+lab 02:8597 ParseSfxData            ; sfx/register format: $0n ctl [sweep] = set length+duty, $VP [lo] = volume + raw period
+lab 02:868A TriangleNoteStart       ; TRI_LINEAR = $1863 scaled by note length, then pitch
+lab 02:86D0 NoteStartNoEnvelope     ; $1897 bit7: fixed volume $1861,x, envelope phase 2 (linear decay)
+lab 02:86F8 ResetNoteDuty           ; alternate duty ($1872,x bit5) on only if $18B9,x bit0
+lab 02:870F LookupPeriodNegTranspose ; negative transpose: index into NotePeriodTableLowOctave
+lab 02:872B MusicNote               ; note byte: hi nibble pitch, lo nibble length multiplier
+lab 02:8768 ComputeNotePeriod       ; pitch*2 (+ transpose $188E,x) -> period, shifted by octave
+lab 02:8781 LookupNotePeriodIndexed ; tax, then NotePeriodTable lookup
+lab 02:8782 LookupNotePeriod        ; ($EC,$ED) = NotePeriodTable[x]
+lab 02:878D ShiftPeriodForOctave    ; period >>= (5 - $188B,x), store base period $1891/$1894,x
+lab 02:8806 WritePeriodHi_A         ; A -> $1855,x shadow and SQ1_HI,x (| 8)
+lab 02:8816 WritePeriodLo           ; $EC -> $18A9,x shadow (squares) and SQ1_LO,x
+lab 02:8877 ApplyDetune             ; ($EC,$ED) +/- $1886,x (bit7 set = add low 7 bits, else subtract)
+lab 02:889C DrumNote                ; channel 3: save pointer, play drum (Unref_02_850C)
+lab 02:88A3 SetNoteLength           ; length multiplier = low nibble of data byte
+lab 02:88A7 SetNoteLengthA          ; $1801,x = $180D,x * A (0 = 1x); reset vibrato, compute release point
+lab 02:88F4 ComputeReleasePoint     ; A = (note length * (A & $0F)) / 16
+lab 02:89F2 MusicCmdEx_Handlers     ; jump table for $E6-$EF
+lab 02:8B14 LoopJumpBack            ; data pointer = loop start ($1831/$1837,x)
+lab 02:8B23 CmdLoop                 ; $FE nn: repeat from $FB mark nn times; $FE $FF lo hi: jump
+lab 02:8B40 ResumeParse             ; continue parsing in the channel's format ($1813,x bit0)
+lab 02:8B4C LoopCountCheck          ; ++$1819,x vs count
+lab 02:8B56 ReloadChannelDataPtr    ; ($E0) = $1825/$182B,x, y = 0, ResumeParse
+lab 02:8B64 LoopDone                ; clear loop counter and flag bit3, continue after the count byte
+lab 02:8B93 ControlCmd              ; $Fn: $FB loop mark, $FC, $FD call/return, $FE loop/jump, $FF end; $F0-$FA vol attenuation
+lab 02:8C8D SaveChannelDataPtr      ; $1825/$182B,x = ($E0) + y + 1
+lab 02:8CF6 PlayDrumSound           ; drum mapped to a sound number < $37: PlaySound it (noise sounds 1-5)
+lab 02:8D08 SoundIdCheckStub        ; y = $31 (A = $32/$36) or $3D, A = 7; results unused by its callers
+lab 02:8D17 DrumSoundTable          ; drum number 0-11 -> sound number (1-5 noise, $37-$3B DMC)
+lab 02:8D23 ChannelRegOffsetTable   ; channel -> APU register offset: SQ1 SQ2 TRI NOISE SQ1 NOISE
+lab 02:8D29 EnvelopePhaseHandlers   ; ($1813,x & 6): 0 run envelope, 2 linear decay, 4 sustain, 6 release
+lab 02:8D31 ChannelEndHandlers      ; per channel, run at $FF (end of data): silence / restore SQ1
+lab 02:8D3D MusicCmdHandlers        ; $Cn rest, $Dn instrument, $En octave/ext, $Fn control
+lab 02:8D45 NotePeriodTableLowOctave ; 12 periods, octave below NotePeriodTable (negative transpose)
+lab 02:8D5D NotePeriodTable         ; 24 periods C..B over 2 octaves ($06AE = C), shifted right per octave
+lab 02:8DA1 EnvelopePtrTable        ; 49 pointers to volume (and vibrato) envelopes
+lab 02:8F6B DmcSampleFreq           ; DMC sample table, 4 bytes per sample: DMC_FREQ
+lab 02:8F6C DmcSampleRaw            ; DMC_RAW
+lab 02:8F6D DmcSampleStart          ; DMC_START
+lab 02:8F6E DmcSampleLength         ; DMC_LEN
+lab 02:8FF8 SoundRequestTable       ; sound_request -> sound number ($28-$37 music, $06-$25 sfx)
+lab 03:9028 SoundHeaderTable        ; sound number -> header [count-1, {channel, ptr lo, ptr hi}...]
+ram 00E0 snd_data_ptr           ; (2) current channel's data pointer while parsing
+ram 00E2 snd_tmp                ; (2) scratch; also the indirect-jump vector for the handler tables
+ram 00E4 snd_tmp2               ; scratch (saved x in PlaySound, loop/echo temps)
+ram 00E5 snd_tmp3               ; scratch (saved y in PlaySound, ComputeReleasePoint high byte)
+ram 00E6 snd_init_ptr           ; (2) PlaySound: channel data pointer being installed
+ram 00E8 snd_header_ptr         ; (2) PlaySound: pointer to the sound header
+ram 00EA snd_header_count       ; PlaySound: channels left in the header
+ram 00EC snd_period_lo          ; period being built/written (noise: period index)
+ram 00ED snd_period_hi
+ram 1800 snd_pause_request      ; only read by Unref_02_8141: compared with snd_pause_flag, passed to SelectSong
+ram 1801 snd_note_timer         ; [6] frames left in the current note/event
+ram 1807 snd_channel_sound      ; [6] sound number on the channel, 0 = idle; a new sound takes a channel only if >= this
+ram 180D snd_length_unit        ; [6] frames per length step ($0n / $Dn / $E6)
+ram 1813 snd_channel_flags      ; [6] b0 sfx (register) format, b1-2 envelope phase, b3 loop mark set, b5 in subroutine, b6 resting, b7 sweep on (ch3: DMC kit)
+ram 1819 snd_loop_counter       ; [6]
+ram 1825 snd_ptr_lo             ; [6] channel data pointer
+ram 182B snd_ptr_hi             ; [6]
+ram 1831 snd_loop_ptr_lo        ; [6] $FB loop start
+ram 1837 snd_loop_ptr_hi        ; [6]
+ram 1849 snd_return_ptr_lo      ; [6] $FD call return address
+ram 184F snd_return_ptr_hi      ; [6]
+ram 1855 snd_period_hi_shadow   ; [6] last value written to SQx_HI etc. ($F8 at start forces a write)
+ram 1858 snd_cur_channel        ; channel being ticked (0-5)
+ram 185B snd_cur_volume         ; [2] current envelope volume (squares)
+ram 185D snd_cur_regofs         ; APU register offset of the channel being ticked (also written by SelectSong)
+ram 185E snd_new_sound          ; PlaySound: sound number being started
+ram 1861 snd_volume             ; [6] volume / attenuation nibble from $Dn or sfx notes
+ram 1863 snd_tri_linear_param   ; triangle: $Dn parameter for TRI_LINEAR (= snd_volume+2)
+ram 1864 snd_tri_decay_timer    ; frame counter for the triangle linear-counter decay
+ram 1867 snd_duty               ; [2..] duty/control bits ORed into SQx_VOL (b4 = constant volume)
+ram 1869 snd_pause_flag         ; nonzero: only sound $27 ticks, SQ1 restore writes silence; never written in this ROM (would be snd_duty+2)
+ram 186A snd_speed_divider      ; $EE: tick only every N calls (used by Unref_02_8141 only)
+ram 186D snd_vol_attenuation    ; [3] subtracted from envelope volume ($F0-$FA, $Dn)
+ram 1870 snd_speed_counter      ; counter for snd_speed_divider
+ram 1872 snd_fx_flags           ; [5] b4 vibrato on, b5 alternate duty active, b7 set by $Dn envelope bit6
+ram 187A snd_sfx_sweep          ; channel-4 sweep value written (never read)
+ram 1884 snd_drum_kit_offset    ; DMC kit: sample index = drum number + this (3/$0F/$1B)
+ram 1886 snd_detune             ; [5] period offset ($ED/$EF): b7 set = add, else subtract
+ram 188A snd_detune_ch4         ; snd_detune+4, also cleared when the SQ1 sfx ends
+ram 1889 snd_tri_linear         ; last value written to TRI_LINEAR
+ram 188B snd_octave             ; [3] $E0-$E5: period >>= (5 - octave)
+ram 188E snd_transpose          ; [3] $EA: note index offset (2 per semitone, b7 = down)
+ram 1891 snd_base_period_lo     ; [3] note period before detune/vibrato
+ram 1894 snd_base_period_hi     ; [3]
+ram 1897 snd_envelope_id        ; [2] EnvelopePtrTable index, b7 = none (linear decay instead)
+ram 1899 snd_env_timer          ; [2] frames left on the current envelope step
+ram 189B snd_env_pos            ; [2]
+ram 189D snd_env_loop_count     ; [2]
+ram 189F snd_env_loop_pos       ; [2]
+ram 18A1 snd_release_point      ; [2] release starts when snd_note_timer drops below this
+ram 18A3 snd_release_fraction   ; [2] release point = note length * n / 16
+ram 18A5 snd_release_rate       ; [2] frames per release step
+ram 18A7 snd_release_timer      ; [2]
+ram 18A9 snd_period_lo_shadow   ; [2] last SQx_LO written
+ram 18AB snd_vibrato_delay      ; [2]
+ram 18AD snd_vibrato_timer      ; [2] $FF = vibrato table ended
+ram 18AF snd_vibrato_depth      ; [2]
+ram 18B1 snd_vibrato_id         ; [2] EnvelopePtrTable index for the pitch table ($EB arg - $50)
+ram 18B3 snd_vibrato_pos        ; [2]
+ram 18B5 snd_vibrato_loop_pos   ; [2]
+ram 18B7 snd_vibrato_loop_count ; [2]
+ram 18B9 snd_duty_switch        ; [2] $E9: hi nibble alternate duty, b0 at note start, b1 at release, b2-3 fixed release volume
+ram 18BB snd_echo_ctrl          ; [2] $EC: b7 off, lo nibble delay, b4 double rate, b6 fill history
+ram 18BD snd_echo_index         ; [2] 0-3 ring position
+ram 18BF snd_release_atten      ; [2] subtracted from envelope volume during release (max $0F)
+ram 18C1 snd_echo_period_lo     ; [8] 4-entry period history per square channel
+ram 18C9 snd_echo_period_hi     ; [8]
+ram 18CB snd_drum_sound         ; PlayDrumSound temp
+
+# merged from um6578_bank_00_names.txt
+lab 00:807B PlayerStateTable              ; jump table for UpdatePlayer: player_state 0 playing, 1 dying/respawning
+lab 00:816F Weapon0ShotCount              ; shots per volley by weapon_level: 1,3,(5 = first byte of Weapon0ShotFrameIndex)
+lab 00:8171 Weapon0ShotFrameIndex         ; pshot frame per shot, indexed 1..count (0 straight, 1 right, 2 left, 3/4 wider)
+lab 00:8177 Weapon0ShotVelocity           ; -> $25 dx, $26 dy for shot x: level 0 straight up (0,-10), else spread tables
+lab 00:818E Weapon0SpreadDX               ; indexed 1..5 (byte 0 is the rts): 0,+2,-2,+4,-4
+lab 00:8193 Weapon0SpreadDY               ; indexed 1..5: -10,-9,-9,-8,-8
+lab 00:81DE Weapon1ShotCount              ; shots per volley by weapon_level: 1,3,3
+lab 00:81E1 Weapon1ShotFrame              ; pshot frame: level 2 -> $95 & 1 (seeking shot), else 4
+lab 00:81EF Weapon1ShotOffsetX            ; x offset from the ship: level 0 -> 0, else -7/+7 alternating with $95 per volley
+lab 00:8286 Weapon2ShotCount              ; shots per volley by weapon_level: 2,3,4
+lab 00:8289 Weapon2ShotOffset             ; -> $27 x / $29 y offset of shot x in the formation (level 1 has its own tables)
+lab 00:82A4 Weapon2OffsetX                ; levels 0/2, indexed 1..4 (byte 0 is the rts): -8,+8,-16,+16
+lab 00:82A8 Weapon2OffsetY                ; levels 0/2, indexed 1..4: 0,0,+12,+12
+lab 00:82A9 Weapon2Lv1OffsetY             ; level 1, indexed 1..3: 0,+12,+12
+lab 00:82AC Weapon2Lv1OffsetX             ; level 1, indexed 1..3: 0,-12,+12
+lab 00:82E2 Weapon3ShotCount              ; shots per volley by weapon_level: 3,4,(5)
+lab 00:82E5 Weapon3ShotSetup              ; sets pshot dx/dy for shot x, returns its frame (separate tables for level 1)
+lab 00:830A Weapon3ShotFrames             ; levels 0/2, indexed 1..5 (byte 0 is the rts): 0,2,3,4,5
+lab 00:830F Weapon3ShotDX                 ; levels 0/2, indexed 1..5: 0,-5,+5,-5,+5
+lab 00:8314 Weapon3ShotDY                 ; levels 0/2, indexed 1..5: -9,-7,-7,+7,+7 (level 2 also fires backwards)
+lab 00:8319 Weapon3Lv1ShotFrames          ; level 1, indexed 1..4: 0,2,3,1
+lab 00:831D Weapon3Lv1ShotDX              ; level 1, indexed 1..4: 0,-5,+5,0
+lab 00:8321 Weapon3Lv1ShotDY              ; level 1, indexed 1..4: -9,-7,-7,+9 (one straight back)
+lab 00:8326 PlayerSteerXTable             ; joy_held & 3 (right/left) -> PlayerSteer0/1/2 (banks the ship, moves x)
+lab 00:832E PlayerSteerYTable             ; (joy_held >> 2) & 3 (down/up) -> PlayerSteer4/5/6 (moves y)
+lab 00:8362 PlayerMoveSpeeds              ; indexed by $96 (speed setting, 2 in play): step = value + 1 pixels per frame
+lab 00:845D InitPlayerFlags               ; InitPlayers tables, 4 entries but only entry 0 is used ($8A for player 1)
+lab 00:8461 InitPlayerState               ; -> player_state
+lab 00:8465 InitPlayerBankFrame           ; -> $0980 (5 = level ship frame)
+lab 00:8469 InitInvincibleTimer           ; -> invincible_timer ($80)
+lab 00:846D InitPlayer0988                ; -> $0988 (cleared on weapon pickup; purpose unclear)
+lab 00:8471 InitPlayer0989                ; -> $0989 (point-item count, capped at $0F; kept across a death)
+lab 00:847D RandomOffsetPair              ; random bytes from ($9D4F+rng),y each shifted right A+1 times -> signed $25/$26, $27/$28
+lab 00:84BE DrawPlayerSkip                ; rts: player 2 is only drawn on alternate frames
+lab 00:8538 PlayerShotUpdateTable         ; jump table by pshot_type (0 impact, 1/4/5/6 plain move, 2 weapon 1, 3 homing, 7 player explosion puff)
+lab 00:8570 CalcShotTileAddress           ; ($25 x, $26 y) -> nametable-buffer address in $25/$26 when $3A != 0; never taken in play
+lab 00:85B2 NextObjectSlotY               ; y = (y + 1) & $1F
+lab 00:85BA Weapon1ShotWaitLaunch         ; counts $05A0 down, then gives the shot dy = -8
+lab 00:85C5 Weapon1SeekDX                 ; dx when a level-2 weapon 1 shot veers towards an enemy: -6 / +6 (by frame)
+lab 00:8692 HomingTurnDirection           ; homing shot at ($2D,$2E) angle $2F vs object y: returns 0 / +1 / -1 turn (step 2)
+lab 00:86DC DistSqToObjectAtAngle         ; squared distance/2 from ($2D,$2E)+unit(A) to object y -> $29/$2A
+lab 00:872D DrawPlayerShotsSkip           ; rts: each shot is drawn on alternate frames
+lab 00:868F HomingTurnRateExtra           ; by weapon_level: extra additions of the turn step (0,1,4 -> x1,x2,x5)
+lab 00:896D EnemyShotUpdateTable          ; jump table by eshot_type (0 cycles 4 frames, 1-7 nothing, 8 game-over text timer)
+lab 00:8A44 SpriteTileBaseByFlags         ; flags & $0F -> spr_tile_base: bits 2-3 pick a $40-tile page
+lab 00:8A54 SpriteAttrAddByFlags          ; flags & $0F -> spr_attr_add: bits 0-1 pick the palette
+lab 00:8A64 AddObjectDX                   ; obj_dx (16-bit) += A (fraction units)
+lab 00:8A71 SubtractObjectDX              ; obj_dx (16-bit) -= A
+lab 00:8A82 AddObjectDY                   ; obj_dy (16-bit) += A
+lab 00:8B49 AnimateObject                 ; A = $NM: frames 0..N, M+1 ticks each ($0710 timer, $05F0 frame); Z set on reaching frame N
+lab 00:8BDA EnemyFireAtPlayerDone         ; shared rts (no free shot slots / zero vector)
+lab 00:8D00 DeactivateObject              ; lsr obj_active,x
+lab 00:8E55 ObjType0B_ExitSideways        ; dx = -2 if on the left half, +2 if on the right half
+lab 00:8E66 ObjType0B_AimAtPlayer         ; every 8 frames turn $0790 towards the player (step $10), frame = 8-way direction
+lab 00:8E90 ObjType0C_PhaseTable          ; jump table by obj_phase
+lab 00:8EA4 ObjType0C_NextPhase           ; inc obj_phase
+lab 00:8EBE ObjType0C_Return              ; shared rts
+lab 00:8EE2 ObjType0D_PhaseTable          ; boss 1 (SpawnBoss1) body, jump table by obj_phase
+lab 00:8EEA ObjType0D_UpdateSidePart      ; boss 1 side parts (frame != 4): stick to the body, flap frame +-1 every 16 frames
+lab 00:8F08 ObjType0D_SidePartFrameStep   ; -1, +1
+lab 00:8F0A ObjType0D_FollowBody          ; part position = body (slot $1F) +-$18 x, +$18 y (frames 0-1 left, 2-3 right)
+lab 00:8F5A ObjType0D_StopAndNextPhase    ; make shootable again, next phase, dy = 0
+lab 00:8F69 ObjType0D_AccelUp             ; obj_dy -= $10 (rising)
+lab 00:8F83 ObjType0D_FireEvery32         ; every 32 frames FireAimedFiveWaySpread
+lab 00:8F8D ObjType0D_SweepX              ; 1 px/frame between x=$20 and $E0, $0770 = direction
+lab 00:8FD2 ObjType0E_PhaseTable          ; boss 2 (SpawnBoss2), jump table by obj_phase
+lab 01:9031 ObjType0E_FireSixWayRing      ; every 64 frames: 6 shots, angles 0,$14,$2B,$40,$54,$68, each from its own gun offset
+lab 01:90AD ObjType0E_GunPosition         ; A = gun 0-5 -> $12/$13 = object position + ObjType0E_GunOffsets
+lab 01:90CA ObjType0E_GunOffsets          ; 6 (dx,dy) pairs; this label = the dx bytes
+lab 01:90CB ObjType0E_GunOffsetsY         ; the dy bytes of the same pairs
+lab 01:90D6 SpawnShotAtPoint              ; SetShotVelocity, position from $12/$13, InitShot
+lab 01:90F9 ObjType0F_PhaseTable          ; boss 3 (SpawnBoss3), jump table by obj_phase
+lab 01:911C FireAimedFiveWaySpread        ; turn $0790 towards the player (step 8), 5 shots at angle, +-2, +-4 (bosses 1 and 3)
+lab 01:91C8 SpawnFallingShotAtPoint       ; shot y at $12/$13 falling straight down (eshot type 3)
+lab 01:91D9 SetShotVelocityDown           ; dx = 0, dy = $0200
+lab 01:91EA ObjType0F_GunPosition         ; A = gun 0-2 -> $12/$13 = object position + offset
+lab 01:9207 ObjType0F_GunOffsetX          ; interleaved with the dy bytes: -24, 0, +24
+lab 01:9208 ObjType0F_GunOffsetY          ; +16, 0, +16
+lab 01:920D InitFallingShot               ; eshot active $8F, type 3, dy = 4, frame/fractions/timer cleared
+lab 01:923D ObjType10_PhaseTable          ; boss 4 (SpawnBoss4), jump table by obj_phase
+lab 01:926C StopObject                    ; obj_dx/obj_dy (both bytes) = 0
+lab 01:927B ObjType10_RiseFiring          ; phase 1 not yet at the top: keep firing the ring
+lab 01:92E3 FireEightWayRing              ; every 64 frames: 8 shots at angles 0,$10..$70 (full circle = $80)
+lab 01:9373 TurnObjectTowardsPlayer       ; A = step: $0790 += -step/0/+step; carry set when no turn
+lab 01:9394 ChooseTurnTowardsPlayer       ; ($2D,$2E) angle $2F step $34 -> A = -step / 0 / +step, whichever gets closer to the player
+lab 01:93E6 DistSqToPlayerAtAngle         ; squared distance/2 from ($2D,$2E)+unit(A) to the player -> $29/$2A
+lab 01:9446 SquareHalf                    ; $25/$26 = A*A/2
+lab 01:94A5 PlayerStateFrameLists         ; by player_state: PlayerSprites (bank frames), explosion frames ($94D7)
+lab 01:94BF PlayerShotFrameLists          ; by pshot_type (entry 6 is garbage, type unused)
+lab 01:94CF PlayerExplosionPuffFrames     ; pshot type 7 frame list (shares the ExplosionFrame metasprites)
+lab 01:94E1 Weapon0ShotFrames             ; pshot type 1 frame list
+lab 01:94EB Weapon2ShotFrames             ; pshot type 4 frame list; the weapon 3 (type 5) list starts 2 bytes in
+lab 01:9505 ShotImpactFrames1to3          ; entries 1-3 of the pshot type 0 (shot hit spark) list at $9503
+lab 01:950B ExplosionFrame0               ; explosion: player death (state 1), object type $20, player shots 3/7
+lab 01:9510 ExplosionFrame1
+lab 01:9519 ExplosionFrame2
+lab 01:9522 ExplosionFrame3
+lab 01:952B ExplosionFrame4
+lab 01:956A Weapon0ShotLeft               ; weapon 0 shot moving left (dx -2)
+lab 01:9573 Weapon0ShotStraight           ; weapon 0 shot straight up
+lab 01:9578 Weapon0ShotRight              ; weapon 0 shot moving right (dx +2), mirror of Weapon0ShotLeft
+lab 01:9586 Weapon2Shot                   ; weapon 2 (pshot type 4) shot
+lab 01:958B Weapon3ShotUpLeft             ; weapon 3 frame 2 (dx -5)
+lab 01:9594 Weapon3ShotUp                 ; weapon 3 frame 0
+lab 01:9599 Weapon3ShotDown               ; weapon 3 frame 1 (vertical flip, backwards shot)
+lab 01:959E Weapon3ShotUpRight            ; weapon 3 frame 3 (dx +5)
+lab 01:95D9 ShotImpactFrame1              ; pshot type 0 frames 1 and 3
+lab 01:95E2 ShotImpactFrame2
+lab 01:95EB ObjectFrameLists              ; by obj_type (42 entries): frame list for DrawObject
+lab 01:963F TitleCursorFrames             ; object type $28 frame list; the type $29 list starts at +8
+lab 01:964B TitleCursorFrame0             ; title menu cursor (object type $28), animated $37
+lab 01:9654 TitleCursorFrame1
+lab 01:965D TitleCursorFrame2
+lab 01:9666 TitleCursorFrame3
+lab 01:966F NameEntryCursorFrame0         ; ranking name-entry cursor (object type $29), animated $17
+lab 01:9674 NameEntryCursorFrame1
+lab 01:99DD ItemFrameLists                ; item objects: type $25 list at +0, $26 at +2, $27 at +4 (5 weapon icons + empty)
+lab 01:99ED EmptyMetasprite               ; just $80: invisible types $21-$24, weapon item frame 5
+lab 01:9B2C GameOverText                  ; 8 letter tiles in a row (repeated tile $1C fits GAME OVER); eshot type 8, spawned by sub_D206 when lives run out
+lab 01:9B4D WeaponItemFrame0              ; weapon item (type $27): icon for weapon 0; frame = weapon given on pickup
+lab 01:9B5A WeaponItemFrame1
+lab 01:9B67 WeaponItemFrame2
+lab 01:9B74 WeaponItemFrame3
+lab 01:9B81 WeaponItemFrame4
+lab 01:9B8E ExtraLifeItemFrame            ; object type $26 (PlayerHit_Case1: lives + 1)
+lab 01:9B97 PointItemFrame                ; object type $25 (PlayerHit_Case0: points, $0989 + 1)
+lab 01:9C00 ObjType0B_Frame0_StrayPtr     ; not a table: bytes inside ObjType0B_Frame0 once fetched as a list pointer by DrawObjectSprite
+lab 01:9CE6 EnemyShotFrameLists           ; by eshot_type (9 entries)
+lab 01:9D0E GameOverTextFrames            ; eshot type 8 frame list
+lab 01:9E4F SetObjectVelocityFromVector   ; obj_dx/obj_dy (16-bit) = $25/$26, $27/$28
+lab 01:9E64 BlackOutPaletteEntries0Ato19  ; palette_buf+$0A..+$19 = $0F (at the end of PlayerLaunchMove)
+lab 01:9EA4 TitleCursorMoveTable          ; (joy_pressed >> 2) & 3: down -> cursor + 1, up -> cursor - 1
+lab 01:9F77 NameEntryConfirmLetter        ; A: store letter, cursor x + 8, next position; deactivate after 3
+lab 01:9F99 NameEntryChangeLetter         ; dispatch on up/down through NameEntryUpDownTable
+lab 01:9FB2 NameEntryUpDownTable          ; down -> next letter, up -> previous (26 letters, wraps)
+lab 01:9FCA NameEntryStoreLetter          ; ($42),obj_phase = letter $0770
+lab 01:9FE5 MakeObjectInvulnerable        ; obj_active |= $40 (player shots are not tested against it)
+lab 01:9FEC MakeObjectVulnerable          ; obj_active &= ~$40
+ram 00A0 pshot_active                     ; 16 player-shot slots, bit 7 active, bit 6 piercing, low nibble = sprite flags
+ram 0510 pshot_frame
+ram 0550 pshot_dx
+ram 0590 pshot_dy
+ram 05A0 pshot_timer                      ; launch delay (weapon 1), target slot (homing), life counter (puffs)
+ram 05B0 pshot_angle                      ; homing shot direction ($80 = full circle)
+ram 05F0 obj_frame
+ram 0710 obj_anim_timer
+ram 0730 obj_hp                           ; 0 = not shootable, negative = indestructible
+ram 0750 obj_points                       ; score value nibbles for AwardPoints
+ram 0790 obj_angle                        ; direction for SetObjectVelocityFromAngle (also a scratch counter for some types)
+ram 0810 eshot_frame
+ram 08F0 eshot_dx_lo
+ram 0910 eshot_dx
+ram 0870 eshot_dy_lo
+ram 0890 eshot_dy
+ram 0970 free_slot_list                   ; filled by ListFreeObjectSlots / ListFreeShotSlots, 1-based
+ram 0980 player_bank_frame                ; per player: 0-10 ship banking frame (5 level); explosion frame while dying
+ram 0096 player_speed                     ; index into PlayerMoveSpeeds
+ram 0097 homing_search_slot               ; rotating start of the homing shots' target search
+lab C6DC ReturnNoOp               ; a bare rts used as the empty entry of several jump tables
+lab 00:8383 PlayerMoveDown        ; player_y += speed, clamped to $C7
+lab 00:8394 PlayerMoveUp          ; player_y -= speed, clamped to $30

@@ -29,10 +29,22 @@ stage_bank               = $008D
 obj_start                = $0091  ; rotating first slot for UpdateObjects
 weapon                   = $0093  ; 0-4
 weapon_level             = $0094
+player_speed             = $0096  ; index into PlayerMoveSpeeds
+homing_search_slot       = $0097  ; rotating start of the homing shots' target search
 player_flags             = $0098  ; per player
 player_state             = $009A  ; per player
+pshot_active             = $00A0  ; 16 player-shot slots, bit 7 active, bit 6 piercing, low nibble = sprite flags
 obj_active               = $00B0  ; 32 slots, bit 7 = active
 ppuctrl_shadow           = $00DF
+snd_data_ptr             = $00E0  ; (2) current channel's data pointer while parsing
+snd_tmp                  = $00E2  ; (2) scratch; also the indirect-jump vector for the handler tables
+snd_tmp2                 = $00E4  ; scratch (saved x in PlaySound, loop/echo temps)
+snd_tmp3                 = $00E5  ; scratch (saved y in PlaySound, ComputeReleasePoint high byte)
+snd_init_ptr             = $00E6  ; (2) PlaySound: channel data pointer being installed
+snd_header_ptr           = $00E8  ; (2) PlaySound: pointer to the sound header
+snd_header_count         = $00EA  ; PlaySound: channels left in the header
+snd_period_lo            = $00EC  ; period being built/written (noise: period index)
+snd_period_hi            = $00ED
 palette_src              = $0300  ; 64 bytes
 palette_buf              = $0340  ; 64 bytes, DMAed to UM_PALETTE each NMI
 fill_x                   = $0400  ; map cursor for row/column building
@@ -40,19 +52,37 @@ fill_y                   = $0402
 scroll_speed             = $0424
 row_buffer               = $0440  ; 64 bytes: one nametable row (32 two-byte entries)
 pshot_type               = $0500  ; player shots
+pshot_frame              = $0510
 pshot_x                  = $0530
+pshot_dx                 = $0550
 pshot_y                  = $0570
+pshot_dy                 = $0590
+pshot_timer              = $05A0  ; launch delay (weapon 1), target slot (homing), life counter (puffs)
+pshot_angle              = $05B0  ; homing shot direction ($80 = full circle)
 obj_type                 = $05D0  ; 32 slots
+obj_frame                = $05F0
 obj_x                    = $0630
 obj_dx_lo                = $0650
 obj_dx                   = $0670
 obj_y                    = $06B0
 obj_dy_lo                = $06D0
 obj_dy                   = $06F0
+obj_anim_timer           = $0710
+obj_hp                   = $0730  ; 0 = not shootable, negative = indestructible
+obj_points               = $0750  ; score value nibbles for AwardPoints
+obj_angle                = $0790  ; direction for SetObjectVelocityFromAngle (also a scratch counter for some types)
+obj_phase                = $07B0  ; per object; also the title menu cursor (slot 0)
 eshot_active             = $07D0  ; enemy shots
 eshot_type               = $07F0
+eshot_frame              = $0810
 eshot_y                  = $0850
+eshot_dy_lo              = $0870
+eshot_dy                 = $0890
 eshot_x                  = $08D0
+eshot_dx_lo              = $08F0
+eshot_dx                 = $0910
+free_slot_list           = $0970  ; filled by ListFreeObjectSlots / ListFreeShotSlots, 1-based
+player_bank_frame        = $0980  ; per player: 0-10 ship banking frame (5 level); explosion frame while dying
 player_x                 = $0982  ; per player
 player_y                 = $0984  ; per player
 invincible_timer         = $0986
@@ -67,6 +97,65 @@ cur_player               = $099E
 prg_base                 = $09A6  ; $4040 as found at reset (multicart offset)
 score_p1                 = $1200  ; 8 decimal digits, one per byte
 score_p2                 = $1208
+snd_pause_request        = $1800  ; only read by Unref_02_8141: compared with snd_pause_flag, passed to SelectSong
+snd_note_timer           = $1801  ; [6] frames left in the current note/event
+snd_channel_sound        = $1807  ; [6] sound number on the channel, 0 = idle; a new sound takes a channel only if >= this
+snd_length_unit          = $180D  ; [6] frames per length step ($0n / $Dn / $E6)
+snd_channel_flags        = $1813  ; [6] b0 sfx (register) format, b1-2 envelope phase, b3 loop mark set, b5 in subroutine, b6 resting, b7 sweep on (ch3: DMC kit)
+snd_loop_counter         = $1819  ; [6]
+snd_ptr_lo               = $1825  ; [6] channel data pointer
+snd_ptr_hi               = $182B  ; [6]
+snd_loop_ptr_lo          = $1831  ; [6] $FB loop start
+snd_loop_ptr_hi          = $1837  ; [6]
+snd_return_ptr_lo        = $1849  ; [6] $FD call return address
+snd_return_ptr_hi        = $184F  ; [6]
+snd_period_hi_shadow     = $1855  ; [6] last value written to SQx_HI etc. ($F8 at start forces a write)
+snd_cur_channel          = $1858  ; channel being ticked (0-5)
+snd_cur_volume           = $185B  ; [2] current envelope volume (squares)
+snd_cur_regofs           = $185D  ; APU register offset of the channel being ticked (also written by SelectSong)
+snd_new_sound            = $185E  ; PlaySound: sound number being started
+snd_volume               = $1861  ; [6] volume / attenuation nibble from $Dn or sfx notes
+snd_tri_linear_param     = $1863  ; triangle: $Dn parameter for TRI_LINEAR (= snd_volume+2)
+snd_tri_decay_timer      = $1864  ; frame counter for the triangle linear-counter decay
+snd_duty                 = $1867  ; [2..] duty/control bits ORed into SQx_VOL (b4 = constant volume)
+snd_pause_flag           = $1869  ; nonzero: only sound $27 ticks, SQ1 restore writes silence; never written in this ROM (would be snd_duty+2)
+snd_speed_divider        = $186A  ; $EE: tick only every N calls (used by Unref_02_8141 only)
+snd_vol_attenuation      = $186D  ; [3] subtracted from envelope volume ($F0-$FA, $Dn)
+snd_speed_counter        = $1870  ; counter for snd_speed_divider
+snd_fx_flags             = $1872  ; [5] b4 vibrato on, b5 alternate duty active, b7 set by $Dn envelope bit6
+snd_sfx_sweep            = $187A  ; channel-4 sweep value written (never read)
+snd_drum_kit_offset      = $1884  ; DMC kit: sample index = drum number + this (3/$0F/$1B)
+snd_detune               = $1886  ; [5] period offset ($ED/$EF): b7 set = add, else subtract
+snd_tri_linear           = $1889  ; last value written to TRI_LINEAR
+snd_detune_ch4           = $188A  ; snd_detune+4, also cleared when the SQ1 sfx ends
+snd_octave               = $188B  ; [3] $E0-$E5: period >>= (5 - octave)
+snd_transpose            = $188E  ; [3] $EA: note index offset (2 per semitone, b7 = down)
+snd_base_period_lo       = $1891  ; [3] note period before detune/vibrato
+snd_base_period_hi       = $1894  ; [3]
+snd_envelope_id          = $1897  ; [2] EnvelopePtrTable index, b7 = none (linear decay instead)
+snd_env_timer            = $1899  ; [2] frames left on the current envelope step
+snd_env_pos              = $189B  ; [2]
+snd_env_loop_count       = $189D  ; [2]
+snd_env_loop_pos         = $189F  ; [2]
+snd_release_point        = $18A1  ; [2] release starts when snd_note_timer drops below this
+snd_release_fraction     = $18A3  ; [2] release point = note length * n / 16
+snd_release_rate         = $18A5  ; [2] frames per release step
+snd_release_timer        = $18A7  ; [2]
+snd_period_lo_shadow     = $18A9  ; [2] last SQx_LO written
+snd_vibrato_delay        = $18AB  ; [2]
+snd_vibrato_timer        = $18AD  ; [2] $FF = vibrato table ended
+snd_vibrato_depth        = $18AF  ; [2]
+snd_vibrato_id           = $18B1  ; [2] EnvelopePtrTable index for the pitch table ($EB arg - $50)
+snd_vibrato_pos          = $18B3  ; [2]
+snd_vibrato_loop_pos     = $18B5  ; [2]
+snd_vibrato_loop_count   = $18B7  ; [2]
+snd_duty_switch          = $18B9  ; [2] $E9: hi nibble alternate duty, b0 at note start, b1 at release, b2-3 fixed release volume
+snd_echo_ctrl            = $18BB  ; [2] $EC: b7 off, lo nibble delay, b4 double rate, b6 fill history
+snd_echo_index           = $18BD  ; [2] 0-3 ring position
+snd_release_atten        = $18BF  ; [2] subtracted from envelope volume during release (max $0F)
+snd_echo_period_lo       = $18C1  ; [8] 4-entry period history per square channel
+snd_echo_period_hi       = $18C9  ; [8]
+snd_drum_sound           = $18CB  ; PlayDrumSound temp
 sound_request            = $18CD  ; $FF none, $FE stop all, else a sound id (cleared to $FF when started)
 PPUCTRL                  = $2000
 PPUMASK                  = $2001

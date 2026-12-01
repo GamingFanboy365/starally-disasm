@@ -57,7 +57,7 @@ lab CECB     SpawnFormation        ; common tail of the spawn opcodes ($2D/$2E =
 lab CF12     CopyObjectTemplate    
 lab D0AF     CountObjectsByGroup   
 lab D104     FindFreeEnemySlot     
-lab D23C     ListFreeObjectSlots   ; -> $0970 list
+lab D23C     ListFreePlayerShotSlots ; -> $0970 list
 lab D408     AngleToVelocity       ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
 lab D46C     AddVelocityPair       
 lab D4DB     SetObjectVelocityFromAngle
@@ -94,7 +94,7 @@ lab 1D:891F  ChannelRegisterOffset
 lab 1D:87D3  WriteChannelRegisters 
 lab 1D:8804  WriteChannelPeriodHi  
 lab 1D:8C9D  ReadChannelDataPtr    
-lab 1D:8285  ApplyPitchSlide       
+lab 1D:8285  WriteChannelVolume
 
 # ---- VT03 engine (hand-named; equivalents of the UM6578 routines where noted) ----
 lab C000 SelectBank0               ; VT_PRG0 = $3C (bank $1C: master tables)
@@ -164,3 +164,279 @@ lab F037 Stage1Script
 lab F1CD Stage2Script
 lab F360 Stage3Script
 lab F504 Stage4Script
+
+# carried over from um6578 by tools/match.py
+lab 1C:8AE4  ObjUpdate_Default     ; object types with no behaviour of their own
+lab DA5C     ObjHit_Explode        ; most object types: sound $11, turn into an explosion (type $21)
+lab 1D:8B14  SetFillCursorY        
+lab CE98     ScriptOp2A_WaitBossDefeated
+lab D112     ScriptOp20_ToggleScript; unused
+lab D130     ScriptOp23_ScrollSpeed
+lab D153     ScriptOp2C_Repeat     
+lab D179     ScriptOp2D_EndRepeat  
+lab D3BD     RunObjectPhaseJob     
+lab D4F6     ComputeVelocity_Table 
+lab D7CA     CollideShotsWithObjects
+lab D7E4     CollideShotsWithObjects_Next
+lab D853     KillAllObjects        
+lab D87A     DamageObject          ; subtract a hit point ($0730,x); at zero award points and run the hit handler
+lab D8AB     RunObjectHitHandler   ; jmp through the per-type table at $D923
+lab D8E8     CollidePlayerWithObjects
+lab D95A     PlayerHit             ; unless invincible: sound $12, flag the player as hit
+lab D981     PlayerHit_Dispatch    
+lab DAF5     DropItem              ; spawns an item capsule (type $26) where the enemy died
+lab DB0E     InitItemCapsule       
+lab DB74     FlagBossHit           ; when a boss is up, start palette flash effect 3
+lab DD44     FireAimedShot         ; enemy fires at the player using ComputeVelocity
+lab E44C     NameEntryInput        ; d-pad and buttons during name entry
+lab E594     InitNameEntry         
+lab E5B9     CopyScoreToEntry      
+lab E692     InitNameEntryB        
+lab E78F     DrawBlankName         
+lab E7A1     DrawRankingScore      
+lab E7D3     DrawLetter            ; letter -> two tiles from LetterTilesTop/Bottom
+
+# ---- jump/pointer tables named by pattern (same structure as UM6578) ----
+lab 1C:807B PlayerStateTable
+lab 1C:811C WeaponFireTable
+lab 1C:8321 PlayerSteerTable
+lab 1C:8534 PlayerShotTable
+lab 1C:896D EnemyShotTable
+lab 1C:8A90 ObjectHandlerTable          ; 41 object types
+lab 1C:94A5 PlayerSpriteSets
+lab 1C:950B ObjectSpriteSets
+lab 1C:95F0 EnemyShotSpriteSets
+lab C6D0 PaletteEffectTable
+lab CF71 SpawnPatternTable
+lab D3D0 ObjectPhaseJobTable
+lab D997 PlayerHitTable
+lab D9EE ObjectHitTable
+lab DAC6 ExplosionTable
+lab DCDB ModuleDispatchA
+lab DCEC ModuleTableA
+lab E056 ModuleDispatchB
+lab E067 ModuleTableB
+lab E318 ModuleDispatchC
+lab E329 ModuleTableC
+lab E4A9 ModuleDispatchD
+lab E4BA ModuleTableD
+lab E885 TitleChoiceTable
+lab EE5B NameEntryLetterTable
+lab EF40 RankingTable
+lab EFA2 RankingTableB
+names 1C:807B PlayerState{i}
+names 1C:811C FireWeapon{i}
+names 1C:8321 PlayerSteer{i}
+names 1C:8534 PlayerShotType{i}_Update
+names 1C:896D EnemyShotType{i}_Update
+names 1C:8A90 ObjType{i:02X}_Update
+names 1C:8E90 ObjType0C_Phase{i}
+names 1C:8EE2 ObjType0D_Phase{i}
+names 1C:8FD2 ObjType0E_Phase{i}
+names 1C:90F9 ObjType0F_Phase{i}
+names 1C:923D ObjType10_Phase{i}
+names 1C:94A5 PlayerSpriteSet{i} sub=PlayerSpriteSet{i}_Frame{j}
+names 1C:950B ObjType{i:02X}_Frames sub=ObjType{i:02X}_Frame{j}
+names 1C:95F0 EnemyShotType{i}_Frames sub=EnemyShotType{i}_Frame{j}
+names C6D0 PaletteEffect{i}
+names CBB9 ScriptOp{i:02X}_Handler
+names CF71 SpawnPattern{i}
+names D3D0 ObjectPhaseJob{i}
+names D997 PlayerHit_Case{i}
+names D9EE ObjType{i:02X}_Hit
+names DAC6 Explosion_Case{i}
+names DCEC ModuleA{i}
+names E067 ModuleB{i}
+names E18D ModuleObjCase{i}
+names E1B2 ModuleObjAnim{i}
+names E329 ModuleC{i}
+names E3AE TitleObjCase{i}
+names E436 ModuleObjSprites{i} sub=ModuleObjSprites{i}_Frame{j}
+names E4BA ModuleD{i}
+names E552 TitleObjCaseB{i}
+names E885 TitleChoice{i}
+names EE5B NameEntryLetterCase{i}
+names EF40 RankingCase{i}
+names EFA2 RankingCaseB{i}
+ram 0550 obj_type
+ram 0730 obj_phase
+ram 7C20 eshot_type
+
+# merged from vt03_bank_1E_names.txt
+lab C010 RunModule                     ; = UM6578 $C000: load module $44 (palette, VRAM list, CHR bank list), call its init then main through pushed return addresses
+lab C0AA LoadPaletteFromPtr1A          ; palette data at ($1A) -> $0300 buffer (entry used by LoadStagePalette)
+lab C12E CopyPaletteEntry              ; 2 bytes from ($1A)+$1E -> ($1C)+$1F and ($1C)+$1F+$80
+lab C17F GameMain                      ; = UM6578 $C0B4: status bar, InitGame, per-stage setup, game loop, then ending/ranking modules
+lab C2DE CalcMapRowPtr                 ; ($1A) = map row for fill position (map width $66 * screen $0407 + fill_x hi)
+lab C309 BuildMetatileRow              ; 16 metatiles -> 4 tile rows $0430/$0440/$0450/$0460 + attribute bits in $0470
+lab C3DE StopScrolling                 ; UpdateScroll exit: remaining scroll distance is 0 -> scroll_speed = 0
+lab C474 BuildRowAbove                 ; = UM6578 $C4C9: fill_y = scroll_y
+lab C47E SetFillCursorXAndBuildRow     ; = UM6578 $C4D3: fill_x = scroll_x, build the row, queue the upload ($0425)
+lab C59C NMI_UploadRowIfQueued_Done    ; rts
+lab C5B5 RowVRAMAddrTable              ; words $2000,$2040,...: nametable address of each 16-pixel row
+lab C5B6 RowVRAMAddrTable_Hi
+lab C5D3 CalcRowVRAMAddr               ; $0427/$0428 = RowVRAMAddrTable[$0406 >> 4]
+lab C5E9 CalcRowAttrAddr               ; $0429/$042A = $23C0 + ($0406 >> 5) * 8
+lab C600 UpdatePPUScroll               ; nametable bit of $0A from scroll_x, vertical scroll $0B from scroll_y
+lab C607 CalcFillRowPosition           ; fill_y / 240 -> $0406 (row within screen), $0407 (screen); $042C = attribute nibble mask
+lab C639 CalcScrollYInScreen           ; $0B = scroll_y mod 240 (PPUSCROLL value), $041A = scroll_y & $F0
+lab C658 ClearNametableXBit            ; $0A &= $FE
+lab C65F SetNametableFromScrollX       ; $0A bit 0 = scroll_x hi bit 0
+lab C684 CheckPause_Done               ; rts
+lab C729 InitLivesAndStatusBar         ; lives for 1P/2P, then build score/lives buffers for the status bar
+lab CB8D ScriptTick_Waiting            ; dec script_wait
+lab CB8F ScriptTick_Done               ; rts
+lab CDB9 SpawnSingleObject             ; = UM6578 $CC8A: boss flag $6819, palette from block, one object in slot $1F
+lab CDCB LoadObjectPalette             ; = UM6578 $CCB0: colour pairs from the block into $0311-$0316/$0391-$0396 (+ copy at $7E01/$7E11)
+lab CFDE AllocateObjects_Fail          ; rts with carry set
+lab D00E UsePalette1                   ; = UM6578 $CFB8: block colours into sprite palette 1 ($0315-$0317/$0395-$0397), $34 = 1
+lab D0CF PaletteMatches_No             ; clc / rts
+lab D103 FindFreeEnemySlot_None        ; rts
+lab D16F ScriptRepeat_Finished         ; repeat count exhausted: pop level, skip the end opcode
+lab D18B ScriptSkipA                   ; = UM6578 $D13D: script_ptr += A
+lab D254 StartGameOverDelay            ; last life lost: enemy-shot slot 0 becomes type 8, a 128-frame timer that ends the game
+lab D487 ComputeVelocity_Speed4        ; (never used) VelocityTable entry * 4
+lab D4AE ComputeVelocity_Speed8        ; (never used) VelocityTable entry * 8
+lab D52F VelocityTableX_Lo             ; 16-bit components, interleaved lo/hi, indexed by direction*2
+lab D530 VelocityTableX_Hi
+lab D56F VelocityTableY_Lo
+lab D570 VelocityTableY_Hi
+lab D66F AngleTableX_Lo                ; AngleToVelocity tables
+lab D670 AngleTableX_Hi
+lab D6AF AngleTableY_Lo
+lab D6B0 AngleTableY_Hi
+lab D870 RemovePlayerShot              ; = UM6578 $D724: clears $0480,y/$0490,y
+lab D879 DamageObject_Done             ; rts
+lab D8AA RunObjectHitHandler_Done      ; rts
+lab DAD6 ExplosionDrop                 ; = UM6578 $DA0B: per-stage mask ANDed with the kill-count high byte; 0 -> DropItem
+lab DBEC CollidePlayerWithShots        ; = UM6578 $DB1D: enemy shots ($7C00 slots) vs player
+lab DC56 EnemyShotHitboxW              ; indexed by eshot_type, + 8 for the player
+lab DC5F EnemyShotHitboxH              
+lab DC68 ArmStatusBarIRQ               ; from NMI: if $6812, timer latch $C7 + reload, then $4103/$4104 disable/enable
+lab DD43 StageTimer0_Done              ; rts after leftover UM6578 stage-timer bytes (unreferenced); ObjType20 jumps here
+lab DD63 FindFreeShotSlot              ; = UM6578 $DCA8: free enemy-shot slot from $8C down -> Y
+lab DD8C SetShotVelocity               ; = UM6578 $DCD1: $25-$28 -> shot velocity $7D20/$7D40/$7CA0/$7CC0,y
+lab DDC4 ObjectHitboxW                 ; by obj_type
+lab DDC5 ObjectHitboxH
+lab E000 SetPrgBank                    ; A = bank -> $40 and VT_PRG0
+lab E091 InitTitleObject               ; title object X: type X, position from TitleObjectPositions
+lab E0B9 TitleObjectPositions          ; y/x pairs for the five title objects
+lab E0ED UploadRankingTable            ; = UM6578 $E8DC: RAM $6000 (+$181 bytes) -> PPU $2100
+lab E109 SpawnRankingCursor            ; = UM6578 $E697: name entry active -> object type 5 in slot 0 as the cursor
+lab E17C ModuleObjDispatch             ; NMI of module 1: jump through ModuleObjCaseTable[module]
+lab E18D ModuleObjCaseTable
+lab E1B2 ModuleObjAnimTable            ; by cursor row: upload that ranking row's name letters
+lab E34D UpdateTitleCursor             ; slot 0: Start ends the title, d-pad/Select move the cursor
+lab E392 ShowSelectedTitleItem         ; objects 1-4: only the one at the cursor (obj_phase) stays active
+lab E39D SetTitleItemActive            ; Y = item: $B1,y = $80 if Y = obj_phase, else 0
+lab E3AE TitleCursorMoveTable          ; by (joy_pressed >> 2) & 3
+lab E406 DrawTitleObject               ; bank $38, then DrawModuleObject
+lab E40B DrawModuleObject              ; obj_type/frame -> ModuleObjSpriteTable -> DrawMetaspriteFromTable
+lab E436 ModuleObjSpriteTable          ; per object type: list of metasprite numbers
+lab E4A8 NameEntryPressA               ; (empty)
+lab E4DB NameEntryNoAction             ; (empty) d-pad and Select during name entry
+lab E4DC PlayCursorSound               ; sound $14
+lab E4F7 UpdateNameEntryCursor         ; module 1, slot 0: confirm/change letters, redraw the ranking
+lab E513 NameEntryConfirmLetter        ; A: store letter, cursor right; after 3 letters the cursor is removed
+lab E53B NameEntryChangeLetter         ; dispatch on (joy_pressed >> 2) & 3
+lab E552 NameLetterChangeTable
+lab E56D StoreNameLetter               ; ($42)[obj_phase] = letter $06F0
+lab E58B DrawNameEntryCursor           ; bank $39, then DrawModuleObject
+lab E5E2 CopyP2ScoreToEntry            ; = UM6578 $E868
+lab E5F1 InitRankingTable              ; = UM6578 $E877: first time only, DefaultRanking -> $6400; then LoadRankingTemplate
+lab E610 DefaultRanking                ; seven default entries: 3 letters, 7 score digits ("ZXH")
+lab E656 LoadRankingTemplate           ; bank $39 $8104 -> RAM $6000 ($182 bytes) via CopyBytesAddBrightness
+lab E6E8 BeginNameEntry                ; ($42) = the new entry, cursor y, $7F04 = 1
+lab E723 DrawRanking                   ; = UM6578 $E99D: 7 rows from $6400 into the $6008 screen buffer
+lab E770 DrawRankingName               ; = UM6578 $E9E7
+lab E7FE RankingDigitTilesTop          ; per digit: top tile / bottom tile pair (read by DrawLetter)
+lab E7FF RankingDigitTilesBottom
+lab E814 DrawNameLetter                ; letter X -> LetterTilesTop/Bottom into ($16)+Y and +$20
+lab E835 LetterTilesTop                ; per letter A-Z
+lab E84F LetterTilesBottom
+lab E869 HandleTitleChoice             ; = UM6578 $ED2A: deactivate title objects, dispatch TitleChoiceTable[obj_phase]
+lab E8DE UpdateStatusBar               ; NMI of the game module: upload score and lives lines
+lab E8E5 UploadScores
+lab E8F5 UploadLives
+lab E905 UploadScoreP2                 ; $0158-$015F -> PPU $2C54 (stack-pointer copy)
+lab E939 UploadScoreP1                 ; $0150-$0157 -> PPU $2C42
+lab E96D UploadLivesP2                 ; $0148-$014F -> PPU $2C37
+lab E9A1 UploadLivesP1                 ; $0140-$0147 -> PPU $2C25
+lab E9D5 BuildStatusBar                ; = UM6578 $E04D: score/lives tile buffers at $0140-$015F
+lab EA04 BuildScoreP1                  ; score_p1 digits -> $0150
+lab EA1B BuildScoreP2                  ; score_p2 digits -> $0158
+lab EA32 BuildLivesP1                  ; one ship tile ($43) per life -> $0140
+lab EA6B BuildLivesP2                  ; -> $0148
+lab EAA6 DigitTiles                    ; digit -> status bar tile
+lab EAB0 InitStatusBar                 ; clear the buffers, draw the 1P or 2P status bar into nametable $2C00
+lab EAC0 StatusBarTiles1P              ; 160 tiles (5 rows)
+lab EB60 StatusBarAttributes           ; 24 bytes at $2FC0
+lab EB78 StatusBarTiles2P              ; 160 tiles (5 rows)
+lab EC18 DrawStatusBar1P
+lab EC2F DrawStatusBarAttributes
+lab EC47 DrawStatusBar2P
+lab EC61 InitStatusBarBuffers
+lab EC7F InitStatusBarBuffers2P
+lab EC98 StatusBarInitTiles            ; 8 tiles copied into the lives buffers
+lab ECA0 ResetMain                     ; after Reset: hardware init, clear RAM, keep multicart values $01FD-$01FF, then the title loop
+lab ED82 CallSoundDriver               ; = UM6578 $E5D6: bank $1D, jsr $8CB5, restore bank
+lab EDB4 IRQ_StatusBarSplit            ; timer IRQ: show nametable $2400 with scroll 0 for the status bar
+lab EDE4 SortRankingTable              ; bubble sort of the $6400 entries by score
+lab EE46 NameEntryLetterDispatch       ; = UM6578 $EDF7: swap two ranking entries (case by entry size)
+lab EF2B RankingDispatch               ; = UM6578 $EEDC: score of entry ($10) -> $7F07
+lab EF8D RankingDispatchB              ; = UM6578 $EF3E: score of entry ($12) -> $7F0E
+lab EFE3 CompareScoreWithRanking       ; = UM6578 $EF94: carry set if $7F07.. > $7F0E..
+lab F6E3 ExitValue_Spare               ; table read by ExitToMenu (pushed, left on the stack)
+lab F6E4 ExitValue_2018                ; -> VT_CHR_HIGH
+lab F6E5 ExitValue_201A                ; -> VT_CHR_OUTER
+lab F6E6 ExitValue_PRG                 ; -> $410A, -2/-3/-4 -> $4109/$4108/$4107
+lab F6E7 ExitValue_410B                ; -> VT_PRGSIZE
+lab F6E8 ExitValue_4100                ; -> VT_OUTERBANK
+lab F6E9 ExitToMenu                    ; EXIT / game over: reset hardware, run ExitTrampoline from $0100, jmp ($FFFC) in the new bank
+lab F757 ExitTrampoline                ; scrambled code copied to $0100: bank/CHR registers from the stack, then jmp ($FFFC)
+lab F783 ClearOAM                      ; = UM6578 $F7AA: all sprites Y=$F8, then OAM DMA
+lab F79D BlackOutPalette               ; $0300-$037F = $0F, $0380-$03FF = 0, upload
+lab F7D5 DrawMetaspriteFromTable       ; $50 = metasprite number in the bank's $8000 pointer table
+lab F7EA DrawMetasprite_Done           ; rts
+lab F8A8 HideRemainingSprites_Done     ; rts
+lab F94E FadeIn                        ; = UM6578 $F91F position; instant on VT03: WaitVBlank + UploadPalette
+lab F955 FadeOut                       ; = UM6578 $F982 position; instant on VT03: BlackOutPalette
+lab F973 CopyBytesToVRAM               ; ($1A) -> PPU ($1C/$1D), $1E/$1F+1 bytes
+lab F9B6 IncPtr1A                      ; = UM6578 $FA11
+lab F9BD IncPtr1C                      ; = UM6578 $FA18
+lab F9C4 FillBytesAtPtr1C              ; X -> ($1C), $1E/$1F+1 bytes
+lab F9DC IncPtr16
+lab F9EA RunVRAMCopyList_Done          ; rts
+lab F9EB RunVRAMCopyList               ; ($16) = [src.w dst.w len-1.w]... $FF; each -> CopyBytesToVRAM
+lab FA27 RunCHRBankList_SetBKPage      ; $FF ends the list: VT_CHR_HIGH = $6F01 | $08
+lab FA30 RunCHRBankList_ClearBKPage    ; $FE ends the list: VT_CHR_HIGH = $6F01 & $F7
+lab FA39 RunCHRBankList                ; ($16) = [reg value]... -> $2016/$2017/$2012-$2015 + base ($6F02 shifted)
+lab FA7F CHRBankRegTable               ; addresses $2016,$2017,$2012-$2015
+lab FA80 CHRBankRegTable_Hi
+lab FA8B UploadPalette                 ; video DMA page $03 -> $3F00 palette; NTSC ($4119) shifted by one byte + $3FFF written by hand
+lab FBB7 Divide32By16                  ; $70-$73 / $74/$75 -> quotient $70-$73, remainder $78/$79
+ram 000A ppuctrl_shadow
+ram 000B scroll_y_ppu                  ; scroll_y mod 240, written to PPUSCROLL
+ram 0400 fill_x                        ; 16-bit
+ram 0402 fill_y                        ; 16-bit
+ram 0424 scroll_speed
+ram 0425 row_upload_queued
+ram 0450 row_buf_c                     ; bottom-left tiles of the metatile row
+ram 0460 row_buf_d                     ; bottom-right tiles
+ram 0470 attr_row_buf                  ; 8 attribute bytes for the row
+ram 6812 split_irq_enabled
+ram 6816 frame_ready                   ; main loop sets 1, NMI does the frame work and clears it
+ram 681B two_players
+ram 681C cur_player
+ram 6826 score_p1                      ; 8 digits
+ram 682E score_p2
+ram 6400 ranking_table                 ; 7 entries of 10 bytes (3 letters, 7 digits)
+ram 6F00 videoctrl_shadow
+ram 6F01 chr_high_shadow
+ram 6F02 chr_bank_base
+ram 6F10 joy_held                      ; per player
+ram 6F12 joy_pressed                   ; per player
+ram 6F14 joy_prev                      ; per player
+ram 77CD sound_request
+ram 7F04 name_entry_active
+ram 7F15 ranking_initialized

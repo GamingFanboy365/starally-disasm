@@ -1,9 +1,20 @@
 ; generated from symbols.txt (RAM, registers)
 .ifndef SYMBOLS_INC
 SYMBOLS_INC = 1
+ppuctrl_shadow           = $000A
+scroll_y_ppu             = $000B  ; scroll_y mod 240, written to PPUSCROLL
 row_dma_buf              = $0100  ; 64 bytes, DMAed to the nametable
+fill_x                   = $0400  ; 16-bit
+fill_y                   = $0402  ; 16-bit
+scroll_speed             = $0424
+row_upload_queued        = $0425
 row_buf_a                = $0430
 row_buf_b                = $0440
+row_buf_c                = $0450  ; bottom-left tiles of the metatile row
+row_buf_d                = $0460  ; bottom-right tiles
+attr_row_buf             = $0470  ; 8 attribute bytes for the row
+obj_type                 = $0550
+obj_phase                = $0730
 PPUCTRL                  = $2000
 PPUMASK                  = $2001
 PPUSTATUS                = $2002
@@ -58,5 +69,22 @@ VT_PRG2                  = $4109
 VT_PRG3                  = $410A
 VT_PRGSIZE               = $410B
 VT_ENCRYPT               = $4169  ; Jungletac: b0=1 disables opcode scrambling (never written)
+ranking_table            = $6400  ; 7 entries of 10 bytes (3 letters, 7 digits)
 lives                    = $6810  ; indexed by player
+split_irq_enabled        = $6812
+frame_ready              = $6816  ; main loop sets 1, NMI does the frame work and clears it
+two_players              = $681B
+cur_player               = $681C
+score_p1                 = $6826  ; 8 digits
+score_p2                 = $682E
+videoctrl_shadow         = $6F00
+chr_high_shadow          = $6F01
+chr_bank_base            = $6F02
+joy_held                 = $6F10  ; per player
+joy_pressed              = $6F12  ; per player
+joy_prev                 = $6F14  ; per player
+sound_request            = $77CD
+eshot_type               = $7C20
+name_entry_active        = $7F04
+ranking_initialized      = $7F15
 .endif

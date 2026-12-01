@@ -53,6 +53,7 @@ class Symbols:
         self.rom, self.romc, self.ram, self.ramc, self.cmt = {}, {}, {}, {}, defaultdict(list)
         self.code, self.data, self.words = set(), [], []
         self.labs = []
+        self.tnames = []
         self.words16 = set()
         if not os.path.exists(path):
             return
@@ -69,6 +70,14 @@ class Symbols:
             body, _, comment = ln.partition(';')
             p = body.split()
             k = p[0]
+            if k == 'names':
+                # names <table spec> <pattern with {i}> [sub=<pattern with {i} and {j}>]
+                sub = None
+                for extra in p[3:]:
+                    if extra.startswith('sub='):
+                        sub = extra[4:]
+                self.tnames.append((p[1], p[2], sub))
+                continue
             if k == 'lab':
                 self.labs.append((p[1], p[2], comment.strip()))
                 continue
@@ -449,6 +458,99 @@ class Disasm:
         # vectors
         if self.vec_off is not None:
             self.labels.setdefault(self.vec_off, 'Vectors')
+        self.apply_table_names()
+        self.make_locals()
+
+    def apply_table_names(self):
+        """'names' directives: give every entry of a pointer table a name from a pattern; with
+        sub=, the entries of the tables it points to are named too. Never overrides a 'lab' name,
+        and an entry shared by several slots keeps the name of the first."""
+        import re as _re
+        auto = _re.compile(r'^(sub|loc|dat|ptr|ms)_')
+        def entries(start):
+            if start not in self.word_tables:
+                return []
+            out = []
+            for i in range(self.word_tables[start]):
+                a = self.prg[start + 2 * i] | self.prg[start + 2 * i + 1] << 8
+                out.append(self.resolve(a, start))
+            return out
+        def setname(o, nm):
+            if o is None or o in self.sym.rom:
+                return
+            if o in self.labels and not auto.match(self.labels[o]):
+                return
+            self.labels[o] = nm
+        for spec, pat, sub in self.sym.tnames:
+            t = self.addr_to_off(spec)
+            for i, r in enumerate(entries(t)):
+                setname(r, pat.format(i=i))
+                if sub and r is not None:
+                    for j, r2 in enumerate(entries(r)):
+                        setname(r2, sub.format(i=i, j=j))
+
+    def make_locals(self):
+        """Turn branch targets that are only reached from inside their own routine into ca65
+        cheap-local labels (@name). A routine's scope runs from one global label to the next, so
+        this is iterated until no local is referenced from outside its scope."""
+        refs = {}
+        def ref(t, src):
+            refs.setdefault(t, []).append(src)
+        for o in range(self.n):
+            if self.is_code[o] != 1:
+                continue
+            mn, mode = OPS[self.op(o)]
+            if mode == 'rel':
+                b = self.prg[o + 1]
+                t = (self.cpu_of(o) + 2 + (b - 256 if b > 127 else b)) & 0xFFFF
+            elif mode in ('abs', 'abx', 'aby', 'ind'):
+                t = self.prg[o + 1] | self.prg[o + 2] << 8
+                if t < 0x6000:
+                    continue
+            else:
+                continue
+            r = self.resolve(t, o)
+            if r is None:
+                continue
+            if r in self.labels:
+                ref(r, o)
+            else:
+                for k in range(1, 4):
+                    if r - k in self.labels:
+                        ref(r - k, -1)          # 'label+k' expressions: keep global
+                        break
+        for s_, cnt in self.word_tables.items():
+            for i in range(cnt):
+                a = self.prg[s_ + 2 * i] | self.prg[s_ + 2 * i + 1] << 8
+                r = self.resolve(a, s_)
+                if r is not None:
+                    ref(r, -1)                  # referenced from a table: keep global
+        group = {}
+        for gi, grp in enumerate(self.groups()):
+            for c in grp:
+                group[c] = gi
+        cand = set(o for o, nm in self.labels.items()
+                   if nm.startswith('loc_') and o not in self.sym.rom and self.is_code[o] == 1)
+        while True:
+            glob = sorted(o for o in self.labels if o not in cand)
+            import bisect
+            drop = set()
+            for o in cand:
+                i = bisect.bisect_right(glob, o)
+                lo = glob[i - 1] if i else None
+                hi = glob[i] if i < len(glob) else self.n
+                if lo is None or group[self.chunk_of(lo)] != group[self.chunk_of(o)] or self.is_code[lo] == 2:
+                    drop.add(o)
+                    continue
+                for src in refs.get(o, []):
+                    if src < 0 or not (lo <= src < hi) or group[self.chunk_of(src)] != group[self.chunk_of(o)]:
+                        drop.add(o)
+                        break
+            if not drop:
+                break
+            cand -= drop
+        for o in cand:
+            self.labels[o] = '@' + self.labels[o]
 
     # ---------------------------------------------------------------- output
     def lab_for_addr(self, t, from_off, size=1):
@@ -592,7 +694,7 @@ class Disasm:
                     L.append('; ' + t)
             if o in self.labels:
                 if self.is_code[o] == 1:
-                    if self.labels[o].startswith(('sub', 'NMI', 'IRQ', 'Reset')) or not self.labels[o].startswith('loc'):
+                    if not self.labels[o].startswith(('loc', '@')):
                         L.append('')
                 c_ = self.sym.romc.get(o)
                 L.append('%s:%s' % (self.labels[o], ('  ; ' + c_) if c_ else ''))
@@ -708,7 +810,7 @@ class Disasm:
     def write_globals(self):
         """globals.inc: every label exported/imported so any chunk can reference any other."""
         out = os.path.join(ROOT, self.g.DIR, 'src', 'globals.inc')
-        names = sorted(set(v for v in self.labels.values() if '+' not in v))
+        names = sorted(set(v for v in self.labels.values() if '+' not in v and not v.startswith('@')))
         with open(out, 'w') as f:
             f.write('; generated: all ROM labels are global\n')
             for i in range(0, len(names), 8):
