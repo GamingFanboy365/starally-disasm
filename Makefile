@@ -51,6 +51,12 @@ $(PORT_ROM): build/port/src/objects.mk build/port/gfx/title.bin port/platform/pl
 
 port: $(PORT_ROM)
 
+# patches against the original UM6578 dump (so the port can be shared without the ROM)
+build/port/starally_mmc3.bps: $(PORT_ROM) tools/mkpatch.py
+	$(PY) tools/mkpatch.py baserom/starally_um6578.nes $(PORT_ROM) build/port/starally_mmc3
+
+patches: build/port/starally_mmc3.bps
+
 regen:
 	$(PY) tools/disasm.py um6578
 	$(PY) tools/disasm.py vt03
@@ -61,4 +67,4 @@ progress:
 clean:
 	$(RM) -r build
 
-.PHONY: all clean regen progress port $(GAMES)
+.PHONY: all clean regen progress port patches $(GAMES)

@@ -42,6 +42,7 @@ MMC3_IRQOFF   = $E000
 MMC3_IRQON    = $E001
 IRQ_LINE      = 209             ; the status bar starts on line 210 (as on the UM6578)
 
+HUD_PALETTE   = 10              ; UM6578 palette of the status bar font
 PPUCTRL_BASE  = $A0             ; NMI on, 8x16 sprites, BG patterns at $0000 (sprites: $1000,
                                 ; odd tile numbers -- so PPU A12 rises once a line for the MMC3 IRQ)
 
@@ -886,9 +887,7 @@ LoadSetKeep:
     bne @ha
     lda #1
     jsr RedrawShadows           ; the status bar always follows the set
-    jsr SprCacheFlush
-    lda #0
-    sta rec_next
+    jsr SprCacheFlush           ; (the sprite pattern records stay: they do not depend on the set)
     jsr BuildNesPalette
     lda #1
     sta pal_dirty
@@ -1687,7 +1686,6 @@ SetCellSlot:
     rts
 
 SlotFill:  .byte $00, $55, $AA, $FF
-HUD_PALETTE = 10
 SlotShift: .byte $00, $00, $00, $00,  $01, $04, $10, $40,  $02, $08, $20, $80,  $03, $0C, $30, $C0
 
 QuadMask:  .byte $03, $0C, $30, $C0

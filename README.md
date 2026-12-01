@@ -40,12 +40,18 @@ tools/
   match.py              carries routine names from one version to the other
   scramble.py           VT03 opcode encryption (post-link)
   extract_assets.py     graphics/palettes/metasprites/maps -> PNG + JSON
+  port_build.py         UM6578 sources + port/patches.txt -> NES port sources
+  port_gfx.py           UM6578 screens/stages -> NES graphics sets
+  mkpatch.py            BPS/IPS patches
+port/
+  patches.txt           what the NES port changes in the game code
+  platform/platform.s   the MMC3 platform layer
 docs/
   hardware/             UM6578 and VT03 notes
   game/                 engine internals (modules, stage scripts, objects, sprites)
   wiki/                 MediaWiki-style articles about the game
   unused.md             unused content found so far
-  port.md               plan for an NES (MMC3) port
+  port.md               the NES (MMC3) port: how it works
 ```
 
 ## How the disassembly is produced
@@ -94,6 +100,13 @@ Completion is measured by `tools/progress.py` (`make progress` refreshes this ta
 * **Overall** — the mean of the five. "100%" means every byte explained and every label named;
   comments and documentation come on top of that.
 
-Both versions rebuild byte-identically. The NES port is planned, see [docs/port.md](docs/port.md).
+Both versions rebuild byte-identically.
+
+## NES port
+
+`make port` builds `build/port/starally_mmc3.nes`: the UM6578 game running on a standard NES
+cartridge (MMC3, mapper 4, CHR-RAM) — title, menus, music, all four stages, status bar,
+ranking. `make patches` makes `.bps`/`.ips` patches against the UM6578 dump. It is the original
+game code plus a platform layer; see [docs/port.md](docs/port.md).
 
 ROM images and the (GPL) emulator are not included. This repository is CC0.
