@@ -45,6 +45,25 @@ work RAM — see below).
 be re-drawn). **Memory layout ideas come from VT03**, which already relocated the game state
 from UM6578's extended RAM into `$6000-$7FFF` — the same move the port needs.
 
+## Milestones
+
+1. **Screen viewer — done.** `make port` builds `build/port/starally_mmc3_viewer.nes`, a standard
+   iNES mapper-4 (MMC3) ROM, 32 KiB PRG + 32 KiB CHR-ROM, that shows the title, ranking and
+   ending screens converted automatically from the UM6578 data by `tools/port_convert.py`
+   (Start/A/Select cycles). It proves the graphics pipeline:
+   * two-byte UM6578 nametables -> one-byte NES nametables + attribute tables;
+   * up to 12 UM6578 palettes -> 4 NES palettes (chosen to minimise colour error per 16x16 cell;
+     tiles are re-coloured for their cell's palette);
+   * tiles gathered from many 4 KiB CHR pages into one 256-tile pattern table;
+   * the ending (290 tiles) is split at scanline 128 with the MMC3 IRQ switching the background
+     CHR banks, Gun Nac style.
+   Known compromises: the greyed-out menu items come out purple and the small green planet yellow
+   (the palette chooser picks the 4 palettes covering the most screen area); tuning the chooser
+   or hand-editing those cells will fix them.
+2. Title screen running the real title code (cursor sprite, menu input) on an MMC3 platform layer.
+3. Stage 1 playable: map streaming and metatiles converted, sprites, player and enemies.
+4. All stages, sound driver on the 2A03, ranking and name entry.
+
 ## Measurements
 
 `tools/port_analyze.py` read emulator dumps taken once a second through a complete UM6578

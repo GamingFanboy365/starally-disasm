@@ -31,6 +31,19 @@ build/$(1):
 endef
 $(foreach g,$(GAMES),$(eval $(call GAME_rules,$(g))))
 
+# ---- NES (MMC3) port ----
+PORT_GFX := port/gfx/title.chr port/gfx/ranking.chr port/gfx/ending.chr
+
+$(PORT_GFX): tools/port_convert.py baserom/starally_um6578.nes
+	$(PY) tools/port_convert.py
+
+build/port/starally_mmc3_viewer.nes: port/src/viewer.s port/viewer.cfg $(PORT_GFX)
+	mkdir -p build/port
+	$(CA65) -g --bin-include-dir port -o build/port/viewer.o port/src/viewer.s
+	$(LD65) -C port/viewer.cfg -o $@ build/port/viewer.o
+
+port: build/port/starally_mmc3_viewer.nes
+
 regen:
 	$(PY) tools/disasm.py um6578
 	$(PY) tools/disasm.py vt03
@@ -41,4 +54,4 @@ progress:
 clean:
 	$(RM) -r build
 
-.PHONY: all clean regen progress $(GAMES)
+.PHONY: all clean regen progress port $(GAMES)

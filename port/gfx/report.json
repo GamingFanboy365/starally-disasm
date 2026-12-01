@@ -1,0 +1,33 @@
+{
+ "title": {
+  "tiles": [
+   255
+  ],
+  "split_row": null,
+  "palettes_on_um6578": 10,
+  "cells_recoloured": 76,
+  "cells": 240,
+  "colour_error": 13111591
+ },
+ "ranking": {
+  "tiles": [
+   189
+  ],
+  "split_row": null,
+  "palettes_on_um6578": 8,
+  "cells_recoloured": 92,
+  "cells": 240,
+  "colour_error": 15214154
+ },
+ "ending": {
+  "tiles": [
+   187,
+   103
+  ],
+  "split_row": 16,
+  "palettes_on_um6578": 12,
+  "cells_recoloured": 45,
+  "cells": 240,
+  "colour_error": 27348858
+ }
+}
