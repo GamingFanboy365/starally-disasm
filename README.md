@@ -27,7 +27,7 @@ encryption (sources are plain 6502; see [docs/hardware/vt03.md](docs/hardware/vt
 
 ```
 um6578/, vt03/        per-version sources
-  src/bank_XX.s         one file per bank (fixed engine bank = bank_02 / bank_1E)
+  src/bank_XX.s         one file per bank (fixed engine bank = bank_04 on UM6578, bank_1E on VT03)
   src/symbols.inc       generated register/RAM names
   gfx/                  binary graphics pieces .incbin'ed by the sources
   symbols.txt           THE place for names and comments (feeds the generator)

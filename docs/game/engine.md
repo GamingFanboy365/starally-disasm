@@ -104,7 +104,7 @@ timer and then calls `ScriptStep`, which dispatches through `ScriptOpTable` (49 
 | others | | wait, loop, call/return, scroll control — being documented |
 
 Script data is stored in the fixed area as well as in the stage banks — for instance the
-first kilobyte at `$F000` is script bytes, not code (see `bank_02.s`).
+first kilobyte at `$F000` is script bytes, not code (see `bank_04.s`).
 
 ## Sprites
 

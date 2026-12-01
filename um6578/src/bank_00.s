@@ -2047,7 +2047,7 @@ loc_00_8FF5:
 
 ; ROM chunk $01  file offset $01010-$0200F  mapped at $9000-$9FFF
 ; switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)
-; coverage: 1345 code bytes (1325 seen executing), 2098 data bytes read, 0 gfx, 653 never touched
+; coverage: 1394 code bytes (1325 seen executing), 2098 data bytes read, 0 gfx, 604 never touched
 
 	jmp loc_01_9006             ; $9000
 loc_01_9003:
@@ -2580,9 +2580,25 @@ loc_01_9414:
 	adc $26                     ; $9420
 	sta $2A                     ; $9422
 	rts                         ; $9424
-	.byte $85, $34, $BD, $D0, $08, $85, $2D, $BD, $50, $08, $85, $2E, $BD, $30, $09, $85; $9425 unread
-	.byte $2F, $20, $94, $93, $F0, $09, $18, $7D, $30, $09, $9D, $30, $09, $18, $60, $38; $9435 unread
-	.byte $60                                                     ; $9445 unread
+
+Unref_01_9425:
+	sta $34                     ; $9425  ; (not seen executing)
+	lda $08D0,x                 ; $9427  ; (not seen executing)
+	sta $2D                     ; $942A  ; (not seen executing)
+	lda $0850,x                 ; $942C  ; (not seen executing)
+	sta $2E                     ; $942F  ; (not seen executing)
+	lda $0930,x                 ; $9431  ; (not seen executing)
+	sta $2F                     ; $9434  ; (not seen executing)
+	jsr sub_01_9394             ; $9436  ; (not seen executing)
+	beq loc_01_9444             ; $9439  ; (not seen executing)
+	clc                         ; $943B  ; (not seen executing)
+	adc $0930,x                 ; $943C  ; (not seen executing)
+	sta $0930,x                 ; $943F  ; (not seen executing)
+	clc                         ; $9442  ; (not seen executing)
+	rts                         ; $9443  ; (not seen executing)
+loc_01_9444:
+	sec                         ; $9444  ; (not seen executing)
+	rts                         ; $9445  ; (not seen executing)
 
 sub_01_9446:
 	sty $D1                     ; $9446
@@ -2606,7 +2622,18 @@ loc_01_945C:
 	sta $25                     ; $9462
 	ldy $D1                     ; $9464
 	rts                         ; $9466
-	.byte $BD, $90, $07, $18, $69, $08, $29, $7F, $4A, $4A, $4A, $4A, $9D, $F0, $05, $60; $9467 unread
+
+Unref_01_9467:
+	lda $0790,x                 ; $9467  ; (not seen executing)
+	clc                         ; $946A  ; (not seen executing)
+	adc #$08                    ; $946B  ; (not seen executing)
+	and #$7F                    ; $946D  ; (not seen executing)
+	lsr a                       ; $946F  ; (not seen executing)
+	lsr a                       ; $9470  ; (not seen executing)
+	lsr a                       ; $9471  ; (not seen executing)
+	lsr a                       ; $9472  ; (not seen executing)
+	sta $05F0,x                 ; $9473  ; (not seen executing)
+	rts                         ; $9476  ; (not seen executing)
 	.byte $BD, $90, $07, $18, $69, $04, $29, $7F, $4A, $4A, $4A, $9D, $F0, $05, $60, $BD; $9477 unread
 	.byte $90, $07, $18, $69, $04, $29, $7F, $4A, $4A, $4A, $09, $10, $9D, $F0, $05, $60; $9487 unread
 	.byte $BD, $90, $07, $18, $69, $02, $29, $3F, $4A, $4A, $9D, $F0, $05, $60; $9497 unread

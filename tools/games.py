@@ -7,8 +7,10 @@ class UM6578:
     SHA1 = 'f92ba1fb15f819e8676d2e1a02bc19234da85716'
     HEADER_NOTE = 'NES 2.0, mapper 405 (UMC UM6578), 128K PRG-ROM, 32K CHR-RAM'
     CHUNK = 0x1000                  # the UM6578 banks PRG in 4K units ($4040-$4047)
-    FIXED = [2, 3, 4, 5, 6, 7]      # $A000-$FFFF never switched by the game
-    FORCE_BASE = {c: 0x8000 + c * 0x1000 for c in range(2, 8)}
+    # $C000-$FFFF is the fixed engine. ROM $02000-$03FFF is also visible at $A000-$BFFF, but the
+    # game only ever uses it paged into $8000 (it is the sound driver's 8K bank, assembled for $8000).
+    FIXED = [4, 5, 6, 7]
+    FORCE_BASE = {2: 0x8000, 3: 0x9000, 4: 0xC000, 5: 0xD000, 6: 0xE000, 7: 0xF000}
     CHR_CHUNKS = set()
     PRG_AT_6000 = False
     # what a data byte is, judged by the address of the instruction that read it
@@ -25,7 +27,7 @@ class UM6578:
     @staticmethod
     def GROUPS(d):
         # 8K pairs paged together at $8000/$9000, and the fixed $A000-$FFFF block
-        return [[c, c + 1] for c in range(8, 32, 2)] + [[0, 1], [2, 3, 4, 5, 6, 7]]
+        return [[c, c + 1] for c in range(0, 4, 2)] + [[c, c + 1] for c in range(8, 32, 2)] + [[4, 5, 6, 7]]
 
     @staticmethod
     def decode_op(b):
@@ -63,7 +65,9 @@ class UM6578:
     @staticmethod
     def chunk_note(d, c):
         if c in UM6578.FIXED:
-            return 'fixed bank (4K slot $%X000 is never switched)' % (0x8 + c)
+            return 'fixed engine bank (4K slot $%X000 is never switched)' % (0x8 + c)
+        if c in (2, 3):
+            return 'sound driver bank: paged into $8000-$9FFF (also visible, unused, at $A000-$BFFF)'
         if d.kind[c] == 'fill':
             return 'unused padding'
         return 'switchable 4K bank (paged into $8000-$9FFF through $4040/$4041)'

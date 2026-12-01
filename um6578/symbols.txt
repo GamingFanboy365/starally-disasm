@@ -107,3 +107,25 @@ lab 00:8A2B DrawObjectSprite       ; tile/attr offsets from per-palette tables, 
 ram 00B0 obj_active                ; 32 slots, bit 7 = active
 ram 05D0 obj_type                  ; 32 slots
 ram 0091 obj_start                 ; rotating first slot for UpdateObjects
+
+# never referenced by anything, but decodes as code (tools/find_unused.py) -- see docs/unused.md
+code 01425
+rom 01425 Unref_01_9425
+code 01467
+rom 01467 Unref_01_9467
+code 02141
+rom 02141 Unref_02_8141
+code 023DC
+rom 023DC Unref_02_83DC
+code 0250C
+rom 0250C Unref_02_850C
+code 02831
+rom 02831 Unref_02_8831
+code 02A78
+rom 02A78 Unref_02_8A78
+code 04E75
+rom 04E75 Unref_CE75
+code 05150
+rom 05150 Unref_D150
+code 07AD6
+rom 07AD6 Unref_FAD6
