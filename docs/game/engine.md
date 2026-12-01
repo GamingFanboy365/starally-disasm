@@ -94,14 +94,35 @@ Enemy waves, scroll speed, palette changes, graphics streaming and stage changes
 driven by a bytecode script at `script_ptr` (`$84`). `ScriptTick` (`$C840`) counts down a wait
 timer and then calls `ScriptStep`, which dispatches through `ScriptOpTable` (49 entries):
 
-| Opcode | Handler | Meaning (so far) |
-|--------|---------|------------------|
-| `$00-$11`, `$16-$1F` | `$C8CB-$CAE4` | spawn an enemy formation: each handler points `$2D/$2E` at a parameter block right after itself and jumps to the spawner (`$CE68`). `$12-$15` reuse the handlers of `$01/$02/$04/$05`, `$16-$1F` all use `$00`. |
-| `$26` | `$CCF5` | change stage: `stage` = arg, reload header, map, palette |
-| `$27` | `$CD10` | queue DMA list *arg* from the stage's DMA-list table |
-| `$28` | `$CD2D` | copy `$0300` → `$0340` (apply palette) |
-| `$2E` | `$D147` | no-op (skip one byte) |
-| others | | wait, loop, call/return, scroll control — being documented |
+The whole game is **one script** at `$EFE8-$F6B6` (`GameScript`): all four `StageScriptTable`
+entries point at it and the script switches stages itself. Each stage ends the same way —
+spawn the boss, `wait_flag` until `boss_defeated` is set, clear objects, black out, stop the
+music, `change_stage`. A full decoded listing is in [script.md](script.md)
+(`tools/dump_script.py`); the opcodes are:
+
+| Opcode | Length | Meaning |
+|--------|--------|---------|
+| `$00-$0C` | 3 | spawn a formation; 16-bit mask of positions (`$05`, `$0A` unused) |
+| `$0D-$10` | 1 | spawn the boss of stage 1-4 (`SpawnBoss1-4`) |
+| `$11` | 2 | spawn with one argument |
+| `$12-$1F` | 3 | aliases of `$01/$02/$04/$05` and `$00` (unused) |
+| `$21` | 2 | tick rate: one command every arg+1 frames |
+| `$23` | 2 | scroll speed (runs of identical `$23` are used as waits) |
+| `$25` | 1 | black out |
+| `$26` | 2 | change stage |
+| `$27` | 2 | stream graphics (DMA list from the stage's table, next NMI) |
+| `$28` | 1 | apply palette |
+| `$29` | 1 | clear all objects |
+| `$2A` | 1 | wait for `boss_defeated` |
+| `$2B` | 1 | toggle the mid-screen timer IRQ |
+| `$2C` / `$2D` | 2 / 1 | repeat N … end |
+| `$2E` | 1 | nop |
+| `$2F` | 1 | game cleared (ends the game loop) |
+| `$30` | 2 | sound request |
+| `$20`, `$22`, `$24` | 1 / 2 / 1 | toggle script / extra wait / halt — never used |
+
+Opcode lengths were checked against the code/data log (which bytes the interpreter fetched as
+opcodes during the play-throughs).
 
 Script data is stored in the fixed area as well as in the stage banks — for instance the
 first kilobyte at `$F000` is script bytes, not code (see `bank_04.s`).

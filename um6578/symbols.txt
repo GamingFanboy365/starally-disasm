@@ -82,13 +82,13 @@ ram 0040 cur_bank
 ram 0044 module                 ; 0 title, 1/2 other screens (see docs/game/engine.md)
 ram 0045 module_bank
 ram 0055 spr_count
-ram 0056 spr_x                  ; 16-bit
-ram 0058 spr_y                  ; 16-bit
+ram16 0056 spr_x
+ram16 0058 spr_y
 ram 005E oam_index
 ram 005F oam_rotation
 ram 0060 scroll_x
 ram 0062 scroll_y
-ram 0084 script_ptr             ; 16-bit
+ram16 0084 script_ptr
 ram 00DF ppuctrl_shadow
 ram 0300 palette_src            ; 64 bytes
 ram 0340 palette_buf            ; 64 bytes, DMAed to UM_PALETTE each NMI
@@ -197,8 +197,8 @@ ram 0047 joy_held               ; per player (x = player)
 ram 0049 joy_pressed            ; newly pressed this frame, per player
 ram 004B joy_prev
 ram 008D stage_bank
-ram 0400 fill_x                 ; 16-bit map cursor for row/column building
-ram 0402 fill_y                 ; 16-bit
+ram16 0400 fill_x               ; map cursor for row/column building
+ram16 0402 fill_y
 ram 0424 scroll_speed
 ram 0440 row_buffer             ; 64 bytes: one nametable row (32 two-byte entries)
 ram 099E cur_player
@@ -328,3 +328,13 @@ lab DA9A FindFreeEnemySlotY
 lab CCF5 ScriptOpChangeStage      ; opcode $26: stage = arg, reload header/map/palette/scroll
 lab CD10 ScriptOpQueueGfx         ; opcode $27: queue DMA list arg from the stage's table
 lab CD2D ScriptOpApplyPalette     ; opcode $28: palette_src -> palette_buf
+lab CA03 SpawnBoss1               ; script opcode $0D
+lab CA6C SpawnBoss2               ; script opcode $0E
+lab CA94 SpawnBoss3               ; script opcode $0F
+lab CABC SpawnBoss4               ; script opcode $10
+lab CAE4 ScriptOpSpawnArg         ; opcode $11 (one argument byte)
+lab EFE8 GameScript               ; the whole game's stage script (tools/dump_script.py)
+ram 099A boss_defeated            ; set when a boss dies; script opcode $2A waits for it
+ram 098B script_tick_mask
+ram 0089 script_wait
+ram 0086 script_enabled

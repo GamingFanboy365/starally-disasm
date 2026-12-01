@@ -501,7 +501,7 @@ loc_00_83D2:
 loc_00_83D3:
 	lda #$00                    ; $83D3
 	sta $098E                   ; $83D5
-	sta $86                     ; $83D8
+	sta script_enabled          ; $83D8
 	jsr sub_D707                ; $83DA
 	jsr sub_D206                ; $83DD
 loc_00_83E0:

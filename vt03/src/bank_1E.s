@@ -5,7 +5,7 @@
 
 ; ROM chunk $1E  file offset $3C010-$3E00F  mapped at $C000-$DFFF
 ; fixed bank
-; coverage: 5674 code bytes (5247 seen executing), 1042 data bytes read, 0 gfx, 1474 never touched
+; coverage: 5674 code bytes (5261 seen executing), 1042 data bytes read, 0 gfx, 1474 never touched
 
 
 SelectBank0:  ; VT_PRG0 = $3C (bank $1C: master tables)
@@ -293,8 +293,8 @@ loc_C22A:
 	lda #$01                    ; $C22A
 	sta $44                     ; $C22C
 	jsr sub_C010                ; $C22E
-	lda $681B                   ; $C231  ; (not seen executing)
-	beq loc_C24D                ; $C234  ; (not seen executing)
+	lda $681B                   ; $C231
+	beq loc_C24D                ; $C234
 	lda $681C                   ; $C236  ; (not seen executing)
 	cmp #$00                    ; $C239  ; (not seen executing)
 	bne loc_C24D                ; $C23B  ; (not seen executing)
@@ -305,9 +305,9 @@ loc_C22A:
 	sta $680D                   ; $C247  ; (not seen executing)
 	jmp loc_C192                ; $C24A  ; (not seen executing)
 loc_C24D:
-	lda #$00                    ; $C24D  ; (not seen executing)
-	sta PPUCTRL                 ; $C24F  ; (not seen executing)
-	jmp loc_F6E9                ; $C252  ; (not seen executing)
+	lda #$00                    ; $C24D
+	sta PPUCTRL                 ; $C24F
+	jmp loc_F6E9                ; $C252
 	.byte $60, $40, $74, $C6, $C5, $08, $85, $1A, $C5, $09, $85, $1B, $2C, $AA, $C0; $C255 unread
 
 LoadStagePalette:
@@ -922,7 +922,7 @@ InitLives1P:
 InitLives2P:
 	lda #$04                    ; $C720
 	sta lives                   ; $C722
-	sta lives+1                 ; $C725
+	sta $6811                   ; $C725
 	rts                         ; $C728
 
 sub_C729:
@@ -1026,10 +1026,10 @@ BuildRowDMABuffer:  ; interleave the two 32-tile rows at $0430/$0440 into $0100
 	lda row_buf_a               ; $C7E0
 	sta row_dma_buf             ; $C7E3
 	lda row_buf_b               ; $C7E6
-	sta row_dma_buf+1           ; $C7E9
-	lda row_buf_a+1             ; $C7EC
+	sta $0101                   ; $C7E9
+	lda $0431                   ; $C7EC
 	sta $0102                   ; $C7EF
-	lda row_buf_b+1             ; $C7F2
+	lda $0441                   ; $C7F2
 	sta $0103                   ; $C7F5
 	lda $0432                   ; $C7F8
 	sta $0104                   ; $C7FB
@@ -4598,7 +4598,7 @@ loc_EA62:
 	jmp loc_EA5D                ; $EA68
 
 sub_EA6B:
-	lda lives+1                 ; $EA6B
+	lda $6811                   ; $EA6B
 	and #$80                    ; $EA6E
 	beq loc_EA7F                ; $EA70
 loc_EA72:
@@ -4611,7 +4611,7 @@ loc_EA74:
 	bne loc_EA74                ; $EA7C  ; (not seen executing)
 	rts                         ; $EA7E  ; (not seen executing)
 loc_EA7F:
-	lda lives+1                 ; $EA7F
+	lda $6811                   ; $EA7F
 	cmp #$00                    ; $EA82
 	bne loc_EA89                ; $EA84
 	jmp loc_EA72                ; $EA86  ; (not seen executing)
@@ -4621,7 +4621,7 @@ loc_EA8B:
 	lda #$43                    ; $EA8B
 	sta $0148,y                 ; $EA8D
 	iny                         ; $EA90
-	cpy lives+1                 ; $EA91
+	cpy $6811                   ; $EA91
 	bne loc_EA8B                ; $EA94
 loc_EA96:
 	cpy #$08                    ; $EA96

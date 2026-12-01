@@ -259,7 +259,7 @@ loc_C1E0:
 	jmp loc_C1E0                ; $C202
 loc_C205:
 	lda #$01                    ; $C205
-	sta scroll_speed+1          ; $C207
+	sta $0425                   ; $C207
 	jsr NMI_UploadRow           ; $C20A
 	jsr WaitVBlank              ; $C20D
 	dec $0408                   ; $C210
@@ -600,10 +600,10 @@ loc_C471:
 	rts                         ; $C471
 
 NMI_UploadRow:  ; DMA the 64-byte row buffer $0440 to the nametable
-	lda scroll_speed+1          ; $C472
+	lda $0425                   ; $C472
 	beq loc_C471                ; $C475
 	lda #$00                    ; $C477
-	sta scroll_speed+1          ; $C479
+	sta $0425                   ; $C479
 	lda #$40                    ; $C47C
 	sta UM_DMASRC_LO            ; $C47E
 	lda #$04                    ; $C481
@@ -656,7 +656,7 @@ loc_C4D3:
 	rts                         ; $C4E0
 loc_C4E1:
 	lda #$01                    ; $C4E1
-	sta scroll_speed+1          ; $C4E3
+	sta $0425                   ; $C4E3
 	rts                         ; $C4E6
 
 BuildRowBuffer:  ; 32 entries -> $0440
@@ -704,7 +704,7 @@ StoreRowEntry:
 	lda $0418                   ; $C538
 	sta row_buffer,x            ; $C53B
 	lda $0419                   ; $C53E
-	sta row_buffer+1,x          ; $C541
+	sta $0441,x                 ; $C541
 	rts                         ; $C544
 
 SelectMapBank:
@@ -800,7 +800,7 @@ InitGame:  ; lives = 4, clears score state, enables IRQs
 	lda #$00                    ; $C5DA
 	sta stage                   ; $C5DC
 	sta scroll_speed            ; $C5DE
-	sta cur_player+1            ; $C5E1
+	sta $099F                   ; $C5E1
 	lda #$7F                    ; $C5E4
 	sta UM_IRQMASK              ; $C5E6
 	cli                         ; $C5E9
@@ -888,7 +888,7 @@ StartObjectGfxDMA:
 loc_C67B:
 	lda #$00                    ; $C67B
 	sta $0995                   ; $C67D
-	lda dma_queued+1            ; $C680
+	lda $0997                   ; $C680
 	cmp #$01                    ; $C683
 	bne loc_C694                ; $C685
 	lda $3E                     ; $C687
@@ -910,7 +910,7 @@ sub_C69D:
 	sta UM_DMASRC_LO            ; $C69F
 	lda #$00                    ; $C6A2
 	sta UM_DMADST_LO            ; $C6A4
-	lda dma_queued+1            ; $C6A7
+	lda $0997                   ; $C6A7
 	asl a                       ; $C6AA
 	asl a                       ; $C6AB
 	sta UM_DMADST_HI            ; $C6AC
@@ -1032,12 +1032,12 @@ InitStageScript:  ; script_ptr = StageScriptTable[stage]
 	ldx #$00                    ; $C77B
 	stx $87                     ; $C77D
 	stx $88                     ; $C77F
-	stx $89                     ; $C781
+	stx script_wait             ; $C781
 	stx $3A                     ; $C783
 	inx                         ; $C785
-	stx $86                     ; $C786
+	stx script_enabled          ; $C786
 	lda #$00                    ; $C788
-	sta frame_counter+1         ; $C78A
+	sta boss_defeated           ; $C78A
 	lda #$00                    ; $C78D
 	sta $3D                     ; $C78F
 	lda #$01                    ; $C791
@@ -1123,20 +1123,20 @@ RunDMAListPtr16:
 	rts                         ; $C82C
 	.byte $06, $00, $80, $00, $00, $FF, $07, $FF, $07, $00, $80, $00, $08, $FF, $07, $FF; $C82D read dmalist
 loc_C83D:
-	dec $89                     ; $C83D  ; (not seen executing)
+	dec script_wait             ; $C83D  ; (not seen executing)
 loc_C83F:
 	rts                         ; $C83F
 
 ScriptTick:  ; stage script: runs one command when the wait counter expires
-	lda $86                     ; $C840
+	lda script_enabled          ; $C840
 	beq loc_C83F                ; $C842
 	lda paused                  ; $C844
 	bne loc_C83F                ; $C846
 	inc $87                     ; $C848
 	lda $87                     ; $C84A
-	and $098B                   ; $C84C
+	and script_tick_mask        ; $C84C
 	bne loc_C83F                ; $C84F
-	lda $89                     ; $C851
+	lda script_wait             ; $C851
 	bne loc_C83D                ; $C853
 
 ScriptStep:  ; fetch opcode at ($84), dispatch through ScriptOpTable
@@ -1152,8 +1152,8 @@ ScriptStep:  ; fetch opcode at ($84), dispatch through ScriptOpTable
 	jmp ($0025)                 ; $C866
 ScriptOpTable:  ; 49 handlers: $00-$1F spawn enemy types, $20-$30 control
 	.word loc_C8CB, loc_C8E3, loc_C8FB, loc_C913, loc_C92B, loc_C943, loc_C95B, loc_C973
-	.word loc_C98B, loc_C9A3, loc_C9BB, loc_C9D3, loc_C9EB, loc_CA03, loc_CA6C, loc_CA94
-	.word loc_CABC, loc_CAE4, loc_C8E3, loc_C8FB, loc_C92B, loc_C943, loc_C8CB, loc_C8CB
+	.word loc_C98B, loc_C9A3, loc_C9BB, loc_C9D3, loc_C9EB, SpawnBoss1, SpawnBoss2, SpawnBoss3
+	.word SpawnBoss4, ScriptOpSpawnArg, loc_C8E3, loc_C8FB, loc_C92B, loc_C943, loc_C8CB, loc_C8CB
 	.word loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB, loc_C8CB
 	.word loc_D0C7, loc_D0D2, loc_D0DC, loc_D0E5, loc_D104, loc_CCDA, ScriptOpChangeStage, ScriptOpQueueGfx
 	.word ScriptOpApplyPalette, loc_CD3F, loc_CD45, loc_CE20, loc_D105, loc_D12B, ScriptSkip1, loc_D0FC
@@ -1249,7 +1249,8 @@ loc_C9EB:
 	sta $2D                     ; $C9F1
 	jmp SpawnFormation          ; $C9F3
 	.byte $03, $30, $10, $15, $80, $80, $0C, $00, $02, $00, $00, $01, $12; $C9F6 read script
-loc_CA03:
+
+SpawnBoss1:  ; script opcode $0D
 	lda #$CA                    ; $CA03
 	sta $2E                     ; $CA05
 	lda #$5C                    ; $CA07
@@ -1289,7 +1290,8 @@ loc_CA03:
 	.byte $04, $17, $27, $38, $11, $22, $3C                       ; $CA5C read script
 	.byte $00                                                     ; $CA63 unread
 	.byte $80, $0D, $00, $00, $00, $00, $7F, $43                  ; $CA64 read script
-loc_CA6C:
+
+SpawnBoss2:  ; script opcode $0E
 	lda #$CA                    ; $CA6C
 	sta $2E                     ; $CA6E
 	lda #$84                    ; $CA70
@@ -1303,7 +1305,8 @@ loc_CA6C:
 	.byte $05, $14, $24, $30, $16, $27, $38                       ; $CA84 read script
 	.byte $00                                                     ; $CA8B unread
 	.byte $80, $0E, $00, $00, $00, $00, $7F, $43                  ; $CA8C read script
-loc_CA94:
+
+SpawnBoss3:  ; script opcode $0F
 	lda #$CA                    ; $CA94
 	sta $2E                     ; $CA96
 	lda #$AC                    ; $CA98
@@ -1317,7 +1320,8 @@ loc_CA94:
 	.byte $06, $2D, $10, $30, $1C, $21, $3C                       ; $CAAC read script
 	.byte $00                                                     ; $CAB3 unread
 	.byte $80, $0F, $00, $00, $00, $00, $7F, $43                  ; $CAB4 read script
-loc_CABC:
+
+SpawnBoss4:  ; script opcode $10
 	lda #$CA                    ; $CABC
 	sta $2E                     ; $CABE
 	lda #$D4                    ; $CAC0
@@ -1331,7 +1335,8 @@ loc_CABC:
 	.byte $07, $1C, $2B, $3B, $06, $27, $38                       ; $CAD4 read script
 	.byte $00                                                     ; $CADB unread
 	.byte $80, $10, $00, $00, $00, $00, $7F, $43                  ; $CADC read script
-loc_CAE4:
+
+ScriptOpSpawnArg:  ; opcode $11 (one argument byte)
 	lda #$6B                    ; $CAE4
 	sta $2D                     ; $CAE6
 	lda #$CC                    ; $CAE8
@@ -1415,7 +1420,7 @@ sub_CC9B:
 	ldy #$01                    ; $CC9B
 	sty $0995                   ; $CC9D
 	ldy #$00                    ; $CCA0
-	sty dma_queued+1            ; $CCA2
+	sty $0997                   ; $CCA2
 	ldy #$00                    ; $CCA5
 	lda ($2D),y                 ; $CCA7
 	sta $3D                     ; $CCA9
@@ -1503,10 +1508,10 @@ loc_CD3F:
 	jsr sub_D707                ; $CD3F
 	jmp ScriptSkip1             ; $CD42
 loc_CD45:
-	lda frame_counter+1         ; $CD45
+	lda boss_defeated           ; $CD45
 	beq loc_CD52                ; $CD48
 	lda #$00                    ; $CD4A
-	sta frame_counter+1         ; $CD4C
+	sta boss_defeated           ; $CD4C
 	jmp ScriptSkip1             ; $CD4F
 loc_CD52:
 	rts                         ; $CD52
@@ -1524,10 +1529,10 @@ loc_CD52:
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CE03 unread
 	.byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00; $CE13 unread
 loc_CE20:
-	lda cur_player+1            ; $CE20
+	lda $099F                   ; $CE20
 	eor #$01                    ; $CE23
-	sta cur_player+1            ; $CE25
-	lda cur_player+1            ; $CE28
+	sta $099F                   ; $CE25
+	lda $099F                   ; $CE28
 	beq loc_CE3A                ; $CE2B
 	lda #$E6                    ; $CE2D
 	sta $09A1                   ; $CE2F
@@ -1751,7 +1756,7 @@ loc_CFA7:
 	bpl loc_CF92                ; $CFA8
 	ldy #$01                    ; $CFAA
 	sty $0995                   ; $CFAC
-	sty dma_queued+1            ; $CFAF
+	sty $0997                   ; $CFAF
 	ldy #$00                    ; $CFB2
 	lda ($2D),y                 ; $CFB4
 	sta $3E                     ; $CFB6
@@ -1790,7 +1795,7 @@ loc_CFE6:
 	ldy #$01                    ; $CFE9
 	sty $0995                   ; $CFEB
 	ldy #$00                    ; $CFEE
-	sty dma_queued+1            ; $CFF0
+	sty $0997                   ; $CFF0
 	ldy #$00                    ; $CFF3
 	lda ($2D),y                 ; $CFF5
 	sta $3D                     ; $CFF7
@@ -1917,7 +1922,7 @@ PaletteMatches:  ; compare 3 palette bytes of a parameter block with palette_buf
 	bne loc_D09C                ; $D0A5
 	iny                         ; $D0A7
 	lda ($2D),y                 ; $D0A8
-	cmp palette_buf+1,x         ; $D0AA
+	cmp $0341,x                 ; $D0AA
 	bne loc_D09C                ; $D0AD
 	iny                         ; $D0AF
 	lda ($2D),y                 ; $D0B0
@@ -1939,19 +1944,19 @@ loc_D0C4:
 	stx $8A                     ; $D0C4
 	rts                         ; $D0C6
 loc_D0C7:
-	lda $86                     ; $D0C7  ; (not seen executing)
+	lda script_enabled          ; $D0C7  ; (not seen executing)
 	eor #$01                    ; $D0C9  ; (not seen executing)
-	sta $86                     ; $D0CB  ; (not seen executing)
+	sta script_enabled          ; $D0CB  ; (not seen executing)
 	lda #$01                    ; $D0CD  ; (not seen executing)
 	jmp ScriptSkipA             ; $D0CF  ; (not seen executing)
 loc_D0D2:
 	lda (script_ptr),y          ; $D0D2
-	sta $098B                   ; $D0D4
+	sta script_tick_mask        ; $D0D4
 	lda #$02                    ; $D0D7
 	jmp ScriptSkipA             ; $D0D9
 loc_D0DC:
 	lda (script_ptr),y          ; $D0DC  ; (not seen executing)
-	sta $89                     ; $D0DE  ; (not seen executing)
+	sta script_wait             ; $D0DE  ; (not seen executing)
 	lda #$02                    ; $D0E0  ; (not seen executing)
 	jmp ScriptSkipA             ; $D0E2  ; (not seen executing)
 loc_D0E5:
@@ -2732,7 +2737,7 @@ loc_D97F:
 	lda #$00                    ; $D97F
 	sta $099B                   ; $D981
 	lda #$01                    ; $D984
-	sta frame_counter+1         ; $D986
+	sta boss_defeated           ; $D986
 	lsr $CD                     ; $D989
 	lsr $CE                     ; $D98B
 	jsr sub_D991                ; $D98D
@@ -2915,12 +2920,12 @@ loc_DAD3:
 	lda $26                     ; $DAD5  ; (not seen executing)
 loc_DAD7:
 	clc                         ; $DAD7  ; (not seen executing)
-	adc score_p2+1,x            ; $DAD8  ; (not seen executing)
-	sta score_p2+1,x            ; $DADB  ; (not seen executing)
+	adc $1209,x                 ; $DAD8  ; (not seen executing)
+	sta $1209,x                 ; $DADB  ; (not seen executing)
 	cmp #$0A                    ; $DADE  ; (not seen executing)
 	bcc loc_DAF6                ; $DAE0  ; (not seen executing)
 	sbc #$0A                    ; $DAE2  ; (not seen executing)
-	sta score_p2+1,x            ; $DAE4  ; (not seen executing)
+	sta $1209,x                 ; $DAE4  ; (not seen executing)
 	lda #$01                    ; $DAE7  ; (not seen executing)
 	inx                         ; $DAE9  ; (not seen executing)
 	cpx #$07                    ; $DAEA  ; (not seen executing)
@@ -2940,12 +2945,12 @@ AddScoreDigits:  ; BCD-style add into the 7 score digits, with carry
 	lda $26                     ; $DAFB
 loc_DAFD:
 	clc                         ; $DAFD
-	adc score_p1+1,x            ; $DAFE
-	sta score_p1+1,x            ; $DB01
+	adc $1201,x                 ; $DAFE
+	sta $1201,x                 ; $DB01
 	cmp #$0A                    ; $DB04
 	bcc loc_DB1C                ; $DB06
 	sbc #$0A                    ; $DB08
-	sta score_p1+1,x            ; $DB0A
+	sta $1201,x                 ; $DB0A
 	lda #$01                    ; $DB0D
 	inx                         ; $DB0F
 	cpx #$07                    ; $DB10
@@ -4896,6 +4901,7 @@ loc_EFDC:
 loc_EFE6:
 	clc                         ; $EFE6
 	rts                         ; $EFE7
+GameScript:  ; the whole game's stage script (tools/dump_script.py)
 	.byte $30, $FE, $30, $01, $21, $03, $11, $80, $23, $01, $2C, $20, $2E, $2D, $2C, $04; $EFE8 read script
 	.byte $2E, $2D, $11, $00, $23, $01, $23, $01                  ; $EFF8 read script
 

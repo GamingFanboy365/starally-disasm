@@ -456,7 +456,7 @@ class Disasm:
         if t < 0x6000 or (0x6000 <= t < 0x8000 and not self.g.PRG_AT_6000):
             if t in self.sym.ram:
                 return self.sym.ram[t]
-            if t - 1 in self.sym.ram and self.g.word_ram(t - 1):
+            if t - 1 in self.sym.ram and self.g.word_ram(t - 1) and self.sym.ram[t - 1] in self.sym.words16:
                 return self.sym.ram[t - 1] + '+1'
             return None
         r = self.resolve(t, from_off)
