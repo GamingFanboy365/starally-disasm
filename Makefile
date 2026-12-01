@@ -35,7 +35,10 @@ regen:
 	$(PY) tools/disasm.py um6578
 	$(PY) tools/disasm.py vt03
 
+progress:
+	$(PY) tools/progress.py
+
 clean:
 	$(RM) -r build
 
-.PHONY: all clean regen $(GAMES)
+.PHONY: all clean regen progress $(GAMES)

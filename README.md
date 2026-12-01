@@ -69,11 +69,26 @@ regenerated (`make regen`) whenever coverage improves, without losing work. See
 
 ## Status
 
-* Both versions: byte-identical rebuild ✔
-* Code/data separation: driven by emulator coverage; see the `coverage:` line at the top of
-  each bank file for per-bank numbers.
-* Naming/commenting: in progress (engine core, module/stage loaders, script VM, sprite
-  renderer, DMA lists named so far).
-* NES port: planned, see [docs/port.md](docs/port.md).
+Completion is measured by `tools/progress.py` (`make progress` refreshes this table):
+
+<!-- PROGRESS:BEGIN -->
+| Version | Bytes identified | Code verified running | Labels named | Routines named | **Overall** |
+|---------|-----------------|-----------------------|--------------|----------------|-------------|
+| um6578 | 95.3% | 85.5% | 3.9% | 10.9% | **48.9%** `██████████░░░░░░░░░░` |
+| vt03 | 82.9% | 87.6% | 0.9% | 1.9% | **43.3%** `█████████░░░░░░░░░░░` |
+
+<sub>um6578: 87132/91427 bytes, 52/1330 labels, 30/276 subroutines</sub>  
+<sub>vt03: 112295/135392 bytes, 11/1198 labels, 5/268 subroutines</sub>  
+<!-- PROGRESS:END -->
+
+* **Bytes identified** — share of the ROM (padding — untouched runs of 256+ identical bytes — excluded) whose role is backed by
+  evidence: executed, read as data, used as graphics, or code reached from executed code.
+* **Code verified running** — share of the code that was actually seen executing.
+* **Labels named / Routines named** — share of labels / subroutines with a real name instead of
+  an automatic `sub_XXXX` / `loc_XXXX` / `dat_XXXX`.
+* **Overall** — the mean of the four. "100%" means every byte explained and every label named;
+  comments and documentation come on top of that.
+
+Both versions rebuild byte-identically. The NES port is planned, see [docs/port.md](docs/port.md).
 
 ROM images and the (GPL) emulator are not included. This repository is CC0.
