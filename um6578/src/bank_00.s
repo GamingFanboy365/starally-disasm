@@ -39,10 +39,10 @@ UpdatePlayer:  ; per player x: state player_state,x (0 = playing, 1 = dying/resp
 	asl a                       ; $806C
 	tay                         ; $806D
 	lda PlayerStateTable,y      ; $806E
-	sta $25                     ; $8071
+	sta tmp_ptr25               ; $8071
 	lda PlayerStateTable+1,y    ; $8073
-	sta $26                     ; $8076
-	jmp ($0025)                 ; $8078
+	sta tmp_ptr25+1             ; $8076
+	jmp (tmp_ptr25)             ; $8078
 PlayerStateTable:  ; jump table for UpdatePlayer: player_state 0 playing, 1 dying/respawning
 	.word PlayerState0, PlayerState1
 
@@ -60,9 +60,9 @@ PlayerState0:
 	asl a                       ; $8092
 	tax                         ; $8093
 	lda PlayerSteerXTable,x     ; $8094
-	sta $25                     ; $8097
+	sta tmp_ptr25               ; $8097
 	lda PlayerSteerXTable+1,x   ; $8099
-	sta $26                     ; $809C
+	sta tmp_ptr25+1             ; $809C
 	jsr JumpVia25               ; $809E
 	ldx cur_player              ; $80A1
 	lda joy_held,x              ; $80A4
@@ -72,9 +72,9 @@ PlayerState0:
 	asl a                       ; $80AA
 	tax                         ; $80AB
 	lda PlayerSteerYTable,x     ; $80AC
-	sta $25                     ; $80AF
+	sta tmp_ptr25               ; $80AF
 	lda PlayerSteerYTable+1,x   ; $80B1
-	sta $26                     ; $80B4
+	sta tmp_ptr25+1             ; $80B4
 	jsr JumpVia25               ; $80B6
 	ldx cur_player              ; $80B9
 	lda joy_pressed,x           ; $80BC
@@ -128,10 +128,10 @@ FirePlayerWeapon:  ; dispatch on weapon (5 weapon types)
 	asl a                       ; $8112
 	tay                         ; $8113
 	lda WeaponFireTable,y       ; $8114
-	sta $25                     ; $8117
+	sta tmp_ptr25               ; $8117
 	lda WeaponFireTable+1,y     ; $8119
-	sta $26                     ; $811C
-	jmp ($0025)                 ; $811E
+	sta tmp_ptr25+1             ; $811C
+	jmp (tmp_ptr25)             ; $811E
 WeaponFireTable:
 	.word FireWeapon0, FireWeapon1, FireWeapon2, FireWeapon3, FireWeapon4
 	.byte $04, $06, $03, $05, $05                                 ; $812B unread
@@ -156,9 +156,9 @@ FireWeapon0:
 	lda player_y                ; $8158
 	sta pshot_y,y               ; $815B
 	jsr Weapon0ShotVelocity     ; $815E
-	lda $25                     ; $8161
+	lda tmp_ptr25               ; $8161
 	sta pshot_dx,y              ; $8163
-	lda $26                     ; $8166
+	lda tmp_ptr25+1             ; $8166
 	sta pshot_dy,y              ; $8168
 	dex                         ; $816B
 	bne @loc_00_813F            ; $816C
@@ -175,15 +175,15 @@ Weapon0ShotVelocity:  ; -> $25 dx, $26 dy for shot x: level 0 straight up (0,-10
 	lda weapon_level            ; $8177
 	bne @loc_00_8184            ; $8179
 	lda #$00                    ; $817B
-	sta $25                     ; $817D
+	sta tmp_ptr25               ; $817D
 	lda #$F6                    ; $817F
-	sta $26                     ; $8181
+	sta tmp_ptr25+1             ; $8181
 	rts                         ; $8183
 @loc_00_8184:
 	lda Weapon0SpreadDX,x       ; $8184
-	sta $25                     ; $8187
+	sta tmp_ptr25               ; $8187
 	lda Weapon0SpreadDY,x       ; $8189
-	sta $26                     ; $818C
+	sta tmp_ptr25+1             ; $818C
 
 Weapon0SpreadDX:  ; indexed 1..5 (byte 0 is the rts): 0,+2,-2,+4,-4
 	rts                         ; $818E
@@ -198,7 +198,7 @@ FireWeapon1:
 	lda #$03                    ; $8199
 	jsr ListFreePlayerShotSlots ; $819B
 	bmi @loc_00_81DD            ; $819E
-	inc $95                     ; $81A0
+	inc weapon1_volleys         ; $81A0
 	ldy weapon_level            ; $81A2
 	ldx Weapon1ShotCount,y      ; $81A4
 @loc_00_81A7:
@@ -235,7 +235,7 @@ Weapon1ShotFrame:  ; pshot frame: level 2 -> $95 & 1 (seeking shot), else 4
 	lda weapon_level            ; $81E1
 	cmp #$02                    ; $81E3
 	bne @loc_00_81EC            ; $81E5
-	lda $95                     ; $81E7  ; (not seen executing)
+	lda weapon1_volleys         ; $81E7  ; (not seen executing)
 	and #$01                    ; $81E9  ; (not seen executing)
 	rts                         ; $81EB  ; (not seen executing)
 @loc_00_81EC:
@@ -245,7 +245,7 @@ Weapon1ShotFrame:  ; pshot frame: level 2 -> $95 & 1 (seeking shot), else 4
 Weapon1ShotOffsetX:  ; x offset from the ship: level 0 -> 0, else -7/+7 alternating with $95 per volley
 	lda weapon_level            ; $81EF
 	beq @loc_00_81FE            ; $81F1
-	lda $95                     ; $81F3  ; (not seen executing)
+	lda weapon1_volleys         ; $81F3  ; (not seen executing)
 	and #$01                    ; $81F5  ; (not seen executing)
 	bne @loc_00_81FC            ; $81F7  ; (not seen executing)
 	lda #$F9                    ; $81F9  ; (not seen executing)
@@ -278,8 +278,8 @@ FireWeapon4:
 	sta pshot_frame,y           ; $8223
 	lda #$00                    ; $8226
 	sta pshot_dx,y              ; $8228
-	sta $0540,y                 ; $822B
-	sta $0580,y                 ; $822E
+	sta pshot_dx_lo,y           ; $822B
+	sta pshot_dy_lo,y           ; $822E
 	lda #$F8                    ; $8231
 	sta pshot_dy,y              ; $8233
 	lda #$03                    ; $8236
@@ -310,11 +310,11 @@ FireWeapon2:
 	jsr Weapon2ShotOffset       ; $826D
 	lda player_x                ; $8270
 	clc                         ; $8273
-	adc $27                     ; $8274
+	adc tmp_ptr27               ; $8274
 	sta pshot_x,y               ; $8276
 	lda player_y                ; $8279
 	clc                         ; $827C
-	adc $29                     ; $827D
+	adc tmp29                   ; $827D
 	sta pshot_y,y               ; $827F
 	dex                         ; $8282
 	bne @loc_00_8253            ; $8283
@@ -328,15 +328,15 @@ Weapon2ShotOffset:  ; -> $27 x / $29 y offset of shot x in the formation (level 
 	cmp #$01                    ; $828B
 	beq @loc_00_829A            ; $828D
 	lda Weapon2OffsetX,x        ; $828F
-	sta $27                     ; $8292
+	sta tmp_ptr27               ; $8292
 	lda Weapon2OffsetY,x        ; $8294
-	sta $29                     ; $8297
+	sta tmp29                   ; $8297
 	rts                         ; $8299
 @loc_00_829A:
 	lda Weapon2Lv1OffsetX,x     ; $829A
-	sta $27                     ; $829D
+	sta tmp_ptr27               ; $829D
 	lda Weapon2Lv1OffsetY,x     ; $829F
-	sta $29                     ; $82A2
+	sta tmp29                   ; $82A2
 
 Weapon2OffsetX:  ; levels 0/2, indexed 1..4 (byte 0 is the rts): -8,+8,-16,+16
 	rts                         ; $82A4
@@ -500,11 +500,11 @@ PlayerState1:
 	bne @loc_00_83D2            ; $83BA
 	dec lives                   ; $83BC
 	bmi @loc_00_83D3            ; $83BF
-	lda $0989                   ; $83C1
+	lda point_items             ; $83C1
 	pha                         ; $83C4
 	jsr InitPlayers             ; $83C5
 	pla                         ; $83C8
-	sta $0989                   ; $83C9
+	sta point_items             ; $83C9
 	lda player_flags            ; $83CC
 	ora #$40                    ; $83CE
 	sta player_flags            ; $83D0
@@ -512,7 +512,7 @@ PlayerState1:
 	rts                         ; $83D2
 @loc_00_83D3:
 	lda #$00                    ; $83D3
-	sta $098E                   ; $83D5
+	sta play_active             ; $83D5
 	sta script_enabled          ; $83D8
 	jsr KillAllObjects          ; $83DA
 	jsr StartBossGfxDMA         ; $83DD
@@ -531,21 +531,21 @@ PlayerState1:
 @loc_00_83F0:
 	lda #$01                    ; $83F0
 	jsr RandomOffsetPair        ; $83F2
-	lda $25                     ; $83F5
+	lda tmp_ptr25               ; $83F5
 	clc                         ; $83F7
 	adc player_x                ; $83F8
 	sta pshot_x,y               ; $83FB
 	lda #$00                    ; $83FE
 	sta pshot_frame,y           ; $8400
 	sta pshot_timer,y           ; $8403
-	adc $26                     ; $8406
+	adc tmp_ptr25+1             ; $8406
 	bne @loc_00_8427            ; $8408
-	lda $27                     ; $840A
+	lda tmp_ptr27               ; $840A
 	clc                         ; $840C
 	adc player_y                ; $840D
 	sta pshot_y,y               ; $8410
 	lda #$00                    ; $8413
-	adc $28                     ; $8415
+	adc tmp_ptr27+1             ; $8415
 	bne @loc_00_8427            ; $8417
 	lda frame_tick              ; $8419
 	and #$01                    ; $841B
@@ -570,9 +570,9 @@ InitPlayers:
 	lda InitInvincibleTimer,x   ; $8440
 	sta invincible_timer,x      ; $8443
 	lda InitPlayer0988,x        ; $8446
-	sta $0988,x                 ; $8449
+	sta player_item_flag,x      ; $8449
 	lda InitPlayer0989,x        ; $844C
-	sta $0989,x                 ; $844F
+	sta point_items,x           ; $844F
 	lda #$80                    ; $8452
 	sta player_x                ; $8454
 	lda #$B0                    ; $8457
@@ -598,42 +598,42 @@ InitPlayer0989:  ; -> $0989 (point-item count, capped at $0F; kept across a deat
 	.byte $FF, $FF, $00, $20, $E8, $D7, $20, $94, $D3, $E6, $85   ; $8472 unread
 
 RandomOffsetPair:  ; random bytes from ($9D4F+rng),y each shifted right A+1 times -> signed $25/$26, $27/$28
-	sta $D0                     ; $847D
+	sta tmpd0                   ; $847D
 	lda #$4F                    ; $847F
 	clc                         ; $8481
 	adc rng_b                   ; $8482
-	sta $25                     ; $8484
+	sta tmp_ptr25               ; $8484
 	lda #$9D                    ; $8486
-	sta $26                     ; $8488
-	lda ($25),y                 ; $848A
-	sta $27                     ; $848C
+	sta tmp_ptr25+1             ; $8488
+	lda (tmp_ptr25),y           ; $848A
+	sta tmp_ptr27               ; $848C
 	lda #$4F                    ; $848E
 	clc                         ; $8490
 	adc rng_a                   ; $8491
-	sta $25                     ; $8493
-	lda ($25),y                 ; $8495
-	sta $25                     ; $8497
+	sta tmp_ptr25               ; $8493
+	lda (tmp_ptr25),y           ; $8495
+	sta tmp_ptr25               ; $8497
 	lda #$00                    ; $8499
-	sta $26                     ; $849B
-	sta $28                     ; $849D
+	sta tmp_ptr25+1             ; $849B
+	sta tmp_ptr27+1             ; $849D
 @loc_00_849F:
-	lda $25                     ; $849F
+	lda tmp_ptr25               ; $849F
 	cmp #$80                    ; $84A1
 	ror a                       ; $84A3
-	sta $25                     ; $84A4
-	lda $27                     ; $84A6
+	sta tmp_ptr25               ; $84A4
+	lda tmp_ptr27               ; $84A6
 	cmp #$80                    ; $84A8
 	ror a                       ; $84AA
-	sta $27                     ; $84AB
-	dec $D0                     ; $84AD
+	sta tmp_ptr27               ; $84AB
+	dec tmpd0                   ; $84AD
 	bpl @loc_00_849F            ; $84AF
-	lda $25                     ; $84B1
+	lda tmp_ptr25               ; $84B1
 	bpl @loc_00_84B7            ; $84B3
-	dec $26                     ; $84B5
+	dec tmp_ptr25+1             ; $84B5
 @loc_00_84B7:
-	lda $27                     ; $84B7
+	lda tmp_ptr27               ; $84B7
 	bpl @loc_00_84BD            ; $84B9
-	dec $28                     ; $84BB
+	dec tmp_ptr27+1             ; $84BB
 @loc_00_84BD:
 	rts                         ; $84BD
 
@@ -649,29 +649,29 @@ DrawPlayer:
 	beq DrawPlayerSkip          ; $84C8  ; (not seen executing)
 @loc_00_84CA:
 	lda player_y,x              ; $84CA
-	sta $53                     ; $84CD
+	sta draw_y                  ; $84CD
 	lda player_x,x              ; $84CF
-	sta $51                     ; $84D2
+	sta draw_x                  ; $84D2
 	lda player_state,x          ; $84D4
 	asl a                       ; $84D6
 	tay                         ; $84D7
 	lda PlayerStateFrameLists,y ; $84D8
-	sta $25                     ; $84DB
+	sta tmp_ptr25               ; $84DB
 	lda PlayerStateFrameLists+1,y; $84DD
-	sta $26                     ; $84E0
+	sta tmp_ptr25+1             ; $84E0
 	lda player_bank_frame,x     ; $84E2
 	asl a                       ; $84E5
 	tay                         ; $84E6
 	lda player_flags,x          ; $84E7
 	jmp DrawObjectSprite        ; $84E9
-	lda $8F                     ; $84EC
+	lda pshot_start             ; $84EC
 	clc                         ; $84EE
 	adc #$02                    ; $84EF
 	cmp #$10                    ; $84F1
 	bcc @loc_00_84F7            ; $84F3
 	sbc #$10                    ; $84F5
 @loc_00_84F7:
-	sta $8F                     ; $84F7
+	sta pshot_start             ; $84F7
 	tax                         ; $84F9
 @loc_00_84FA:
 	lda paused                  ; $84FA
@@ -701,7 +701,7 @@ DrawPlayer:
 	bne @loc_00_8521            ; $851D
 	ldx #$00                    ; $851F
 @loc_00_8521:
-	cpx $8F                     ; $8521
+	cpx pshot_start             ; $8521
 	bne @loc_00_84FA            ; $8523
 	rts                         ; $8525
 
@@ -710,10 +710,10 @@ UpdatePlayerShots:  ; dispatch on pshot_type,x
 	asl a                       ; $8529
 	tay                         ; $852A
 	lda PlayerShotUpdateTable,y ; $852B
-	sta $25                     ; $852E
+	sta tmp_ptr25               ; $852E
 	lda PlayerShotUpdateTable+1,y; $8530
-	sta $26                     ; $8533
-	jmp ($0025)                 ; $8535
+	sta tmp_ptr25+1             ; $8533
+	jmp (tmp_ptr25)             ; $8535
 PlayerShotUpdateTable:  ; jump table by pshot_type (0 impact, 1/4/5/6 plain move, 2 weapon 1, 3 homing, 7 player explosion puff)
 	.word PlayerShotType0_Update, MovePlayerShot, PlayerShotType2_Update, PlayerShotType3_Update, MovePlayerShot, MovePlayerShot, MovePlayerShot, PlayerShotType7_Update
 
@@ -731,17 +731,17 @@ PlayerShotType0_Update:
 
 MovePlayerShot:
 	lda pshot_x,x               ; $855B
-	sta $25                     ; $855E
+	sta tmp_ptr25               ; $855E
 	lda pshot_y,x               ; $8560
-	sta $26                     ; $8563
+	sta tmp_ptr25+1             ; $8563
 	jsr CalcShotTileAddress     ; $8565
 	rts                         ; $8568
 	.byte $00, $00, $00, $00, $00, $00, $00                       ; $8569 unread
 
 CalcShotTileAddress:  ; ($25 x, $26 y) -> nametable-buffer address in $25/$26 when $3A != 0; never taken in play
-	lda $3A                     ; $8570
+	lda shot_tile_check         ; $8570
 	beq @loc_00_85AA            ; $8572
-	lda $25                     ; $8574  ; (not seen executing)
+	lda tmp_ptr25               ; $8574  ; (not seen executing)
 	clc                         ; $8576  ; (not seen executing)
 	adc scroll_y                ; $8577  ; (not seen executing)
 	tay                         ; $8579  ; (not seen executing)
@@ -753,10 +753,10 @@ CalcShotTileAddress:  ; ($25 x, $26 y) -> nametable-buffer address in $25/$26 wh
 	lsr a                       ; $8582  ; (not seen executing)
 	lsr a                       ; $8583  ; (not seen executing)
 	lsr a                       ; $8584  ; (not seen executing)
-	sta $25                     ; $8585  ; (not seen executing)
-	lda $26                     ; $8587  ; (not seen executing)
+	sta tmp_ptr25               ; $8585  ; (not seen executing)
+	lda tmp_ptr25+1             ; $8587  ; (not seen executing)
 	ldy #$08                    ; $8589  ; (not seen executing)
-	sty $26                     ; $858B  ; (not seen executing)
+	sty tmp_ptr25+1             ; $858B  ; (not seen executing)
 	clc                         ; $858D  ; (not seen executing)
 	adc scroll_x                ; $858E  ; (not seen executing)
 	bcs @loc_00_8596            ; $8590  ; (not seen executing)
@@ -770,16 +770,16 @@ CalcShotTileAddress:  ; ($25 x, $26 y) -> nametable-buffer address in $25/$26 wh
 @loc_00_859E:
 	and #$F8                    ; $859E  ; (not seen executing)
 	asl a                       ; $85A0  ; (not seen executing)
-	rol $26                     ; $85A1  ; (not seen executing)
+	rol tmp_ptr25+1             ; $85A1  ; (not seen executing)
 	asl a                       ; $85A3  ; (not seen executing)
-	rol $26                     ; $85A4  ; (not seen executing)
-	ora $25                     ; $85A6  ; (not seen executing)
-	sta $25                     ; $85A8  ; (not seen executing)
+	rol tmp_ptr25+1             ; $85A4  ; (not seen executing)
+	ora tmp_ptr25               ; $85A6  ; (not seen executing)
+	sta tmp_ptr25               ; $85A8  ; (not seen executing)
 @loc_00_85AA:
 	rts                         ; $85AA
 @loc_00_85AB:
 	lda #$00                    ; $85AB  ; (not seen executing)
-	sta $26                     ; $85AD  ; (not seen executing)
+	sta tmp_ptr25+1             ; $85AD  ; (not seen executing)
 	rts                         ; $85AF  ; (not seen executing)
 	.byte $E0, $20                                                ; $85B0 unread
 
@@ -809,7 +809,7 @@ PlayerShotType2_Update:
 	cpy #$02                    ; $85D3
 	bcs @loc_00_8614            ; $85D5
 	lda #$00                    ; $85D7  ; (not seen executing)
-	sta $D1                     ; $85D9  ; (not seen executing)
+	sta tmpd1                   ; $85D9  ; (not seen executing)
 	ldy #$1F                    ; $85DB  ; (not seen executing)
 @loc_00_85DD:
 	lda a:obj_active,y          ; $85DD  ; (not seen executing)
@@ -821,7 +821,7 @@ PlayerShotType2_Update:
 	sec                         ; $85EC  ; (not seen executing)
 	sbc obj_y,y                 ; $85ED  ; (not seen executing)
 	bmi @loc_00_8611            ; $85F0  ; (not seen executing)
-	sta $D0                     ; $85F2  ; (not seen executing)
+	sta tmpd0                   ; $85F2  ; (not seen executing)
 	lda pshot_frame,x           ; $85F4  ; (not seen executing)
 	bne @loc_00_8602            ; $85F7  ; (not seen executing)
 	lda pshot_x,x               ; $85F9  ; (not seen executing)
@@ -834,7 +834,7 @@ PlayerShotType2_Update:
 	sbc pshot_x,x               ; $8606  ; (not seen executing)
 @loc_00_8609:
 	bcc @loc_00_8611            ; $8609  ; (not seen executing)
-	sbc $D0                     ; $860B  ; (not seen executing)
+	sbc tmpd0                   ; $860B  ; (not seen executing)
 	cmp #$F8                    ; $860D  ; (not seen executing)
 	bcs @loc_00_8615            ; $860F  ; (not seen executing)
 @loc_00_8611:
@@ -879,28 +879,28 @@ PlayerShotType3_Update:
 	tay                         ; $8656
 @loc_00_8657:
 	lda pshot_x,x               ; $8657
-	sta $2D                     ; $865A
+	sta spawn_block_ptr         ; $865A
 	lda pshot_y,x               ; $865C
-	sta $2E                     ; $865F
+	sta spawn_block_ptr+1       ; $865F
 	lda pshot_angle,x           ; $8661
-	sta $2F                     ; $8664
+	sta tmp2f                   ; $8664
 	jsr HomingTurnDirection     ; $8666
-	sta $D0                     ; $8669
+	sta tmpd0                   ; $8669
 	ldy weapon_level            ; $866B
 	lda HomingTurnRateExtra,y   ; $866D
 	beq @loc_00_867D            ; $8670
 	tay                         ; $8672  ; (not seen executing)
-	lda $D0                     ; $8673  ; (not seen executing)
+	lda tmpd0                   ; $8673  ; (not seen executing)
 @loc_00_8675:
 	clc                         ; $8675  ; (not seen executing)
-	adc $D0                     ; $8676  ; (not seen executing)
+	adc tmpd0                   ; $8676  ; (not seen executing)
 	dey                         ; $8678  ; (not seen executing)
 	bne @loc_00_8675            ; $8679  ; (not seen executing)
-	sta $D0                     ; $867B  ; (not seen executing)
+	sta tmpd0                   ; $867B  ; (not seen executing)
 @loc_00_867D:
 	lda pshot_angle,x           ; $867D
 	clc                         ; $8680
-	adc $D0                     ; $8681
+	adc tmpd0                   ; $8681
 	sta pshot_angle,x           ; $8683
 	txa                         ; $8686
 	tay                         ; $8687
@@ -912,55 +912,55 @@ HomingTurnRateExtra:  ; by weapon_level: extra additions of the turn step (0,1,4
 	.byte $01, $04                                                ; $8690 unread
 
 HomingTurnDirection:  ; homing shot at ($2D,$2E) angle $2F vs object y: returns 0 / +1 / -1 turn (step 2)
-	stx $34                     ; $8692
-	lda $2F                     ; $8694
+	stx tmp34                   ; $8692
+	lda tmp2f                   ; $8694
 	jsr DistSqToObjectAtAngle   ; $8696
-	lda $29                     ; $8699
-	sta $2B                     ; $869B
-	lda $2A                     ; $869D
-	sta $2C                     ; $869F
-	lda $2F                     ; $86A1
+	lda tmp29                   ; $8699
+	sta tmp_ptr2b               ; $869B
+	lda tmp29+1                 ; $869D
+	sta tmp_ptr2b+1             ; $869F
+	lda tmp2f                   ; $86A1
 	sec                         ; $86A3
 	sbc #$02                    ; $86A4
 	jsr DistSqToObjectAtAngle   ; $86A6
-	lda $2A                     ; $86A9
-	cmp $2C                     ; $86AB
+	lda tmp29+1                 ; $86A9
+	cmp tmp_ptr2b+1             ; $86AB
 	bne @loc_00_86B5            ; $86AD
-	lda $29                     ; $86AF
-	cmp $2B                     ; $86B1
+	lda tmp29                   ; $86AF
+	cmp tmp_ptr2b               ; $86B1
 	beq @loc_00_86CD            ; $86B3
 @loc_00_86B5:
 	bcc @loc_00_86D7            ; $86B5
-	lda $2F                     ; $86B7
+	lda tmp2f                   ; $86B7
 	clc                         ; $86B9
 	adc #$02                    ; $86BA
 	jsr DistSqToObjectAtAngle   ; $86BC
-	lda $2A                     ; $86BF
-	cmp $2C                     ; $86C1
+	lda tmp29+1                 ; $86BF
+	cmp tmp_ptr2b+1             ; $86C1
 	bne @loc_00_86CB            ; $86C3
-	lda $29                     ; $86C5
-	cmp $2B                     ; $86C7
+	lda tmp29                   ; $86C5
+	cmp tmp_ptr2b               ; $86C7
 	beq @loc_00_86CD            ; $86C9
 @loc_00_86CB:
 	bcc @loc_00_86D2            ; $86CB
 @loc_00_86CD:
-	ldx $34                     ; $86CD
+	ldx tmp34                   ; $86CD
 	lda #$00                    ; $86CF
 	rts                         ; $86D1
 @loc_00_86D2:
-	ldx $34                     ; $86D2
+	ldx tmp34                   ; $86D2
 	lda #$01                    ; $86D4
 	rts                         ; $86D6
 @loc_00_86D7:
-	ldx $34                     ; $86D7
+	ldx tmp34                   ; $86D7
 	lda #$FF                    ; $86D9
 	rts                         ; $86DB
 
 DistSqToObjectAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to object y -> $29/$2A
 	jsr AngleToVelocity         ; $86DC
-	lda $2D                     ; $86DF
+	lda spawn_block_ptr         ; $86DF
 	clc                         ; $86E1
-	adc $26                     ; $86E2
+	adc tmp_ptr25+1             ; $86E2
 	sec                         ; $86E4
 	sbc obj_x,y                 ; $86E5
 	bcs @loc_00_86EF            ; $86E8
@@ -969,13 +969,13 @@ DistSqToObjectAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to object y 
 	adc #$01                    ; $86ED
 @loc_00_86EF:
 	jsr SquareHalf              ; $86EF
-	lda $25                     ; $86F2
-	sta $29                     ; $86F4
-	lda $26                     ; $86F6
-	sta $2A                     ; $86F8
-	lda $2E                     ; $86FA
+	lda tmp_ptr25               ; $86F2
+	sta tmp29                   ; $86F4
+	lda tmp_ptr25+1             ; $86F6
+	sta tmp29+1                 ; $86F8
+	lda spawn_block_ptr+1       ; $86FA
 	clc                         ; $86FC
-	adc $28                     ; $86FD
+	adc tmp_ptr27+1             ; $86FD
 	sec                         ; $86FF
 	sbc obj_y,y                 ; $8700
 	bcs @loc_00_870A            ; $8703
@@ -985,12 +985,12 @@ DistSqToObjectAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to object y 
 @loc_00_870A:
 	jsr SquareHalf              ; $870A
 	clc                         ; $870D
-	lda $29                     ; $870E
-	adc $25                     ; $8710
-	sta $29                     ; $8712
-	lda $2A                     ; $8714
-	adc $26                     ; $8716
-	sta $2A                     ; $8718
+	lda tmp29                   ; $870E
+	adc tmp_ptr25               ; $8710
+	sta tmp29                   ; $8712
+	lda tmp29+1                 ; $8714
+	adc tmp_ptr25+1             ; $8716
+	sta tmp29+1                 ; $8718
 	rts                         ; $871A
 
 PlayerShotType7_Update:
@@ -1014,16 +1014,16 @@ DrawPlayerShots:
 	lsr a                       ; $8731
 	bcc DrawPlayerShotsSkip     ; $8732
 	lda pshot_y,x               ; $8734
-	sta $53                     ; $8737
+	sta draw_y                  ; $8737
 	lda pshot_x,x               ; $8739
-	sta $51                     ; $873C
+	sta draw_x                  ; $873C
 	lda pshot_type,x            ; $873E
 	asl a                       ; $8741
 	tay                         ; $8742
 	lda PlayerShotFrameLists,y  ; $8743
-	sta $25                     ; $8746
+	sta tmp_ptr25               ; $8746
 	lda PlayerShotFrameLists+1,y; $8748
-	sta $26                     ; $874B
+	sta tmp_ptr25+1             ; $874B
 	lda pshot_frame,x           ; $874D
 	asl a                       ; $8750
 	tay                         ; $8751
@@ -1048,9 +1048,9 @@ MovePlayerShotsPhysics:
 	bmi @loc_00_8849            ; $8804
 	asl a                       ; $8806
 	bmi @loc_00_882F            ; $8807
-	lda $0520,x                 ; $8809
-	adc $0540,x                 ; $880C
-	sta $0520,x                 ; $880F
+	lda pshot_x_frac,x          ; $8809
+	adc pshot_dx_lo,x           ; $880C
+	sta pshot_x_frac,x          ; $880F
 	lda pshot_x,x               ; $8812
 	adc pshot_dx,x              ; $8815
 	sta pshot_x,x               ; $8818
@@ -1058,10 +1058,10 @@ MovePlayerShotsPhysics:
 	adc #$07                    ; $881C
 	cmp #$0E                    ; $881E
 	bcc @loc_00_8850            ; $8820
-	lda $0560,x                 ; $8822
+	lda pshot_y_frac,x          ; $8822
 	clc                         ; $8825
-	adc $0580,x                 ; $8826
-	sta $0560,x                 ; $8829
+	adc pshot_dy_lo,x           ; $8826
+	sta pshot_y_frac,x          ; $8829
 	jmp @loc_00_8840            ; $882C
 @loc_00_882F:
 	lda pshot_x,x               ; $882F
@@ -1137,23 +1137,23 @@ RunObjectHandler:  ; jmp through ObjectHandlerTable[obj_type,x]
 	asl a                       ; $8897
 	tay                         ; $8898
 	lda ObjectHandlerTable,y    ; $8899
-	sta $25                     ; $889C
+	sta tmp_ptr25               ; $889C
 	lda ObjectHandlerTable+1,y  ; $889E
-	sta $26                     ; $88A1
-	jmp ($0025)                 ; $88A3
+	sta tmp_ptr25+1             ; $88A1
+	jmp (tmp_ptr25)             ; $88A3
 
 DrawObject:  ; obj_type -> metasprite list at $95EB, frame from $05F0,x
 	lda obj_y,x                 ; $88A6
-	sta $53                     ; $88A9
+	sta draw_y                  ; $88A9
 	lda obj_x,x                 ; $88AB
-	sta $51                     ; $88AE
+	sta draw_x                  ; $88AE
 	lda obj_type,x              ; $88B0
 	asl a                       ; $88B3
 	tay                         ; $88B4
 	lda ObjectFrameLists,y      ; $88B5
-	sta $25                     ; $88B8
+	sta tmp_ptr25               ; $88B8
 	lda ObjectFrameLists+1,y    ; $88BA
-	sta $26                     ; $88BD
+	sta tmp_ptr25+1             ; $88BD
 	lda obj_frame,x             ; $88BF
 	asl a                       ; $88C2
 	tay                         ; $88C3
@@ -1169,9 +1169,9 @@ MoveObject:  ; position += velocity (16-bit)
 @loc_00_88D2:
 	asl a                       ; $88D2
 	bmi @loc_00_88FB            ; $88D3
-	lda $0610,x                 ; $88D5
+	lda obj_x_frac,x            ; $88D5
 	adc obj_dx_lo,x             ; $88D8
-	sta $0610,x                 ; $88DB
+	sta obj_x_frac,x            ; $88DB
 	lda obj_x,x                 ; $88DE
 	adc obj_dx,x                ; $88E1
 	sta obj_x,x                 ; $88E4
@@ -1179,10 +1179,10 @@ MoveObject:  ; position += velocity (16-bit)
 	adc #$07                    ; $88E8
 	cmp #$0E                    ; $88EA
 	bcc @loc_00_891C            ; $88EC
-	lda $0690,x                 ; $88EE
+	lda obj_y_frac,x            ; $88EE
 	clc                         ; $88F1
 	adc obj_dy_lo,x             ; $88F2
-	sta $0690,x                 ; $88F5
+	sta obj_y_frac,x            ; $88F5
 	jmp @loc_00_890C            ; $88F8
 @loc_00_88FB:
 	lda obj_x,x                 ; $88FB
@@ -1205,14 +1205,14 @@ MoveObject:  ; position += velocity (16-bit)
 	lsr obj_active,x            ; $891C
 @loc_00_891E:
 	rts                         ; $891E
-	lda $92                     ; $891F
+	lda eshot_start             ; $891F
 	clc                         ; $8921
 	adc #$04                    ; $8922
 	cmp #$20                    ; $8924
 	bcc @loc_00_892A            ; $8926
 	sbc #$20                    ; $8928
 @loc_00_892A:
-	sta $92                     ; $892A
+	sta eshot_start             ; $892A
 	tax                         ; $892C
 @loc_00_892D:
 	lda paused                  ; $892D
@@ -1242,7 +1242,7 @@ MoveObject:  ; position += velocity (16-bit)
 	bne @loc_00_8956            ; $8952
 	ldx #$00                    ; $8954
 @loc_00_8956:
-	cpx $92                     ; $8956
+	cpx eshot_start             ; $8956
 	bne @loc_00_892D            ; $8958
 	rts                         ; $895A
 
@@ -1251,17 +1251,17 @@ UpdateEnemyShot:  ; dispatch on $07F0,x
 	asl a                       ; $895E
 	tay                         ; $895F
 	lda EnemyShotUpdateTable,y  ; $8960
-	sta $25                     ; $8963
+	sta tmp_ptr25               ; $8963
 	lda EnemyShotUpdateTable+1,y; $8965
-	sta $26                     ; $8968
-	jmp ($0025)                 ; $896A
+	sta tmp_ptr25+1             ; $8968
+	jmp (tmp_ptr25)             ; $896A
 EnemyShotUpdateTable:  ; jump table by eshot_type (0 cycles 4 frames, 1-7 nothing, 8 game-over text timer)
 	.word EnemyShotType0_Update, EnemyShotType1_Update, EnemyShotType1_Update, EnemyShotType1_Update, EnemyShotType1_Update, EnemyShotType1_Update, EnemyShotType1_Update, EnemyShotType1_Update
 	.word EnemyShotType8_Update
 
 EnemyShotType0_Update:
-	inc $0930,x                 ; $897F
-	lda $0930,x                 ; $8982
+	inc eshot_timer,x           ; $897F
+	lda eshot_timer,x           ; $8982
 	lsr a                       ; $8985
 	lsr a                       ; $8986
 	and #$03                    ; $8987
@@ -1270,16 +1270,16 @@ EnemyShotType0_Update:
 
 DrawEnemyShot:
 	lda eshot_y,x               ; $898D
-	sta $53                     ; $8990
+	sta draw_y                  ; $8990
 	lda eshot_x,x               ; $8992
-	sta $51                     ; $8995
+	sta draw_x                  ; $8995
 	lda eshot_type,x            ; $8997
 	asl a                       ; $899A
 	tay                         ; $899B
 	lda EnemyShotFrameLists,y   ; $899C
-	sta $25                     ; $899F
+	sta tmp_ptr25               ; $899F
 	lda EnemyShotFrameLists+1,y ; $89A1
-	sta $26                     ; $89A4
+	sta tmp_ptr25+1             ; $89A4
 	lda eshot_frame,x           ; $89A6
 	asl a                       ; $89A9
 	tay                         ; $89AA
@@ -1290,13 +1290,13 @@ EnemyShotType1_Update:
 	rts                         ; $89B1
 
 EnemyShotType8_Update:
-	dec $0930                   ; $89B2
+	dec eshot_timer             ; $89B2
 	bne @loc_00_89C3            ; $89B5
 	lsr eshot_active            ; $89B7
 	lda #$00                    ; $89BA
-	sta $09A4                   ; $89BC
+	sta game_cleared            ; $89BC
 	lda #$01                    ; $89BF
-	sta $31                     ; $89C1
+	sta game_loop_exit          ; $89C1
 @loc_00_89C3:
 	rts                         ; $89C3
 
@@ -1309,9 +1309,9 @@ MoveEnemyShot:
 @loc_00_89CE:
 	asl a                       ; $89CE
 	bmi @loc_00_89F7            ; $89CF
-	lda $08B0,x                 ; $89D1
+	lda eshot_x_frac,x          ; $89D1
 	adc eshot_dx_lo,x           ; $89D4
-	sta $08B0,x                 ; $89D7
+	sta eshot_x_frac,x          ; $89D7
 	lda eshot_x,x               ; $89DA
 	adc eshot_dx,x              ; $89DD
 	sta eshot_x,x               ; $89E0
@@ -1319,10 +1319,10 @@ MoveEnemyShot:
 	adc #$07                    ; $89E4
 	cmp #$0E                    ; $89E6
 	bcc @loc_00_8A18            ; $89E8
-	lda $0830,x                 ; $89EA
+	lda eshot_y_frac,x          ; $89EA
 	clc                         ; $89ED
 	adc eshot_dy_lo,x           ; $89EE
-	sta $0830,x                 ; $89F1
+	sta eshot_y_frac,x          ; $89F1
 	jmp @loc_00_8A08            ; $89F4
 @loc_00_89F7:
 	lda eshot_x,x               ; $89F7  ; (not seen executing)
@@ -1354,10 +1354,10 @@ DrawObjectSprite:  ; tile/attr offsets from per-palette tables, metasprite ptr f
 	sta spr_tile_base           ; $8A31
 	lda SpriteAttrAddByFlags,x  ; $8A33
 	sta spr_attr_add            ; $8A36
-	lda ($25),y                 ; $8A38
+	lda (tmp_ptr25),y           ; $8A38
 	sta ptr16                   ; $8A3A
 	iny                         ; $8A3C
-	lda ($25),y                 ; $8A3D
+	lda (tmp_ptr25),y           ; $8A3D
 	sta ptr16+1                 ; $8A3F
 	jmp DrawMetasprite          ; $8A41
 SpriteTileBaseByFlags:  ; flags & $0F -> spr_tile_base: bits 2-3 pick a $40-tile page
@@ -1387,10 +1387,10 @@ AddObjectDX:  ; obj_dx (16-bit) += A (fraction units)
 	rts                         ; $8A70
 
 SubtractObjectDX:  ; obj_dx (16-bit) -= A
-	sta $D0                     ; $8A71
+	sta tmpd0                   ; $8A71
 	lda obj_dx_lo,x             ; $8A73
 	sec                         ; $8A76
-	sbc $D0                     ; $8A77
+	sbc tmpd0                   ; $8A77
 	sta obj_dx_lo,x             ; $8A79
 	bcs @loc_00_8A81            ; $8A7C
 	dec obj_dx,x                ; $8A7E
@@ -1407,10 +1407,10 @@ AddObjectDY:  ; obj_dy (16-bit) += A
 	rts                         ; $8A8E
 
 SubtractObjectDY:
-	sta $33                     ; $8A8F
+	sta stage_data_bank         ; $8A8F
 	lda obj_dy_lo,x             ; $8A91
 	sec                         ; $8A94
-	sbc $33                     ; $8A95
+	sbc stage_data_bank         ; $8A95
 	sta obj_dy_lo,x             ; $8A97
 	bcs @loc_00_8A9F            ; $8A9A
 	dec obj_dy,x                ; $8A9C
@@ -1445,10 +1445,10 @@ ObjUpdate_Default:  ; object types with no behaviour of their own
 	inc obj_phase,x             ; $8B16
 	lda obj_x,x                 ; $8B19
 	bmi @loc_00_8B22            ; $8B1C
-	dec $0770,x                 ; $8B1E
+	dec obj_work,x              ; $8B1E
 	rts                         ; $8B21
 @loc_00_8B22:
-	inc $0770,x                 ; $8B22
+	inc obj_work,x              ; $8B22
 	rts                         ; $8B25
 @loc_00_8B26:
 	lda obj_y,x                 ; $8B26
@@ -1463,8 +1463,8 @@ ObjUpdate_Default:  ; object types with no behaviour of their own
 	sta obj_dy,x                ; $8B39
 	lda #$00                    ; $8B3C
 	sec                         ; $8B3E
-	sbc $0770,x                 ; $8B3F
-	sta $0770,x                 ; $8B42
+	sbc obj_work,x              ; $8B3F
+	sta obj_work,x              ; $8B42
 	sta obj_dx,x                ; $8B45
 @loc_00_8B48:
 	rts                         ; $8B48
@@ -1475,14 +1475,14 @@ AnimateObject:  ; A = $NM: frames 0..N, M+1 ticks each ($0710 timer, $05F0 frame
 	lsr a                       ; $8B4B
 	lsr a                       ; $8B4C
 	lsr a                       ; $8B4D
-	sta $D0                     ; $8B4E
+	sta tmpd0                   ; $8B4E
 	pla                         ; $8B50
 	and #$0F                    ; $8B51
 	sec                         ; $8B53
 	sbc obj_anim_timer,x        ; $8B54
 	bne @loc_00_8B73            ; $8B57
 	sta obj_anim_timer,x        ; $8B59
-	lda $D0                     ; $8B5C
+	lda tmpd0                   ; $8B5C
 	sec                         ; $8B5E
 	sbc obj_frame,x             ; $8B5F
 	bne @loc_00_8B6A            ; $8B62
@@ -1492,7 +1492,7 @@ AnimateObject:  ; A = $NM: frames 0..N, M+1 ticks each ($0710 timer, $05F0 frame
 @loc_00_8B6A:
 	inc obj_frame,x             ; $8B6A
 	lda obj_frame,x             ; $8B6D
-	cmp $D0                     ; $8B70
+	cmp tmpd0                   ; $8B70
 	rts                         ; $8B72
 @loc_00_8B73:
 	inc obj_anim_timer,x        ; $8B73
@@ -1533,8 +1533,8 @@ ObjType03_Update:
 	beq @loc_00_8BCE            ; $8BAD
 	lda #$71                    ; $8BAF
 	jsr AnimateObject           ; $8BB1
-	inc $0770,x                 ; $8BB4
-	lda $0770,x                 ; $8BB7
+	inc obj_work,x              ; $8BB4
+	lda obj_work,x              ; $8BB7
 	and #$1F                    ; $8BBA
 	bne @loc_00_8BC1            ; $8BBC
 	jsr EnemyFireAtPlayer       ; $8BBE
@@ -1563,106 +1563,106 @@ EnemyFireAtPlayer:
 	lda #$00                    ; $8BE2
 	jsr VectorToPlayer          ; $8BE4
 	beq EnemyFireAtPlayerDone   ; $8BE7
-	lda $25                     ; $8BE9
-	sta $29                     ; $8BEB
-	lda $26                     ; $8BED
-	sta $2A                     ; $8BEF
-	lda $27                     ; $8BF1
-	sta $2B                     ; $8BF3
-	lda $28                     ; $8BF5
-	sta $2C                     ; $8BF7
+	lda tmp_ptr25               ; $8BE9
+	sta tmp29                   ; $8BEB
+	lda tmp_ptr25+1             ; $8BED
+	sta tmp29+1                 ; $8BEF
+	lda tmp_ptr27               ; $8BF1
+	sta tmp_ptr2b               ; $8BF3
+	lda tmp_ptr27+1             ; $8BF5
+	sta tmp_ptr2b+1             ; $8BF7
 	jsr HalveVector             ; $8BF9
 	jsr HalveVector             ; $8BFC
-	ldy $0971                   ; $8BFF
+	ldy free_slot_1             ; $8BFF
 	jsr SetShotVelocity         ; $8C02
 	jsr SetShotPositionFromObject; $8C05
-	ldy $0972                   ; $8C08
-	lda $25                     ; $8C0B
+	ldy free_slot_2             ; $8C08
+	lda tmp_ptr25               ; $8C0B
 	clc                         ; $8C0D
-	adc $2B                     ; $8C0E
+	adc tmp_ptr2b               ; $8C0E
 	sta eshot_dx_lo,y           ; $8C10
-	lda $26                     ; $8C13
-	adc $2C                     ; $8C15
+	lda tmp_ptr25+1             ; $8C13
+	adc tmp_ptr2b+1             ; $8C15
 	sta eshot_dx,y              ; $8C17
-	lda $27                     ; $8C1A
+	lda tmp_ptr27               ; $8C1A
 	sec                         ; $8C1C
-	sbc $29                     ; $8C1D
+	sbc tmp29                   ; $8C1D
 	sta eshot_dy_lo,y           ; $8C1F
-	lda $28                     ; $8C22
-	sbc $2A                     ; $8C24
+	lda tmp_ptr27+1             ; $8C22
+	sbc tmp29+1                 ; $8C24
 	sta eshot_dy,y              ; $8C26
 	jsr SetShotPositionFromObject; $8C29
-	ldy $0973                   ; $8C2C
-	lda $25                     ; $8C2F
+	ldy free_slot_3             ; $8C2C
+	lda tmp_ptr25               ; $8C2F
 	sec                         ; $8C31
-	sbc $2B                     ; $8C32
+	sbc tmp_ptr2b               ; $8C32
 	sta eshot_dx_lo,y           ; $8C34
-	lda $26                     ; $8C37
-	sbc $2C                     ; $8C39
+	lda tmp_ptr25+1             ; $8C37
+	sbc tmp_ptr2b+1             ; $8C39
 	sta eshot_dx,y              ; $8C3B
-	lda $27                     ; $8C3E
+	lda tmp_ptr27               ; $8C3E
 	clc                         ; $8C40
-	adc $29                     ; $8C41
+	adc tmp29                   ; $8C41
 	sta eshot_dy_lo,y           ; $8C43
-	lda $28                     ; $8C46
-	adc $2A                     ; $8C48
+	lda tmp_ptr27+1             ; $8C46
+	adc tmp29+1                 ; $8C48
 	sta eshot_dy,y              ; $8C4A
 	jsr SetShotPositionFromObject; $8C4D
 	rts                         ; $8C50
 
 HalveVector:  ; ($29/$2A, $2B/$2C) /= 2, signed
-	lda $2A                     ; $8C51
+	lda tmp29+1                 ; $8C51
 	cmp #$80                    ; $8C53
-	ror $2A                     ; $8C55
-	ror $29                     ; $8C57
-	lda $2C                     ; $8C59
+	ror tmp29+1                 ; $8C55
+	ror tmp29                   ; $8C57
+	lda tmp_ptr2b+1             ; $8C59
 	cmp #$80                    ; $8C5B
-	ror $2C                     ; $8C5D
-	ror $2B                     ; $8C5F
+	ror tmp_ptr2b+1             ; $8C5D
+	ror tmp_ptr2b               ; $8C5F
 	rts                         ; $8C61
 
 VectorToPlayer:  ; player position - object position -> $25-$28
-	sta $D0                     ; $8C62
+	sta tmpd0                   ; $8C62
 	lda player_y                ; $8C64
 	sec                         ; $8C67
 	sbc obj_y,x                 ; $8C68
-	sta $27                     ; $8C6B
+	sta tmp_ptr27               ; $8C6B
 	lda #$00                    ; $8C6D
 	sbc #$00                    ; $8C6F
-	sta $28                     ; $8C71
+	sta tmp_ptr27+1             ; $8C71
 	lda player_x                ; $8C73
 	sec                         ; $8C76
 	sbc obj_x,x                 ; $8C77
-	sta $25                     ; $8C7A
+	sta tmp_ptr25               ; $8C7A
 	lda #$00                    ; $8C7C
 	sbc #$00                    ; $8C7E
-	sta $26                     ; $8C80
-	ora $25                     ; $8C82
-	ora $27                     ; $8C84
-	ora $28                     ; $8C86
+	sta tmp_ptr25+1             ; $8C80
+	ora tmp_ptr25               ; $8C82
+	ora tmp_ptr27               ; $8C84
+	ora tmp_ptr27+1             ; $8C86
 	bne @loc_00_8C8B            ; $8C88
 	rts                         ; $8C8A  ; (not seen executing)
 @loc_00_8C8B:
-	asl $25                     ; $8C8B
-	rol $26                     ; $8C8D
-	asl $27                     ; $8C8F
-	rol $28                     ; $8C91
-	lda $26                     ; $8C93
+	asl tmp_ptr25               ; $8C8B
+	rol tmp_ptr25+1             ; $8C8D
+	asl tmp_ptr27               ; $8C8F
+	rol tmp_ptr27+1             ; $8C91
+	lda tmp_ptr25+1             ; $8C93
 	sec                         ; $8C95
 	sbc #$01                    ; $8C96
 	cmp #$FE                    ; $8C98
 	bcc @loc_00_8CA5            ; $8C9A
-	lda $28                     ; $8C9C
+	lda tmp_ptr27+1             ; $8C9C
 	sec                         ; $8C9E
 	sbc #$01                    ; $8C9F
 	cmp #$FE                    ; $8CA1
 	bcs @loc_00_8C8B            ; $8CA3
 @loc_00_8CA5:
-	asl $25                     ; $8CA5
-	rol $26                     ; $8CA7
-	asl $27                     ; $8CA9
-	rol $28                     ; $8CAB
-	dec $D0                     ; $8CAD
+	asl tmp_ptr25               ; $8CA5
+	rol tmp_ptr25+1             ; $8CA7
+	asl tmp_ptr27               ; $8CA9
+	rol tmp_ptr27+1             ; $8CAB
+	dec tmpd0                   ; $8CAD
 	bpl @loc_00_8CA5            ; $8CAF
 	lda #$01                    ; $8CB1
 	rts                         ; $8CB3
@@ -1689,7 +1689,7 @@ ObjType21_Update:
 	beq DeactivateObject        ; $8D06
 	lda obj_angle,x             ; $8D08
 	clc                         ; $8D0B
-	adc $0770,x                 ; $8D0C
+	adc obj_work,x              ; $8D0C
 	sta obj_angle,x             ; $8D0F
 	ldy #$0C                    ; $8D12
 	jsr SetObjectVelocityFromAngle; $8D14
@@ -1715,7 +1715,7 @@ ObjType25_Update:
 	cmp #$D0                    ; $8D44
 	bcc ObjType26_Update        ; $8D46
 	lda #$00                    ; $8D48
-	sta $0990                   ; $8D4A
+	sta item_onscreen           ; $8D4A
 	sta obj_active,x            ; $8D4D
 	rts                         ; $8D4F
 
@@ -1731,7 +1731,7 @@ ObjType27_Update:
 
 ObjType26_Update:
 	lda obj_x,x                 ; $8D66
-	cmp $0770,x                 ; $8D69
+	cmp obj_work,x              ; $8D69
 	lda #$10                    ; $8D6C
 	bcs @loc_00_8D73            ; $8D6E
 	jmp AddObjectDX             ; $8D70
@@ -1775,8 +1775,8 @@ ObjType05_Update:
 	rts                         ; $8DB5
 
 ObjType06_Update:
-	inc $0770,x                 ; $8DB6
-	lda $0770,x                 ; $8DB9
+	inc obj_work,x              ; $8DB6
+	lda obj_work,x              ; $8DB9
 	and #$07                    ; $8DBC
 	bne @loc_00_8DEA            ; $8DBE
 	lda obj_dx,x                ; $8DC0
@@ -1800,7 +1800,7 @@ ObjType06_Update:
 	jmp AnimateObject           ; $8DEC
 
 ObjType07_Update:
-	dec $0770,x                 ; $8DEF
+	dec obj_work,x              ; $8DEF
 	bne @loc_00_8DF6            ; $8DF2
 	lsr obj_active,x            ; $8DF4
 @loc_00_8DF6:
@@ -1823,12 +1823,12 @@ ObjType0B_Update:
 @loc_00_8E13:
 	rts                         ; $8E13
 @loc_00_8E14:
-	inc $0770,x                 ; $8E14
-	lda $0770,x                 ; $8E17
+	inc obj_work,x              ; $8E14
+	lda obj_work,x              ; $8E17
 	cmp #$80                    ; $8E1A
 	bcc @loc_00_8E27            ; $8E1C
 	lda #$00                    ; $8E1E
-	sta $0770,x                 ; $8E20
+	sta obj_work,x              ; $8E20
 	inc obj_phase,x             ; $8E23
 	rts                         ; $8E26
 @loc_00_8E27:
@@ -1842,13 +1842,13 @@ ObjType0B_Update:
 	jsr FindFreeShotSlot        ; $8E38
 	bmi @loc_00_8E54            ; $8E3B
 	jsr SetShotPositionFromObject; $8E3D
-	lda $25                     ; $8E40
+	lda tmp_ptr25               ; $8E40
 	sta eshot_dx_lo,y           ; $8E42
-	lda $26                     ; $8E45
+	lda tmp_ptr25+1             ; $8E45
 	sta eshot_dx,y              ; $8E47
-	lda $27                     ; $8E4A
+	lda tmp_ptr27               ; $8E4A
 	sta eshot_dy_lo,y           ; $8E4C
-	lda $28                     ; $8E4F
+	lda tmp_ptr27+1             ; $8E4F
 	sta eshot_dy,y              ; $8E51
 @loc_00_8E54:
 	rts                         ; $8E54
@@ -1885,10 +1885,10 @@ ObjType0C_Update:
 	asl a                       ; $8E81
 	tay                         ; $8E82
 	lda ObjType0C_PhaseTable,y  ; $8E83
-	sta $25                     ; $8E86
+	sta tmp_ptr25               ; $8E86
 	lda ObjType0C_PhaseTable+1,y; $8E88
-	sta $26                     ; $8E8B
-	jmp ($0025)                 ; $8E8D
+	sta tmp_ptr25+1             ; $8E8B
+	jmp (tmp_ptr25)             ; $8E8D
 ObjType0C_PhaseTable:  ; jump table by obj_phase
 	.word ObjType0C_Phase0, ObjType0C_Phase1, ObjType0C_Phase2, ObjType0C_Phase3
 
@@ -1904,9 +1904,9 @@ ObjType0C_NextPhase:  ; inc obj_phase
 	rts                         ; $8EA7
 
 ObjType0C_Phase1:
-	inc $0770,x                 ; $8EA8
+	inc obj_work,x              ; $8EA8
 	bmi ObjType0C_NextPhase     ; $8EAB
-	lda $0770,x                 ; $8EAD
+	lda obj_work,x              ; $8EAD
 	and #$0F                    ; $8EB0
 	bne ObjType0C_Return        ; $8EB2
 	jmp FireAimedShot           ; $8EB4
@@ -1935,10 +1935,10 @@ ObjType0D_Update:
 	asl a                       ; $8ED3
 	tay                         ; $8ED4
 	lda ObjType0D_PhaseTable,y  ; $8ED5
-	sta $27                     ; $8ED8
+	sta tmp_ptr27               ; $8ED8
 	lda ObjType0D_PhaseTable+1,y; $8EDA
-	sta $28                     ; $8EDD
-	jmp ($0027)                 ; $8EDF
+	sta tmp_ptr27+1             ; $8EDD
+	jmp (tmp_ptr27)             ; $8EDF
 ObjType0D_PhaseTable:  ; boss 1 (SpawnBoss1) body, jump table by obj_phase
 	.word ObjType0D_Phase0, ObjType0D_Phase1, ObjType0D_Phase2, ObjType0D_Phase3
 
@@ -1949,9 +1949,9 @@ ObjType0D_UpdateSidePart:  ; boss 1 side parts (frame != 4): stick to the body, 
 	beq @loc_00_8EF4            ; $8EF1
 	rts                         ; $8EF3
 @loc_00_8EF4:
-	lda $0770,x                 ; $8EF4
+	lda obj_work,x              ; $8EF4
 	eor #$01                    ; $8EF7
-	sta $0770,x                 ; $8EF9
+	sta obj_work,x              ; $8EF9
 	tay                         ; $8EFC
 	lda ObjType0D_SidePartFrameStep,y; $8EFD
 	clc                         ; $8F00
@@ -1965,21 +1965,21 @@ ObjType0D_FollowBody:  ; part position = body (slot $1F) +-$18 x, +$18 y (frames
 	lda obj_frame,x             ; $8F0A
 	cmp #$02                    ; $8F0D
 	bcs @loc_00_8F24            ; $8F0F
-	lda $064F                   ; $8F11
+	lda boss_x                  ; $8F11
 	sec                         ; $8F14
 	sbc #$18                    ; $8F15
 	sta obj_x,x                 ; $8F17
-	lda $06CF                   ; $8F1A
+	lda boss_y                  ; $8F1A
 	clc                         ; $8F1D
 	adc #$18                    ; $8F1E
 	sta obj_y,x                 ; $8F20
 	rts                         ; $8F23
 @loc_00_8F24:
-	lda $064F                   ; $8F24
+	lda boss_x                  ; $8F24
 	clc                         ; $8F27
 	adc #$18                    ; $8F28
 	sta obj_x,x                 ; $8F2A
-	lda $06CF                   ; $8F2D
+	lda boss_y                  ; $8F2D
 	clc                         ; $8F30
 	adc #$18                    ; $8F31
 	sta obj_y,x                 ; $8F33
@@ -2038,7 +2038,7 @@ ObjType0D_FireEvery32:  ; every 32 frames FireAimedFiveWaySpread
 	jmp FireAimedFiveWaySpread  ; $8F8A
 
 ObjType0D_SweepX:  ; 1 px/frame between x=$20 and $E0, $0770 = direction
-	lda $0770,x                 ; $8F8D
+	lda obj_work,x              ; $8F8D
 	beq @loc_00_8FA6            ; $8F90
 	lda obj_x,x                 ; $8F92
 	cmp #$E0                    ; $8F95
@@ -2049,7 +2049,7 @@ ObjType0D_SweepX:  ; 1 px/frame between x=$20 and $E0, $0770 = direction
 	rts                         ; $8F9F
 @loc_00_8FA0:
 	lda #$00                    ; $8FA0
-	sta $0770,x                 ; $8FA2
+	sta obj_work,x              ; $8FA2
 	rts                         ; $8FA5
 @loc_00_8FA6:
 	lda obj_x,x                 ; $8FA6
@@ -2061,7 +2061,7 @@ ObjType0D_SweepX:  ; 1 px/frame between x=$20 and $E0, $0770 = direction
 	rts                         ; $8FB3
 @loc_00_8FB4:
 	lda #$01                    ; $8FB4
-	sta $0770,x                 ; $8FB6
+	sta obj_work,x              ; $8FB6
 	rts                         ; $8FB9
 
 ObjType0D_Phase3:
@@ -2074,10 +2074,10 @@ ObjType0E_Update:
 	asl a                       ; $8FC3
 	tay                         ; $8FC4
 	lda ObjType0E_PhaseTable,y  ; $8FC5
-	sta $27                     ; $8FC8
+	sta tmp_ptr27               ; $8FC8
 	lda ObjType0E_PhaseTable+1,y; $8FCA
-	sta $28                     ; $8FCD
-	jmp ($0027)                 ; $8FCF
+	sta tmp_ptr27+1             ; $8FCD
+	jmp (tmp_ptr27)             ; $8FCF
 ObjType0E_PhaseTable:  ; boss 2 (SpawnBoss2), jump table by obj_phase
 	.word ObjType0E_Phase0, ObjType0E_Phase1
 
@@ -2099,7 +2099,7 @@ ObjType0E_Phase0:
 
 ObjType0E_Phase1:
 	jsr ObjType0E_FireSixWayRing; $8FF5
-	lda $0770,x                 ; $8FF8
+	lda obj_work,x              ; $8FF8
 	beq @loc_01_9003            ; $8FFB
 	inc obj_angle,x             ; $8FFD
 
@@ -2115,9 +2115,9 @@ ObjType0E_Phase1:
 	asl a                       ; $9009
 	cmp obj_anim_timer,x        ; $900A
 	bne @loc_01_902B            ; $900D
-	lda $0770,x                 ; $900F
+	lda obj_work,x              ; $900F
 	eor #$01                    ; $9012
-	sta $0770,x                 ; $9014
+	sta obj_work,x              ; $9014
 	beq @loc_01_9022            ; $9017
 	lda #$00                    ; $9019
 	sta obj_angle,x             ; $901B
@@ -2149,42 +2149,42 @@ ObjType0E_FireSixWayRing:  ; every 64 frames: 6 shots, angles 0,$14,$2B,$40,$54,
 	ldy #$03                    ; $9045
 	lda #$00                    ; $9047
 	jsr ComputeVelocity         ; $9049
-	ldy $0971                   ; $904C
+	ldy free_slot_1             ; $904C
 	jsr SpawnShotAtPoint        ; $904F
 	lda #$01                    ; $9052
 	jsr ObjType0E_GunPosition   ; $9054
 	ldy #$03                    ; $9057
 	lda #$14                    ; $9059
 	jsr ComputeVelocity         ; $905B
-	ldy $0972                   ; $905E
+	ldy free_slot_2             ; $905E
 	jsr SpawnShotAtPoint        ; $9061
 	lda #$02                    ; $9064
 	jsr ObjType0E_GunPosition   ; $9066
 	ldy #$03                    ; $9069
 	lda #$2B                    ; $906B
 	jsr ComputeVelocity         ; $906D
-	ldy $0973                   ; $9070
+	ldy free_slot_3             ; $9070
 	jsr SpawnShotAtPoint        ; $9073
 	lda #$03                    ; $9076
 	jsr ObjType0E_GunPosition   ; $9078
 	ldy #$03                    ; $907B
 	lda #$40                    ; $907D
 	jsr ComputeVelocity         ; $907F
-	ldy $0974                   ; $9082
+	ldy free_slot_4             ; $9082
 	jsr SpawnShotAtPoint        ; $9085
 	lda #$04                    ; $9088
 	jsr ObjType0E_GunPosition   ; $908A
 	ldy #$03                    ; $908D
 	lda #$54                    ; $908F
 	jsr ComputeVelocity         ; $9091
-	ldy $0975                   ; $9094
+	ldy free_slot_5             ; $9094
 	jsr SpawnShotAtPoint        ; $9097
 	lda #$05                    ; $909A
 	jsr ObjType0E_GunPosition   ; $909C
 	ldy #$03                    ; $909F
 	lda #$68                    ; $90A1
 	jsr ComputeVelocity         ; $90A3
-	ldy $0976                   ; $90A6
+	ldy free_slot_6             ; $90A6
 	jsr SpawnShotAtPoint        ; $90A9
 	rts                         ; $90AC
 
@@ -2192,17 +2192,17 @@ ObjType0E_GunPosition:  ; A = gun 0-5 -> $12/$13 = object position + ObjType0E_G
 	asl a                       ; $90AD
 	tay                         ; $90AE
 	lda ObjType0E_GunOffsets,y  ; $90AF
-	sta $D0                     ; $90B2
+	sta tmpd0                   ; $90B2
 	lda obj_x,x                 ; $90B4
 	clc                         ; $90B7
-	adc $D0                     ; $90B8
-	sta $12                     ; $90BA
+	adc tmpd0                   ; $90B8
+	sta tmp_ptr12               ; $90BA
 	lda ObjType0E_GunOffsetsY,y ; $90BC
-	sta $D0                     ; $90BF
+	sta tmpd0                   ; $90BF
 	lda obj_y,x                 ; $90C1
 	clc                         ; $90C4
-	adc $D0                     ; $90C5
-	sta $13                     ; $90C7
+	adc tmpd0                   ; $90C5
+	sta tmp_ptr12+1             ; $90C7
 	rts                         ; $90C9
 ObjType0E_GunOffsets:  ; 6 (dx,dy) pairs; this label = the dx bytes
 	.byte $00                                                     ; $90CA read
@@ -2211,9 +2211,9 @@ ObjType0E_GunOffsetsY:  ; the dy bytes of the same pairs
 
 SpawnShotAtPoint:  ; SetShotVelocity, position from $12/$13, InitShot
 	jsr SetShotVelocity         ; $90D6
-	lda $12                     ; $90D9
+	lda tmp_ptr12               ; $90D9
 	sta eshot_x,y               ; $90DB
-	lda $13                     ; $90DE
+	lda tmp_ptr12+1             ; $90DE
 	sta eshot_y,y               ; $90E0
 	jsr InitShot                ; $90E3
 	rts                         ; $90E6
@@ -2223,10 +2223,10 @@ ObjType0F_Update:
 	asl a                       ; $90EA
 	tay                         ; $90EB
 	lda ObjType0F_PhaseTable,y  ; $90EC
-	sta $27                     ; $90EF
+	sta tmp_ptr27               ; $90EF
 	lda ObjType0F_PhaseTable+1,y; $90F1
-	sta $28                     ; $90F4
-	jmp ($0027)                 ; $90F6
+	sta tmp_ptr27+1             ; $90F4
+	jmp (tmp_ptr27)             ; $90F6
 ObjType0F_PhaseTable:  ; boss 3 (SpawnBoss3), jump table by obj_phase
 	.word ObjType0F_Phase0, ObjType0F_Phase1, ObjType0F_Phase2, ObjType0F_Phase3
 
@@ -2237,8 +2237,8 @@ ObjType0F_Phase1:
 	jmp ObjType0D_Phase1        ; $9104
 
 ObjType0F_Phase2:
-	inc $0770,x                 ; $9107
-	lda $0770,x                 ; $910A
+	inc obj_work,x              ; $9107
+	lda obj_work,x              ; $910A
 	cmp #$F0                    ; $910D
 	bne @loc_01_9115            ; $910F
 	inc obj_phase,x             ; $9111
@@ -2260,7 +2260,7 @@ FireAimedFiveWaySpread:  ; turn $0790 towards the player (step 8), 5 shots at an
 	ldy #$02                    ; $9129
 	lda obj_angle,x             ; $912B
 	jsr ComputeVelocity         ; $912E
-	ldy $0971                   ; $9131
+	ldy free_slot_1             ; $9131
 	jsr SetShotVelocity         ; $9134
 	jsr SetShotPositionFromObject; $9137
 	ldy #$02                    ; $913A
@@ -2268,7 +2268,7 @@ FireAimedFiveWaySpread:  ; turn $0790 towards the player (step 8), 5 shots at an
 	clc                         ; $913F
 	adc #$02                    ; $9140
 	jsr ComputeVelocity         ; $9142
-	ldy $0972                   ; $9145
+	ldy free_slot_2             ; $9145
 	jsr SetShotVelocity         ; $9148
 	jsr SetShotPositionFromObject; $914B
 	ldy #$02                    ; $914E
@@ -2276,7 +2276,7 @@ FireAimedFiveWaySpread:  ; turn $0790 towards the player (step 8), 5 shots at an
 	clc                         ; $9153
 	adc #$04                    ; $9154
 	jsr ComputeVelocity         ; $9156
-	ldy $0973                   ; $9159
+	ldy free_slot_3             ; $9159
 	jsr SetShotVelocity         ; $915C
 	jsr SetShotPositionFromObject; $915F
 	ldy #$02                    ; $9162
@@ -2284,7 +2284,7 @@ FireAimedFiveWaySpread:  ; turn $0790 towards the player (step 8), 5 shots at an
 	sec                         ; $9167
 	sbc #$02                    ; $9168
 	jsr ComputeVelocity         ; $916A
-	ldy $0974                   ; $916D
+	ldy free_slot_4             ; $916D
 	jsr SetShotVelocity         ; $9170
 	jsr SetShotPositionFromObject; $9173
 	ldy #$02                    ; $9176
@@ -2292,14 +2292,14 @@ FireAimedFiveWaySpread:  ; turn $0790 towards the player (step 8), 5 shots at an
 	sec                         ; $917B
 	sbc #$04                    ; $917C
 	jsr ComputeVelocity         ; $917E
-	ldy $0975                   ; $9181
+	ldy free_slot_5             ; $9181
 	jsr SetShotVelocity         ; $9184
 	jsr SetShotPositionFromObject; $9187
 	rts                         ; $918A
 
 ObjType0F_Phase3:
-	inc $0770,x                 ; $918B
-	lda $0770,x                 ; $918E
+	inc obj_work,x              ; $918B
+	lda obj_work,x              ; $918E
 	cmp #$F0                    ; $9191
 	bne @loc_01_919B            ; $9193
 	lda #$00                    ; $9195
@@ -2318,21 +2318,21 @@ ObjType0F_Phase3:
 @loc_01_91AA:
 	lda #$00                    ; $91AA
 	jsr ObjType0F_GunPosition   ; $91AC
-	ldy $0971                   ; $91AF
+	ldy free_slot_1             ; $91AF
 	jsr SpawnFallingShotAtPoint ; $91B2
 	lda #$01                    ; $91B5
 	jsr ObjType0F_GunPosition   ; $91B7
-	ldy $0972                   ; $91BA
+	ldy free_slot_2             ; $91BA
 	jsr SpawnFallingShotAtPoint ; $91BD
 	lda #$02                    ; $91C0
 	jsr ObjType0F_GunPosition   ; $91C2
-	ldy $0973                   ; $91C5
+	ldy free_slot_3             ; $91C5
 
 SpawnFallingShotAtPoint:  ; shot y at $12/$13 falling straight down (eshot type 3)
 	jsr SetShotVelocityDown     ; $91C8
-	lda $12                     ; $91CB
+	lda tmp_ptr12               ; $91CB
 	sta eshot_x,y               ; $91CD
-	lda $13                     ; $91D0
+	lda tmp_ptr12+1             ; $91D0
 	sta eshot_y,y               ; $91D2
 	jsr InitFallingShot         ; $91D5
 	rts                         ; $91D8
@@ -2350,17 +2350,17 @@ ObjType0F_GunPosition:  ; A = gun 0-2 -> $12/$13 = object position + offset
 	asl a                       ; $91EA
 	tay                         ; $91EB
 	lda ObjType0F_GunOffsetX,y  ; $91EC
-	sta $D0                     ; $91EF
+	sta tmpd0                   ; $91EF
 	lda obj_x,x                 ; $91F1
 	clc                         ; $91F4
-	adc $D0                     ; $91F5
-	sta $12                     ; $91F7
+	adc tmpd0                   ; $91F5
+	sta tmp_ptr12               ; $91F7
 	lda ObjType0F_GunOffsetY,y  ; $91F9
-	sta $D0                     ; $91FC
+	sta tmpd0                   ; $91FC
 	lda obj_y,x                 ; $91FE
 	clc                         ; $9201
-	adc $D0                     ; $9202
-	sta $13                     ; $9204
+	adc tmpd0                   ; $9202
+	sta tmp_ptr12+1             ; $9204
 	rts                         ; $9206
 ObjType0F_GunOffsetX:  ; interleaved with the dy bytes: -24, 0, +24
 	.byte $E8                                                     ; $9207 read
@@ -2376,9 +2376,9 @@ InitFallingShot:  ; eshot active $8F, type 3, dy = 4, frame/fractions/timer clea
 	sta eshot_dy,y              ; $9219
 	lda #$00                    ; $921C
 	sta eshot_frame,y           ; $921E
-	sta $08B0,y                 ; $9221
-	sta $0830,y                 ; $9224
-	sta $0930,y                 ; $9227
+	sta eshot_x_frac,y          ; $9221
+	sta eshot_y_frac,y          ; $9224
+	sta eshot_timer,y           ; $9227
 	rts                         ; $922A
 
 ObjType10_Update:
@@ -2386,10 +2386,10 @@ ObjType10_Update:
 	asl a                       ; $922E
 	tay                         ; $922F
 	lda ObjType10_PhaseTable,y  ; $9230
-	sta $27                     ; $9233
+	sta tmp_ptr27               ; $9233
 	lda ObjType10_PhaseTable+1,y; $9235
-	sta $28                     ; $9238
-	jmp ($0027)                 ; $923A
+	sta tmp_ptr27+1             ; $9238
+	jmp (tmp_ptr27)             ; $923A
 ObjType10_PhaseTable:  ; boss 4 (SpawnBoss4), jump table by obj_phase
 	.word ObjType10_Phase0, ObjType10_Phase1, ObjType10_Phase2, ObjType10_Phase3, ObjType10_Phase4
 
@@ -2472,11 +2472,11 @@ ObjType10_Phase4:
 @loc_01_92D0:
 	lda #$00                    ; $92D0
 	lda obj_x,x                 ; $92D2
-	sta $12                     ; $92D5
+	sta tmp_ptr12               ; $92D5
 	lda obj_y,x                 ; $92D7
 	clc                         ; $92DA
 	adc #$20                    ; $92DB
-	sta $13                     ; $92DD
+	sta tmp_ptr12+1             ; $92DD
 	jsr SpawnFallingShotAtPoint ; $92DF
 	rts                         ; $92E2
 
@@ -2494,61 +2494,61 @@ FireEightWayRing:  ; every 64 frames: 8 shots at angles 0,$10..$70 (full circle 
 	ldy #$02                    ; $92F2
 	lda #$00                    ; $92F4
 	jsr ComputeVelocity         ; $92F6
-	ldy $0971                   ; $92F9
+	ldy free_slot_1             ; $92F9
 	jsr SetShotVelocity         ; $92FC
 	jsr SetShotPositionFromObject; $92FF
 	ldy #$02                    ; $9302
 	lda #$10                    ; $9304
 	jsr ComputeVelocity         ; $9306
-	ldy $0972                   ; $9309
+	ldy free_slot_2             ; $9309
 	jsr SetShotVelocity         ; $930C
 	jsr SetShotPositionFromObject; $930F
 	ldy #$02                    ; $9312
 	lda #$20                    ; $9314
 	jsr ComputeVelocity         ; $9316
-	ldy $0973                   ; $9319
+	ldy free_slot_3             ; $9319
 	jsr SetShotVelocity         ; $931C
 	jsr SetShotPositionFromObject; $931F
 	ldy #$02                    ; $9322
 	lda #$30                    ; $9324
 	jsr ComputeVelocity         ; $9326
-	ldy $0974                   ; $9329
+	ldy free_slot_4             ; $9329
 	jsr SetShotVelocity         ; $932C
 	jsr SetShotPositionFromObject; $932F
 	ldy #$02                    ; $9332
 	lda #$40                    ; $9334
 	jsr ComputeVelocity         ; $9336
-	ldy $0975                   ; $9339
+	ldy free_slot_5             ; $9339
 	jsr SetShotVelocity         ; $933C
 	jsr SetShotPositionFromObject; $933F
 	ldy #$02                    ; $9342
 	lda #$50                    ; $9344
 	jsr ComputeVelocity         ; $9346
-	ldy $0976                   ; $9349
+	ldy free_slot_6             ; $9349
 	jsr SetShotVelocity         ; $934C
 	jsr SetShotPositionFromObject; $934F
 	ldy #$02                    ; $9352
 	lda #$60                    ; $9354
 	jsr ComputeVelocity         ; $9356
-	ldy $0977                   ; $9359
+	ldy free_slot_7             ; $9359
 	jsr SetShotVelocity         ; $935C
 	jsr SetShotPositionFromObject; $935F
 	ldy #$02                    ; $9362
 	lda #$70                    ; $9364
 	jsr ComputeVelocity         ; $9366
-	ldy $0977                   ; $9369
+	ldy free_slot_7             ; $9369
 	jsr SetShotVelocity         ; $936C
 	jsr SetShotPositionFromObject; $936F
 	rts                         ; $9372
 
 TurnObjectTowardsPlayer:  ; A = step: $0790 += -step/0/+step; carry set when no turn
-	sta $34                     ; $9373
+	sta tmp34                   ; $9373
 	lda obj_x,x                 ; $9375
-	sta $2D                     ; $9378
+	sta spawn_block_ptr         ; $9378
 	lda obj_y,x                 ; $937A
-	sta $2E                     ; $937D
+	sta spawn_block_ptr+1       ; $937D
 	lda obj_angle,x             ; $937F
-	sta $2F                     ; $9382
+	sta tmp2f                   ; $9382
 	jsr ChooseTurnTowardsPlayer ; $9384
 	beq @loc_01_9392            ; $9387
 	clc                         ; $9389
@@ -2563,35 +2563,35 @@ TurnObjectTowardsPlayer:  ; A = step: $0790 += -step/0/+step; carry set when no 
 ChooseTurnTowardsPlayer:  ; ($2D,$2E) angle $2F step $34 -> A = -step / 0 / +step, whichever gets closer to the player
 	txa                         ; $9394
 	pha                         ; $9395
-	lda $2F                     ; $9396
+	lda tmp2f                   ; $9396
 	jsr DistSqToPlayerAtAngle   ; $9398
-	lda $29                     ; $939B
-	sta $2B                     ; $939D
-	lda $2A                     ; $939F
-	sta $2C                     ; $93A1
-	lda $2F                     ; $93A3
+	lda tmp29                   ; $939B
+	sta tmp_ptr2b               ; $939D
+	lda tmp29+1                 ; $939F
+	sta tmp_ptr2b+1             ; $93A1
+	lda tmp2f                   ; $93A3
 	sec                         ; $93A5
-	sbc $34                     ; $93A6
+	sbc tmp34                   ; $93A6
 	jsr DistSqToPlayerAtAngle   ; $93A8
-	lda $2A                     ; $93AB
-	cmp $2C                     ; $93AD
+	lda tmp29+1                 ; $93AB
+	cmp tmp_ptr2b+1             ; $93AD
 	bne @loc_01_93B5            ; $93AF
-	lda $29                     ; $93B1
-	cmp $2B                     ; $93B3
+	lda tmp29                   ; $93B1
+	cmp tmp_ptr2b               ; $93B3
 @loc_01_93B5:
 	beq @loc_01_93BC            ; $93B5
 	bcs @loc_01_93BC            ; $93B7
 	jmp @loc_01_93DD            ; $93B9
 @loc_01_93BC:
-	lda $2F                     ; $93BC
+	lda tmp2f                   ; $93BC
 	clc                         ; $93BE
-	adc $34                     ; $93BF
+	adc tmp34                   ; $93BF
 	jsr DistSqToPlayerAtAngle   ; $93C1
-	lda $2A                     ; $93C4
-	cmp $2C                     ; $93C6
+	lda tmp29+1                 ; $93C4
+	cmp tmp_ptr2b+1             ; $93C6
 	bne @loc_01_93CE            ; $93C8
-	lda $29                     ; $93CA
-	cmp $2B                     ; $93CC
+	lda tmp29                   ; $93CA
+	cmp tmp_ptr2b               ; $93CC
 @loc_01_93CE:
 	beq @loc_01_93D2            ; $93CE
 	bcc @loc_01_93D7            ; $93D0
@@ -2603,7 +2603,7 @@ ChooseTurnTowardsPlayer:  ; ($2D,$2E) angle $2F step $34 -> A = -step / 0 / +ste
 @loc_01_93D7:
 	pla                         ; $93D7
 	tax                         ; $93D8
-	lda $34                     ; $93D9
+	lda tmp34                   ; $93D9
 	clc                         ; $93DB
 	rts                         ; $93DC
 @loc_01_93DD:
@@ -2611,15 +2611,15 @@ ChooseTurnTowardsPlayer:  ; ($2D,$2E) angle $2F step $34 -> A = -step / 0 / +ste
 	tax                         ; $93DE
 	lda #$00                    ; $93DF
 	sec                         ; $93E1
-	sbc $34                     ; $93E2
+	sbc tmp34                   ; $93E2
 	sec                         ; $93E4
 	rts                         ; $93E5
 
 DistSqToPlayerAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to the player -> $29/$2A
 	jsr AngleToVelocity         ; $93E6
-	lda $2D                     ; $93E9
+	lda spawn_block_ptr         ; $93E9
 	clc                         ; $93EB
-	adc $26                     ; $93EC
+	adc tmp_ptr25+1             ; $93EC
 	sec                         ; $93EE
 	sbc player_x                ; $93EF
 	bcs @loc_01_93F9            ; $93F2
@@ -2628,13 +2628,13 @@ DistSqToPlayerAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to the playe
 	adc #$01                    ; $93F7
 @loc_01_93F9:
 	jsr SquareHalf              ; $93F9
-	lda $25                     ; $93FC
-	sta $29                     ; $93FE
-	lda $26                     ; $9400
-	sta $2A                     ; $9402
-	lda $2E                     ; $9404
+	lda tmp_ptr25               ; $93FC
+	sta tmp29                   ; $93FE
+	lda tmp_ptr25+1             ; $9400
+	sta tmp29+1                 ; $9402
+	lda spawn_block_ptr+1       ; $9404
 	clc                         ; $9406
-	adc $28                     ; $9407
+	adc tmp_ptr27+1             ; $9407
 	sec                         ; $9409
 	sbc player_y                ; $940A
 	bcs @loc_01_9414            ; $940D
@@ -2644,27 +2644,27 @@ DistSqToPlayerAtAngle:  ; squared distance/2 from ($2D,$2E)+unit(A) to the playe
 @loc_01_9414:
 	jsr SquareHalf              ; $9414
 	clc                         ; $9417
-	lda $29                     ; $9418
-	adc $25                     ; $941A
-	sta $29                     ; $941C
-	lda $2A                     ; $941E
-	adc $26                     ; $9420
-	sta $2A                     ; $9422
+	lda tmp29                   ; $9418
+	adc tmp_ptr25               ; $941A
+	sta tmp29                   ; $941C
+	lda tmp29+1                 ; $941E
+	adc tmp_ptr25+1             ; $9420
+	sta tmp29+1                 ; $9422
 	rts                         ; $9424
 
 Unref_01_9425:
-	sta $34                     ; $9425  ; (not seen executing)
+	sta tmp34                   ; $9425  ; (not seen executing)
 	lda eshot_x,x               ; $9427  ; (not seen executing)
-	sta $2D                     ; $942A  ; (not seen executing)
+	sta spawn_block_ptr         ; $942A  ; (not seen executing)
 	lda eshot_y,x               ; $942C  ; (not seen executing)
-	sta $2E                     ; $942F  ; (not seen executing)
-	lda $0930,x                 ; $9431  ; (not seen executing)
-	sta $2F                     ; $9434  ; (not seen executing)
+	sta spawn_block_ptr+1       ; $942F  ; (not seen executing)
+	lda eshot_timer,x           ; $9431  ; (not seen executing)
+	sta tmp2f                   ; $9434  ; (not seen executing)
 	jsr ChooseTurnTowardsPlayer ; $9436  ; (not seen executing)
 	beq @loc_01_9444            ; $9439  ; (not seen executing)
 	clc                         ; $943B  ; (not seen executing)
-	adc $0930,x                 ; $943C  ; (not seen executing)
-	sta $0930,x                 ; $943F  ; (not seen executing)
+	adc eshot_timer,x           ; $943C  ; (not seen executing)
+	sta eshot_timer,x           ; $943F  ; (not seen executing)
 	clc                         ; $9442  ; (not seen executing)
 	rts                         ; $9443  ; (not seen executing)
 @loc_01_9444:
@@ -2672,26 +2672,26 @@ Unref_01_9425:
 	rts                         ; $9445  ; (not seen executing)
 
 SquareHalf:  ; $25/$26 = A*A/2
-	sty $D1                     ; $9446
-	sta $D0                     ; $9448
-	sta $26                     ; $944A
+	sty tmpd1                   ; $9446
+	sta tmpd0                   ; $9448
+	sta tmp_ptr25+1             ; $944A
 	lda #$00                    ; $944C
 	ldy #$07                    ; $944E
 @loc_01_9450:
 	asl a                       ; $9450
-	rol $26                     ; $9451
+	rol tmp_ptr25+1             ; $9451
 	bcc @loc_01_945C            ; $9453
 	clc                         ; $9455
-	adc $D0                     ; $9456
+	adc tmpd0                   ; $9456
 	bcc @loc_01_945C            ; $9458
-	inc $26                     ; $945A
+	inc tmp_ptr25+1             ; $945A
 @loc_01_945C:
 	dey                         ; $945C
 	bpl @loc_01_9450            ; $945D
-	lsr $26                     ; $945F
+	lsr tmp_ptr25+1             ; $945F
 	ror a                       ; $9461
-	sta $25                     ; $9462
-	ldy $D1                     ; $9464
+	sta tmp_ptr25               ; $9462
+	ldy tmpd1                   ; $9464
 	rts                         ; $9466
 
 Unref_01_9467:
@@ -3370,13 +3370,13 @@ EnemyShotType0_Frame3:
 	.byte $15, $54, $05, $5C, $5C, $05, $66, $66, $05, $6F, $6F, $02, $7C, $2C, $06, $39; $9E3F unread
 
 SetObjectVelocityFromVector:  ; obj_dx/obj_dy (16-bit) = $25/$26, $27/$28
-	lda $25                     ; $9E4F
+	lda tmp_ptr25               ; $9E4F
 	sta obj_dx_lo,x             ; $9E51
-	lda $26                     ; $9E54
+	lda tmp_ptr25+1             ; $9E54
 	sta obj_dx,x                ; $9E56
-	lda $27                     ; $9E59
+	lda tmp_ptr27               ; $9E59
 	sta obj_dy_lo,x             ; $9E5B
-	lda $28                     ; $9E5E
+	lda tmp_ptr27+1             ; $9E5E
 	sta obj_dy,x                ; $9E60
 	rts                         ; $9E63
 
@@ -3384,7 +3384,7 @@ BlackOutPaletteEntries0Ato19:  ; palette_buf+$0A..+$19 = $0F (at the end of Play
 	lda #$0F                    ; $9E64
 	ldx #$0F                    ; $9E66
 @loc_01_9E68:
-	sta $034A,x                 ; $9E68
+	sta palette_buf_0a,x        ; $9E68
 	dex                         ; $9E6B
 	bpl @loc_01_9E68            ; $9E6C
 	rts                         ; $9E6E
@@ -3406,9 +3406,9 @@ ObjType28_Update:
 	asl a                       ; $9E88
 	tax                         ; $9E89
 	lda TitleCursorMoveTable,x  ; $9E8A
-	sta $25                     ; $9E8D
+	sta tmp_ptr25               ; $9E8D
 	lda TitleCursorMoveTable+1,x; $9E8F
-	sta $26                     ; $9E92
+	sta tmp_ptr25+1             ; $9E92
 	jsr JumpVia25               ; $9E94
 	ldx cur_player              ; $9E97
 	lda joy_pressed,x           ; $9E9A
@@ -3505,9 +3505,9 @@ NameEntryChangeLetter:  ; dispatch on up/down through NameEntryUpDownTable
 	asl a                       ; $9FA2
 	tax                         ; $9FA3
 	lda NameEntryUpDownTable,x  ; $9FA4
-	sta $25                     ; $9FA7
+	sta tmp_ptr25               ; $9FA7
 	lda NameEntryUpDownTable+1,x; $9FA9
-	sta $26                     ; $9FAC
+	sta tmp_ptr25+1             ; $9FAC
 	jsr JumpVia25               ; $9FAE
 	rts                         ; $9FB1
 NameEntryUpDownTable:  ; down -> next letter, up -> previous (26 letters, wraps)
@@ -3517,26 +3517,26 @@ ObjType29_Case0:
 	rts                         ; $9FBA
 
 ObjType29_Case1:
-	inc $0770                   ; $9FBB  ; (not seen executing)
-	lda $0770                   ; $9FBE  ; (not seen executing)
+	inc obj_work                ; $9FBB  ; (not seen executing)
+	lda obj_work                ; $9FBE  ; (not seen executing)
 	cmp #$1A                    ; $9FC1  ; (not seen executing)
 	bne NameEntryStoreLetter    ; $9FC3  ; (not seen executing)
 	lda #$00                    ; $9FC5  ; (not seen executing)
-	sta $0770                   ; $9FC7  ; (not seen executing)
+	sta obj_work                ; $9FC7  ; (not seen executing)
 
 NameEntryStoreLetter:  ; ($42),obj_phase = letter $0770
 	ldy obj_phase               ; $9FCA
-	lda $0770                   ; $9FCD
-	sta ($42),y                 ; $9FD0
+	lda obj_work                ; $9FCD
+	sta (name_entry_ptr),y      ; $9FD0
 	rts                         ; $9FD2
 
 ObjType29_Case2:
-	dec $0770                   ; $9FD3
-	lda $0770                   ; $9FD6
+	dec obj_work                ; $9FD3
+	lda obj_work                ; $9FD6
 	cmp #$FF                    ; $9FD9
 	bne @loc_01_9FE2            ; $9FDB
 	lda #$19                    ; $9FDD
-	sta $0770                   ; $9FDF
+	sta obj_work                ; $9FDF
 @loc_01_9FE2:
 	jmp NameEntryStoreLetter    ; $9FE2
 

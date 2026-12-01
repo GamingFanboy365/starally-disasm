@@ -86,8 +86,8 @@ ram16 0056 spr_x
 ram16 0058 spr_y
 ram 005E oam_index
 ram 005F oam_rotation
-ram 0060 scroll_x
-ram 0062 scroll_y
+ram16 0060 scroll_x
+ram16 0062 scroll_y
 ram16 0084 script_ptr
 ram 00DF ppuctrl_shadow
 ram 0300 palette_src            ; 64 bytes
@@ -200,7 +200,7 @@ ram 008D stage_bank
 ram16 0400 fill_x               ; map cursor for row/column building
 ram16 0402 fill_y
 ram 0424 scroll_speed
-ram 0440 row_buffer             ; 64 bytes: one nametable row (32 two-byte entries)
+ram16 0440 row_buffer             ; 64 bytes: one nametable row (32 two-byte entries)
 ram 099E cur_player
 
 # ---- objects, shots, collisions (fixed bank) ----
@@ -607,12 +607,12 @@ lab 02:8F6D DmcSampleStart          ; DMC_START
 lab 02:8F6E DmcSampleLength         ; DMC_LEN
 lab 02:8FF8 SoundRequestTable       ; sound_request -> sound number ($28-$37 music, $06-$25 sfx)
 lab 03:9028 SoundHeaderTable        ; sound number -> header [count-1, {channel, ptr lo, ptr hi}...]
-ram 00E0 snd_data_ptr           ; (2) current channel's data pointer while parsing
-ram 00E2 snd_tmp                ; (2) scratch; also the indirect-jump vector for the handler tables
+ram16 00E0 snd_data_ptr           ; (2) current channel's data pointer while parsing
+ram16 00E2 snd_tmp                ; (2) scratch; also the indirect-jump vector for the handler tables
 ram 00E4 snd_tmp2               ; scratch (saved x in PlaySound, loop/echo temps)
 ram 00E5 snd_tmp3               ; scratch (saved y in PlaySound, ComputeReleasePoint high byte)
-ram 00E6 snd_init_ptr           ; (2) PlaySound: channel data pointer being installed
-ram 00E8 snd_header_ptr         ; (2) PlaySound: pointer to the sound header
+ram16 00E6 snd_init_ptr           ; (2) PlaySound: channel data pointer being installed
+ram16 00E8 snd_header_ptr         ; (2) PlaySound: pointer to the sound header
 ram 00EA snd_header_count       ; PlaySound: channels left in the header
 ram 00EC snd_period_lo          ; period being built/written (noise: period index)
 ram 00ED snd_period_hi
@@ -839,3 +839,214 @@ lab C6DC ReturnNoOp               ; a bare rts used as the empty entry of severa
 lab 00:8383 PlayerMoveDown        ; player_y += speed, clamped to $C7
 lab 00:8394 PlayerMoveUp          ; player_y -= speed, clamped to $30
 lab F763 ExitToMenuStub          ; copied to RAM $0002 and run: sets $4026/$4040-$4047 for the host menu, then jmp ($FFFC)
+
+# RAM names (merged)
+ram16 0000 stage_map_ptr        ; map header ($8025+2s); ReadStageMapHeader/InitStageScroll step it past the 2+4 header bytes, then it is the screen layout (one screen number per map screen, row-major, map_width per row) read by ReadMapCell. Also the base of the zero-page clear loops, and GameScriptEnd's source pointer for the ExitToMenuStub copy
+ram16 0002 stage_screens_ptr    ; screen data ($802D+2s): 256 metatile numbers per screen, ReadMapCell adds the screen number to the high byte. GameScriptEnd copies ExitToMenuStub to $0002 and jumps there
+ram16 0004 metatile_table_ptr   ; metatile definitions ($8035+2s), 8 bytes per metatile (LookupMetatile)
+ram16 0006 stage_gfx_ptr        ; $803D+2s: DMA list (LoadStageGfx) / table of DMA-list pointers (ScriptOpQueueGfx, script op $27)
+ram16 0008 stage_palette_ptr    ; $8045+2s: 64-byte stage palette (LoadStagePalette pushes it for CopyPaletteFromStack)
+ram16 0010 tmp_ptr10            ; scratch pointer: InitStageScript (StageScriptTable), HandleTitleChoice (jmp vector), ranking table walk at $1350+ (DrawRanking, InsertRankingEntry, name entry)
+ram16 0012 tmp_ptr12            ; scratch pointer: ranking entry (DrawRankingName/Score, InsertRankingEntry), RunStageTimer jump vector (JumpVia12); bank 0 gun routines use $12/$13 as a spawn point x/y for SpawnShotAtPoint / SpawnFallingShotAtPoint
+ram16 0014 ranking_row_dest     ; DrawRanking: per-row destination ($1410 + $80*row), copied to ptr16 for DrawLetter/DrawBigDigit
+ram16 001A copy_src_ptr         ; CopyBytesAddBrightness source (IncPtr1A); also built by LookupMetatile (metatile entry), ReadMapCell (screen data), CalcColumnVRAMAddr (VRAM address, unused) and Unref_FAD6
+ram16 001C copy_dest_ptr        ; CopyBytesAddBrightness destination (IncPtr1C): palette_src for CopyPaletteFromStack, $0410 for LookupMetatile
+ram16 001E copy_count           ; CopyBytesAddBrightness: byte count - 1 (16-bit, counts down to -1)
+ram16 0025 tmp_ptr25            ; shared scratch: frame-list pointer for DrawObjectSprite, jmp vector (JumpVia25), PutSprite y/x ($25/$26), SquareHalf result, vector/velocity results (VectorToPlayer, ComputeVelocity, RandomOffsetPair), CountObjectsByGroup counters ($25,x)
+ram16 0027 tmp_ptr27            ; shared scratch: PaletteEffect jmp vector, second word of vector/velocity results (dy), Weapon2ShotOffset
+ram16 0029 tmp29                ; shared 16-bit scratch: DistSqToObjectAtAngle/DistSqToPlayerAtAngle result, HalveVector x part, ComputeVelocity table x, Weapon2ShotOffset
+ram16 002B tmp_ptr2b            ; shared scratch: saved distance in HomingTurnDirection/ChooseTurnTowardsPlayer, HalveVector y part, ComputeVelocity table y, jmp vector in SpawnObjectFromBlock, counter in CountFreeObjectRun
+ram16 002D spawn_block_ptr            ; shared scratch: spawn/graphics parameter-block pointer (ScriptOpNN_Spawn, CopyObjectTemplate, LoadObjectPalette, PaletteMatches, ChooseSpritePalette); homing shot x/y in HomingTurnDirection/DistSqToObjectAtAngle
+ram 002F tmp2f                  ; scratch: homing angle (HomingTurnDirection, ChooseTurnTowardsPlayer, PlayerShotType3_Update); sprite palette attribute chosen by ChooseSpritePalette/UsePalette1/AllocateObjects (0 or 4, ORed with tmp34)
+ram 0031 game_loop_exit         ; nonzero ends GameLoop: set by ScriptOp2F_GameClear ($09A4=1) and EnemyShotType8_Update (game-over timer, $09A4=0); cleared by StartGame/GameLoop
+ram 0033 stage_data_bank        ; 8K bank of the stage data ($8021+stage), paged by SelectStageBank (same value as stage_bank); SubtractObjectDY also uses it as a temp (clobbers it)
+ram 0034 tmp34                  ; scratch: saved x (HomingTurnDirection, TurnObjectTowardsPlayer), sprite palette slot found by FindFreeSlots/SetupPaletteSlot2 (0-3), ChooseTurnTowardsPlayer difference
+ram 003A shot_tile_check        ; nonzero enables CalcShotTileAddress's background lookup; only ever cleared (InitStageScript), so never taken
+ram 003D obj_gfx_slot0          ; graphics block id loaded in sprite gfx/palette slot 0 (QueueObjectGfx, ChooseSpritePalette); StartObjectGfxDMA source = id*4 | $C0
+ram 003E obj_gfx_slot1          ; graphics block id loaded in sprite gfx/palette slot 1 (palette attr 4; FindSlotWithAttr4 path)
+ram 0041 dma_bank               ; 8K bank of the current DMA source (first byte of a DMA list entry); UM_DMAPAGE = dma_bank/4 + prg_base/8, srchi += (bank&3)*$20
+ram16 0042 name_entry_ptr       ; ranking entry being written ($1350 + 10*rank, DrawRankingRow), NameEntryStoreLetter stores through it
+ram 0046 dma_page_tmp           ; prg_base/8, added to dma_bank/4 to form UM_DMAPAGE
+ram 0048 joy_held_p2            ; joy_held+1 (pad 2); ReadJoypads ORs it into joy_held so both pads drive player 1
+ram 004A joy_pressed_p2         ; joy_pressed+1 (pad 2); ORed into joy_pressed
+ram 004C joy_prev_p2            ; joy_prev+1 (pad 2); ORed into joy_prev
+ram 0051 draw_x                 ; DrawMetasprite screen x (set by DrawPlayer/DrawPlayerShots/DrawObject/DrawEnemyShot), copied to spr_x
+ram 0053 draw_y                 ; DrawMetasprite screen y, copied to spr_y
+ram 005A spr_piece_x            ; DrawMetasprite: x of the current piece (spr_x + dx)
+ram 005C spr_piece_y            ; DrawMetasprite: y of the current piece (spr_y + dy), written to OAM
+ram 0064 map_width              ; map header byte 0: screens per map row (ReadMapCell multiplies fill_y+1 by it)
+ram 0065 map_height             ; map header byte 1 (stored, never read)
+ram 0070 mul_a                  ; Multiply8x8 factor (shifted out, destroyed)
+ram 0074 mul_b                  ; Multiply8x8 factor
+ram16 0078 mul_result           ; Multiply8x8 product mul_a*mul_b
+ram 0087 script_frame_count     ; ScriptTick frame counter, ANDed with script_tick_mask
+ram 0088 repeat_depth           ; script repeat stack depth (ops $2C/$2D), index into repeat_count/repeat_ptr_lo/repeat_ptr_hi
+ram 008A free_obj_search        ; FindFreeEnemySlot/FindFreeEnemySlotY: next slot to test (counts down; UpdateRandom resets it to $1F each frame, negative = none left)
+ram 008C free_eshot_search      ; FindFreeShotSlot/ListFreeShotSlots: same for enemy-shot slots
+ram 008F pshot_start            ; rotating first slot of the player-shot update loop (+2 per frame, mod 16)
+ram 0092 eshot_start            ; rotating first slot of the enemy-shot update loop (+4 per frame, mod 32)
+ram 0095 weapon1_volleys        ; FireWeapon1 volley counter; bit 0 alternates the shot side/frame at weapon_level > 0
+ram 00CD obj_active_1d          ; obj_active+$1D (slot 29): ObjType0D_Hit (boss 1) lsr deactivates this part
+ram 00CE obj_active_1e          ; obj_active+$1E (slot 30): ObjType0D_Hit lsr deactivates this part
+ram 00D0 tmpd0                  ; shared scratch: gun offsets (ObjType0E/0F_GunPosition), loop counters (RandomOffsetPair, ListFreeShotSlots), SquareHalf/ComputeVelocity factor, PlayerShotType2/3 temps
+ram 00D1 tmpd1                  ; scratch: saved y in SquareHalf, saved x in ComputeVelocity
+ram 00D2 repeat_count           ; array [4], index x = nesting level (repeat_depth-1): remaining repeats (op $2C arg)
+ram 00D6 repeat_ptr_lo          ; array [4], index x = nesting level: script_ptr after the $2C op (loop start), low byte
+ram 00DA repeat_ptr_hi          ; array [4], index x = nesting level: loop start, high byte
+ram 0100 ram_page_01            ; stack page; only the RAM-clear loops in Reset/GameScriptEnd address it as a base
+ram 0140 column_list_vram_hi    ; array of 4-byte column entries in the stack page ($0140-$01BF), index x = ($0408-1)*4; StoreColumnEntry (never run, horizontal scrolling): VRAM address high
+ram 0141 column_list_vram_lo    ; column entry byte 1: VRAM address low
+ram 0142 column_list_tile       ; column entry byte 2: nametable entry low ($0418)
+ram 0143 column_list_attr       ; column entry byte 3: nametable entry high ($0419)
+ram 01C0 unused_01c0            ; cleared every GameLoop frame, never read
+ram 0200 oam_buf                ; 256-byte OAM shadow (DMAed via OAMDMA); entry byte 0 = Y, index x = oam_index; also a RAM-clear page base
+ram 0201 oam_buf_tile           ; OAM entry byte 1 (PutSprite)
+ram 0202 oam_buf_attr           ; OAM entry byte 2
+ram 0203 oam_buf_x              ; OAM entry byte 3
+ram 0310 palette_src_spr0       ; palette_src+$10: sprite palette 0 (LoadObjectPalette writes +1..+3, index y)
+ram 0312 palette_src_spr0_c2    ; palette_src+$12: PaletteEffect0 restores palette_buf_spr0_c2 from it
+ram 0315 palette_src_spr1_c1    ; palette_src+$15: sprite palette 1 colour 1 (LoadObjectPalette)
+ram 0316 palette_src_spr1_c2    ; palette_src+$16 (PaletteEffect0 restores palette_buf_spr1_c2 from it)
+ram 0317 palette_src_spr1_c3    ; palette_src+$17
+ram 0318 palette_src_status     ; palette_src+$18..$1F, index x: StatusBarPalette (8 bytes, InitStatusPalette)
+ram 0341 palette_buf_01         ; palette_buf+1: PaletteMatches compares palette_buf,x / +1,x / +2,x (x = $11/$15/$19/$23)
+ram 0342 palette_buf_02         ; palette_buf+2: also StageTimer0 swaps it with palette_buf_03 every 16 frames (colour cycle)
+ram 0343 palette_buf_03         ; palette_buf+3 (StageTimer0)
+ram 034A palette_buf_0a         ; palette_buf+$0A: BlackOutPaletteEntries0Ato19 fills $034A-$0359 with $0F
+ram 0350 palette_buf_spr0       ; palette_buf+$10: sprite palette 0 (LoadObjectPalette writes +1..+3, index y)
+ram 0351 palette_buf_spr0_c1    ; sprite palette 0 colour 1 (FindFreeSlots)
+ram 0352 palette_buf_spr0_c2    ; sprite palette 0 colour 2 (FindFreeSlots; PaletteEffect0-2 flash it)
+ram 0353 palette_buf_spr0_c3    ; sprite palette 0 colour 3 (FindFreeSlots)
+ram 0355 palette_buf_spr1_c1    ; sprite palette 1 colour 1 (LoadObjectPalette, SetupPaletteSlot2)
+ram 0356 palette_buf_spr1_c2    ; sprite palette 1 colour 2 (also flashed by PaletteEffect0-2)
+ram 0357 palette_buf_spr1_c3    ; sprite palette 1 colour 3
+ram 0360 palette_buf_20         ; palette_buf+$20: ScriptOp25_Blackout fills $0360-$0380 (x=$20..0, one byte past palette_buf, so it also sets fade_delay)
+ram 0380 fade_delay             ; frames per FadeIn/FadeOut step (StartGame sets 4)
+ram 0381 fade_timer             ; FadeIn/FadeOut countdown of fade_delay
+ram 0382 fade_changed           ; FadeIn/FadeOut: entries changed this step (then 1 = more steps); MaybeUploadPalette shifts out b0 to decide on an upload
+ram16 0404 fill_row_start_x       ; FillStageScreen: fill_x saved at the start of each row (restored per row)
+ram 0406 metatile_id              ; ReadMapCell -> LookupMetatile: metatile number of the current map cell
+ram 0407 fill_cols_left           ; columns left in the row being built (counts 32 down)
+ram 0408 fill_rows_left           ; FillStageScreen: rows left (32 down); also the column-build entry counter (unused column path)
+ram16 0410 metatile_entries       ; 8 bytes: the metatile's four 2-byte nametable entries (tile, attr), copied by LookupMetatile; PickMetatileQuarter indexes lo/hi with x
+ram16 0418 tile_entry             ; PickMetatileQuarter result: nametable entry (lo = tile, hi = attr | $08), stored by StoreRowEntry/StoreColumnEntry
+ram 041A scroll_x_cell            ; scroll_x & $F8 after a horizontal scroll step (horizontal scrolling never used)
+ram 041B scroll_y_cell            ; scroll_y & $F8 after a vertical scroll step
+ram 041C built_col_x              ; scroll_x_cell of the last column built; BuildNewColumn runs when they differ (never used)
+ram 041D built_row_y              ; scroll_y_cell of the last row built; BuildNewRow runs when they differ
+ram16 0420 scroll_dist_x          ; horizontal scroll distance left: low 15 bits = pixels, b7 of hi byte = direction (1 = left); 0 in this game
+ram16 0422 scroll_dist_y          ; vertical scroll distance left (from the stage map header): low 15 bits = pixels, b7 of hi byte = direction (1 = up)
+ram 0425 row_upload_pending       ; nonzero: NMI_UploadRow DMAs row_buffer to the nametable (cleared there)
+ram 0426 col_upload_pending       ; set when a column is finished (column path never used; never read)
+ram16 0427 row_vram_addr          ; nametable address for the row DMA (SetRowDMATarget), read by NMI_UploadRow
+ram 0520 pshot_x_frac             ; array, index x = player-shot slot: x sub-pixel (fraction of pshot_x)
+ram 0540 pshot_dx_lo              ; array, index x = player-shot slot: x velocity fraction (pairs with pshot_dx)
+ram 0560 pshot_y_frac             ; array, index x = player-shot slot: y sub-pixel (fraction of pshot_y)
+ram 0580 pshot_dy_lo              ; array, index x = player-shot slot: y velocity fraction (pairs with pshot_dy)
+ram 0600 ram_page_06              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd); lies inside obj_frame
+ram 0610 obj_x_frac               ; array, index x = object slot: x sub-pixel (fraction of obj_x)
+ram 064F boss_x                   ; obj_x+$1F: x of object slot $1F (the boss/large object SpawnSingleObject puts there); read by ObjType0D_FollowBody
+ram 0690 obj_y_frac               ; array, index x = object slot: y sub-pixel (fraction of obj_y)
+ram 06CF boss_y                   ; obj_y+$1F: y of object slot $1F (boss body); read by ObjType0D_FollowBody
+ram 0700 ram_page_07              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0770 obj_work                 ; array, index x = object slot: per-type work byte (counter, sweep direction, turn rate, target x, ...); slot 0 = name-entry letter
+ram 0800 ram_page_08              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0830 eshot_y_frac             ; array, index x = enemy-shot slot: y sub-pixel (fraction of eshot_y)
+ram 08B0 eshot_x_frac             ; array, index x = enemy-shot slot: x sub-pixel (fraction of eshot_x)
+ram 0900 ram_page_09              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0930 eshot_timer              ; array, index x = enemy-shot slot: animation counter (type 0), game-over text timer (type 8, slot 0), angle (Unref_01_9425)
+ram 0971 free_slot_1              ; free_slot_list+1: 1st free slot found by ListFreeObjectSlots / ListFreeShotSlots
+ram 0972 free_slot_2              ; free_slot_list+2: 2nd free slot
+ram 0973 free_slot_3              ; free_slot_list+3: 3rd free slot
+ram 0974 free_slot_4              ; free_slot_list+4: 4th free slot
+ram 0975 free_slot_5              ; free_slot_list+5: 5th free slot
+ram 0976 free_slot_6              ; free_slot_list+6: 6th free slot
+ram 0977 free_slot_7              ; free_slot_list+7: 7th free slot
+ram 0988 player_item_flag         ; per player (x = player): init from InitPlayers table (0), cleared on a weapon-item pickup; never read
+ram 0989 point_items              ; per player (x = player): point items collected, capped at $0F, kept across a death
+ram16 098C kill_count             ; 16-bit count of enemies exploded (ObjHit_Explode): every 16th spawns an item (low byte bits 4-6 pick Explosion_Case); on low-byte wrap, hi byte & ExplosionDrop[stage] = 0 -> DropItem
+ram 098E play_active              ; nonzero while the player is in play: joypads are read, items drop; 0 after game over
+ram 0990 item_onscreen            ; cleared when a point item (type $25) falls off the bottom; never set or read elsewhere
+ram 0995 obj_gfx_dma_pending      ; 1: StartObjectGfxDMA starts the queued sprite-tile DMA this frame (then clears it)
+ram 0997 obj_gfx_dma_slot         ; sprite palette/CHR slot of the queued DMA: 0 = bank $3D to PPU $0000, 1 = bank $3E to PPU $0400
+ram 099B boss_active              ; set by SpawnSingleObject, cleared when the boss (ObjType0D_Hit) dies; FlagBossHit only flashes while set
+ram 099C palette_effect           ; boss-hit flash: 3 counts down to 0, RunPaletteEffect runs PaletteEffect(n-1) each frame
+ram 099D two_player               ; 0 = 1-player game, 1 = 2-player game (TitleChoice0/1)
+ram 099F split_enabled            ; toggled by script opcode $2B: timer-IRQ screen split on/off
+ram 09A0 timer_ctrl_shadow        ; written to UM_TIMERCTRL every NMI ($A0 split on, 0 off)
+ram 09A1 timer_latch_shadow       ; written to UM_TIMERLATCH every NMI ($E6 split on, 0 off)
+ram 09A2 module_done              ; set by ModuleMain0/1 to leave the module (title/ranking) loop
+ram 09A3 module_input_timer       ; module loop frame counter (init $80); joypads not read on the frame it reaches 0
+ram 09A4 game_cleared             ; set by script opcode $2F (game clear): run the ending module; cleared by the game-over text timer
+ram 09A5 saved_scroll_speed       ; scroll_speed set by script opcode $23, restored when unpausing
+ram 0A00 ram_page_0A              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0B00 ram_page_0B              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0C00 ram_page_0C              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0D00 ram_page_0D              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0E00 ram_page_0E              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 0F00 ram_page_0F              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1000 ram_page_10              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1001 spawn_arg_attr           ; ScriptOpSpawnArg: sprite attribute bits returned by AllocateObjects; written, never read
+ram 1002 dummy_read_1002          ; dummy read (value discarded) at $E602, the module-screen setup entry after CallSoundDriver
+ram 1100 lives_line               ; status-bar lives buffer (also a RAM-clear page base): byte 0 = lives, then 6 tile/attr pairs from $1101 (DMA source)
+ram 1120 lives_dma_mode           ; lives-line DMA descriptor (UploadLivesLine -> RunDMADescriptor) byte 0: 0 (read and discarded)
+ram 1121 lives_dma_src_lo         ; descriptor: source lo ($01 -> $1101)
+ram 1122 lives_dma_src_hi         ; descriptor: source hi ($11)
+ram 1123 lives_dma_dst_lo         ; descriptor: VRAM destination lo ($0A for 1P, $2E for 2P)
+ram 1124 lives_dma_dst_hi         ; descriptor: VRAM destination hi ($10)
+ram 1125 lives_dma_len_lo         ; descriptor: length-1 lo ($0C)
+ram 1126 lives_dma_len_hi         ; descriptor: length-1 hi (0)
+ram 1127 lives_dma_end            ; descriptor terminator ($FF)
+ram 1201 score_p1_tens            ; score_p1+1, indexed by digit position (x = obj_points low nibble, 0 = tens); AddScoreDigits adds with carry
+ram 1209 score_p2_tens            ; score_p2+1, indexed by digit position (2-player AwardPoints path)
+ram16 1300 score_tiles            ; 8 two-byte entries (tile, attr) for the score digits, built by DigitToTiles, reversed by RenderScoreDigits; also a RAM-clear page base
+ram 1310 score_dma_mode           ; score-line DMA descriptor (UploadScoreLine -> RunDMADescriptor) byte 0: 0 (read and discarded)
+ram 1311 score_dma_src_lo         ; descriptor: source lo (0 -> score_tiles)
+ram 1312 score_dma_src_hi         ; descriptor: source hi ($13)
+ram 1313 score_dma_dst_lo         ; descriptor: VRAM destination lo ($44 P1, $68 P2)
+ram 1314 score_dma_dst_hi         ; descriptor: VRAM destination hi ($10)
+ram 1315 score_dma_len_lo         ; descriptor: length-1 lo ($0F)
+ram 1316 score_dma_len_hi         ; descriptor: length-1 hi (0)
+ram 1317 score_dma_end            ; descriptor terminator ($FF)
+ram 1330 ranking_rows             ; rows in ranking_table including the new entry (7)
+ram 1331 ranking_entry_size       ; bytes per ranking entry (10: 3 letters + 7 digits); also picks NameEntryLetterCase9 (swap 10 bytes)
+ram 1332 ranking_score_offset     ; offset of the score digits in an entry (3)
+ram 1333 ranking_digits           ; score digits compared (7): picks RankingCase6/RankingCaseB6
+ram 1334 name_entry_active        ; 1 when the new score made the table (DrawRankingRow): spawn the name-entry cursor
+ram 1335 ranking_row_counter      ; outer row counter of the sort / scan; ranking_rows - this = row of the new entry
+ram 1336 ranking_inner_counter    ; inner loop counter of the InsertRankingEntry bubble sort
+ram 1337 rank_a_digit0            ; compare buffer A: score digit 0 (most significant) of entry ($10); $1337-$1340 also the 10-byte swap buffer
+ram 1338 rank_a_digit1            ; compare buffer A: digit 1; swap buffer byte 1
+ram 1339 rank_a_digit2            ; compare buffer A: digit 2; swap buffer byte 2
+ram 133A rank_a_digit3            ; compare buffer A: digit 3; swap buffer byte 3
+ram 133B rank_a_digit4            ; compare buffer A: digit 4; swap buffer byte 4
+ram 133C rank_a_digit5            ; compare buffer A: digit 5; swap buffer byte 5
+ram 133D rank_a_digit6            ; compare buffer A: digit 6 (least significant); swap buffer byte 6
+ram 133E rank_b_digit0            ; compare buffer B: score digit 0 (most significant) of entry ($12); swap buffer byte 7
+ram 133F rank_b_digit1            ; compare buffer B: digit 1; swap buffer byte 8
+ram 1340 rank_b_digit2            ; compare buffer B: digit 2; swap buffer byte 9
+ram 1341 rank_b_digit3            ; compare buffer B: digit 3
+ram 1342 rank_b_digit4            ; compare buffer B: digit 4
+ram 1343 rank_b_digit5            ; compare buffer B: digit 5
+ram 1344 rank_b_digit6            ; compare buffer B: digit 6 (least significant)
+ram 1345 ranking_initialized      ; 0 at power-on: InitRankingTable copies DefaultRanking, then sets 1
+ram 1350 ranking_table            ; 7 entries x 10 bytes (3 name letters, 7 score digits high first); entry 6 = the player's new score
+ram 138C ranking_new_entry        ; ranking_table+$3C: first name byte of the new entry ($FF from CopyScoreToEntry, $F0 from ClearScores)
+ram 1400 ram_page_14              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1500 ram_page_15              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1600 ram_page_16              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1700 ram_page_17              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1808 snd_ch1_sound            ; snd_channel_sound+1: channel 1 (music SQ2); cleared by sound $FE
+ram 1809 snd_ch2_sound            ; snd_channel_sound+2: channel 2 (music TRI); cleared by sound $FE
+ram 180A snd_ch3_sound            ; snd_channel_sound+3: channel 3 (drums); cleared by sound $FE
+ram 180B snd_ch4_sound            ; snd_channel_sound+4: channel 4 (SQ1 sfx); nonzero = channel 0's SQ1 writes are skipped
+ram 180C snd_ch5_sound            ; snd_channel_sound+5: channel 5 (noise sfx); cleared by sound $FE
+ram 1816 snd_ch3_flags            ; snd_channel_flags+3: drum channel flags (b7 = DMC kit)
+ram 1817 snd_ch4_flags            ; snd_channel_flags+4: SQ1 sfx channel flags (b1-2 cleared when it ends)
+ram 1900 ram_page_19              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1A00 ram_page_1A              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1B00 ram_page_1B              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1C00 ram_page_1C              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1D00 ram_page_1D              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1E00 ram_page_1E              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)
+ram 1F00 ram_page_1F              ; page base used only by the RAM-clear loops (Reset, GameScriptEnd)

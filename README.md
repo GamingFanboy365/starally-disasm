@@ -74,11 +74,11 @@ Completion is measured by `tools/progress.py` (`make progress` refreshes this ta
 <!-- PROGRESS:BEGIN -->
 | Version | Bytes identified | Code verified running | Labels named | Routines named | RAM named | **Overall** |
 |---------|-----------------|-----------------------|--------------|----------------|-----------|-------------|
-| um6578 | 95.4% | 86.6% | 100.0% | 100.0% | 40.1% | **84.4%** `█████████████████░░░` |
-| vt03 | 80.3% | 88.1% | 100.0% | 100.0% | 27.4% | **79.2%** `████████████████░░░░` |
+| um6578 | 95.4% | 86.6% | 100.0% | 100.0% | 100.0% | **96.4%** `███████████████████░` |
+| vt03 | 80.3% | 88.1% | 100.0% | 100.0% | 48.9% | **83.5%** `█████████████████░░░` |
 
-<sub>um6578: 87180/91427 bytes, 757/757 labels, 276/276 subroutines, 162/404 RAM addresses</sub>  
-<sub>vt03: 113304/141023 bytes, 656/656 labels, 268/268 subroutines, 164/599 RAM addresses</sub>  
+<sub>um6578: 87180/91427 bytes, 757/757 labels, 276/276 subroutines, 404/404 RAM addresses</sub>  
+<sub>vt03: 113304/141023 bytes, 656/656 labels, 268/268 subroutines, 293/599 RAM addresses</sub>  
 <!-- PROGRESS:END -->
 
 * **Bytes identified** — share of the ROM (padding — untouched runs of 256+ identical bytes — excluded) whose role is backed by

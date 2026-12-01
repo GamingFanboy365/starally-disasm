@@ -677,7 +677,7 @@ Unref_02_850C:  ; same as UM6578
 	rts                         ; $8520  ; (not seen executing)
 @loc_1D_8521:
 	tax                         ; $8521  ; (not seen executing)
-	lda $7716                   ; $8522  ; (not seen executing)
+	lda snd_ch3_flags           ; $8522  ; (not seen executing)
 	bmi PlayDrumKitSample       ; $8525  ; (not seen executing)
 	lda DrumSoundTable,x        ; $8527  ; (not seen executing)
 	ldx snd_cur_channel         ; $852A  ; (not seen executing)
@@ -1250,7 +1250,7 @@ ChannelRegisterOffset:
 	pla                         ; $8929
 	rts                         ; $892A
 @loc_1D_892B:
-	lda $770B                   ; $892B
+	lda snd_ch4_sound           ; $892B
 	beq @loc_1D_8924            ; $892E
 	sec                         ; $8930
 	bne @loc_1D_8925            ; $8931
@@ -1578,9 +1578,9 @@ ResetApu:
 	lda #$7F                    ; $8C62
 	sta SQ1_SWEEP,x             ; $8C64
 	jsr ApuDelay                ; $8C67
-	lda $7717                   ; $8C6A
+	lda snd_ch4_flags           ; $8C6A
 	and #$F9                    ; $8C6D
-	sta $7717                   ; $8C6F
+	sta snd_ch4_flags           ; $8C6F
 	stx snd_detune_ch4          ; $8C72
 	lda snd_channel_sound,x     ; $8C75
 	beq @loc_1D_8C80            ; $8C78
@@ -1640,7 +1640,7 @@ ApuDelay:  ; 10 nops: spacing between APU register writes
 	sta $7708                   ; $8CD1
 	sta $7709                   ; $8CD4
 	sta $770A                   ; $8CD7
-	sta $770B                   ; $8CDA
+	sta snd_ch4_sound           ; $8CDA
 	sta $770C                   ; $8CDD
 	jsr SilenceApu              ; $8CE0
 	jsr TickChannels            ; $8CE3

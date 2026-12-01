@@ -62,7 +62,7 @@ PlaySound:  ; A = sound number
 	sta snd_header_ptr          ; $8064
 	iny                         ; $8066
 	lda SoundHeaderTable,y      ; $8067
-	sta $E9                     ; $806A
+	sta snd_header_ptr+1        ; $806A
 	ldy #$00                    ; $806C
 	lda (snd_header_ptr),y      ; $806E
 	sta snd_header_count        ; $8070
@@ -84,7 +84,7 @@ PlaySound:  ; A = sound number
 	iny                         ; $808B
 	lda (snd_header_ptr),y      ; $808C
 	sta snd_ptr_hi,x            ; $808E
-	sta $E7                     ; $8091
+	sta snd_init_ptr+1          ; $8091
 	lda #$00                    ; $8093
 	sta snd_loop_counter,x      ; $8095
 	lda #$01                    ; $8098
@@ -140,7 +140,7 @@ SetSoundPause:  ; A<>0: silence the APU, A=0: restore
 	beq @loc_02_80FF            ; $80FA  ; (not seen executing)
 	jmp SilenceApu              ; $80FC  ; (not seen executing)
 @loc_02_80FF:
-	lda $180B                   ; $80FF  ; (not seen executing)
+	lda snd_ch4_sound           ; $80FF  ; (not seen executing)
 	bne @loc_02_8110            ; $8102  ; (not seen executing)
 	lda snd_channel_sound       ; $8104  ; (not seen executing)
 	beq @loc_02_8110            ; $8107  ; (not seen executing)
@@ -224,7 +224,7 @@ TickChannel:  ; one channel per frame: count down note, parse next event, run en
 	lda snd_ptr_lo,x            ; $8197
 	sta snd_data_ptr            ; $819A
 	lda snd_ptr_hi,x            ; $819C
-	sta $E1                     ; $819F
+	sta snd_data_ptr+1          ; $819F
 	lda snd_channel_flags,x     ; $81A1
 	jmp ParseChannelData        ; $81A4
 @loc_02_81A7:
@@ -275,7 +275,7 @@ TickChannel:  ; one channel per frame: count down note, parse next event, run en
 	sta snd_tmp                 ; $8200
 	iny                         ; $8202
 	lda EnvelopePhaseHandlers,y ; $8203
-	sta $E3                     ; $8206
+	sta snd_tmp+1               ; $8206
 	jmp (snd_tmp)               ; $8208
 @loc_02_820B:
 	rts                         ; $820B  ; (not seen executing)
@@ -316,7 +316,7 @@ EnvelopeStep:  ; phase 0: pointer from EnvelopePtrTable[$1897,x], read next enve
 	sta snd_tmp                 ; $8250
 	iny                         ; $8252
 	lda EnvelopePtrTable,y      ; $8253
-	sta $E3                     ; $8256
+	sta snd_tmp+1               ; $8256
 
 EnvelopeReadByte:  ; byte at $189B,x: >= $FB control, hi nibble = hold frames, lo nibble = volume
 	lda snd_env_pos,x           ; $8258
@@ -523,7 +523,7 @@ Unref_02_83DC:
 	sta snd_tmp                 ; $83E4  ; (not seen executing)
 	iny                         ; $83E6  ; (not seen executing)
 	lda EnvelopePtrTable,y      ; $83E7  ; (not seen executing)
-	sta $E3                     ; $83EA  ; (not seen executing)
+	sta snd_tmp+1               ; $83EA  ; (not seen executing)
 	lda snd_vibrato_pos,x       ; $83EC  ; (not seen executing)
 	tay                         ; $83EF  ; (not seen executing)
 	lda (snd_tmp),y             ; $83F0  ; (not seen executing)
@@ -653,7 +653,7 @@ ParseMusicData:  ; music format: $00-$BF note, $Cn rest, $Dn instrument, $En oct
 	sta snd_tmp                 ; $84C6
 	inx                         ; $84C8
 	lda MusicCmdHandlers,x      ; $84C9
-	sta $E3                     ; $84CC
+	sta snd_tmp+1               ; $84CC
 	ldx snd_cur_channel         ; $84CE
 	lda (snd_data_ptr),y        ; $84D1
 	and #$0F                    ; $84D3
@@ -704,7 +704,7 @@ Unref_02_850C:
 	rts                         ; $8520  ; (not seen executing)
 @loc_02_8521:
 	tax                         ; $8521  ; (not seen executing)
-	lda $1816                   ; $8522  ; (not seen executing)
+	lda snd_ch3_flags           ; $8522  ; (not seen executing)
 	bmi PlayDrumKitSample       ; $8525  ; (not seen executing)
 	lda DrumSoundTable,x        ; $8527  ; (not seen executing)
 	ldx snd_cur_channel         ; $852A  ; (not seen executing)
@@ -1277,7 +1277,7 @@ ChannelRegisterOffset:
 	pla                         ; $8929
 	rts                         ; $892A
 @loc_02_892B:
-	lda $180B                   ; $892B
+	lda snd_ch4_sound           ; $892B
 	beq @loc_02_8924            ; $892E
 	sec                         ; $8930
 	bne @loc_02_8925            ; $8931
@@ -1372,7 +1372,7 @@ ChannelRegisterOffset:
 	sta snd_tmp                 ; $89E4
 	inx                         ; $89E6
 	lda MusicCmdEx_Handlers,x   ; $89E7
-	sta $E3                     ; $89EA
+	sta snd_tmp+1               ; $89EA
 	ldx snd_cur_channel         ; $89EC
 	jmp (snd_tmp)               ; $89EF
 MusicCmdEx_Handlers:  ; jump table for $E6-$EF
@@ -1488,7 +1488,7 @@ CmdLoop:  ; $FE nn: repeat from $FB mark nn times; $FE $FF lo hi: jump
 	iny                         ; $8B32
 	lda (snd_data_ptr),y        ; $8B33
 	sta snd_ptr_hi,x            ; $8B35
-	sta $E1                     ; $8B38
+	sta snd_data_ptr+1          ; $8B38
 	lda snd_tmp                 ; $8B3A
 	sta snd_data_ptr            ; $8B3C
 	ldy #$00                    ; $8B3E
@@ -1512,7 +1512,7 @@ ReloadChannelDataPtr:  ; ($E0) = $1825/$182B,x, y = 0, ResumeParse
 	lda snd_ptr_lo,x            ; $8B58
 	sta snd_data_ptr            ; $8B5B
 	lda snd_ptr_hi,x            ; $8B5D
-	sta $E1                     ; $8B60
+	sta snd_data_ptr+1          ; $8B60
 	bne ResumeParse             ; $8B62
 
 LoopDone:  ; clear loop counter and flag bit3, continue after the count byte
@@ -1528,8 +1528,8 @@ LoopDone:  ; clear loop counter and flag bit3, continue after the count byte
 	sta snd_data_ptr            ; $8B76
 	lda #$00                    ; $8B78
 	tay                         ; $8B7A
-	adc $E1                     ; $8B7B
-	sta $E1                     ; $8B7D
+	adc snd_data_ptr+1          ; $8B7B
+	sta snd_data_ptr+1          ; $8B7D
 	lda snd_channel_flags,x     ; $8B7F
 	lsr a                       ; $8B82
 	bcs @loc_02_8B88            ; $8B83
@@ -1564,7 +1564,7 @@ ControlCmd:  ; $Fn: $FB loop mark, $FC, $FD call/return, $FE loop/jump, $FF end;
 	adc snd_data_ptr            ; $8BB6
 	sta snd_loop_ptr_lo,x       ; $8BB8
 	lda #$00                    ; $8BBB
-	adc $E1                     ; $8BBD
+	adc snd_data_ptr+1          ; $8BBD
 	sta snd_loop_ptr_hi,x       ; $8BBF
 	lda snd_channel_flags,x     ; $8BC2
 	ora #$08                    ; $8BC5
@@ -1590,7 +1590,7 @@ ControlCmd:  ; $Fn: $FB loop mark, $FC, $FD call/return, $FE loop/jump, $FF end;
 	sta snd_return_ptr_lo,x     ; $8BEB  ; (not seen executing)
 	lda #$00                    ; $8BEE  ; (not seen executing)
 	tay                         ; $8BF0  ; (not seen executing)
-	adc $E1                     ; $8BF1  ; (not seen executing)
+	adc snd_data_ptr+1          ; $8BF1  ; (not seen executing)
 	sta snd_return_ptr_hi,x     ; $8BF3  ; (not seen executing)
 	lda snd_channel_flags,x     ; $8BF6  ; (not seen executing)
 	ora #$20                    ; $8BF9  ; (not seen executing)
@@ -1600,7 +1600,7 @@ ControlCmd:  ; $Fn: $FB loop mark, $FC, $FD call/return, $FE loop/jump, $FF end;
 	lda snd_return_ptr_lo,x     ; $8C01  ; (not seen executing)
 	sta snd_data_ptr            ; $8C04  ; (not seen executing)
 	lda snd_return_ptr_hi,x     ; $8C06  ; (not seen executing)
-	sta $E1                     ; $8C09  ; (not seen executing)
+	sta snd_data_ptr+1          ; $8C09  ; (not seen executing)
 	lda snd_channel_flags,x     ; $8C0B  ; (not seen executing)
 	and #$DF                    ; $8C0E  ; (not seen executing)
 	sta snd_channel_flags,x     ; $8C10  ; (not seen executing)
@@ -1618,7 +1618,7 @@ ControlCmd:  ; $Fn: $FB loop mark, $FC, $FD call/return, $FE loop/jump, $FF end;
 	sta snd_tmp                 ; $8C28
 	inx                         ; $8C2A
 	lda ChannelEndHandlers,x    ; $8C2B
-	sta $E3                     ; $8C2E
+	sta snd_tmp+1               ; $8C2E
 	ldx snd_cur_channel         ; $8C30
 	jmp (snd_tmp)               ; $8C33
 	lda #$30                    ; $8C36
@@ -1645,9 +1645,9 @@ ResetApu:
 	lda #$7F                    ; $8C62
 	sta SQ1_SWEEP,x             ; $8C64
 	jsr ApuDelay                ; $8C67
-	lda $1817                   ; $8C6A
+	lda snd_ch4_flags           ; $8C6A
 	and #$F9                    ; $8C6D
-	sta $1817                   ; $8C6F
+	sta snd_ch4_flags           ; $8C6F
 	stx snd_detune_ch4          ; $8C72
 	lda snd_channel_sound,x     ; $8C75
 	beq @loc_02_8C80            ; $8C78
@@ -1665,7 +1665,7 @@ SaveChannelDataPtr:  ; $1825/$182B,x = ($E0) + y + 1
 	adc snd_data_ptr            ; $8C90
 	sta snd_ptr_lo,x            ; $8C92
 	lda #$00                    ; $8C95
-	adc $E1                     ; $8C97
+	adc snd_data_ptr+1          ; $8C97
 	sta snd_ptr_hi,x            ; $8C99
 	rts                         ; $8C9C
 
@@ -1706,11 +1706,11 @@ SoundUpdate:  ; called once per frame (CallSoundDriver): start a requested sound
 @loc_02_8CCC:
 	lda #$00                    ; $8CCC
 	sta snd_channel_sound       ; $8CCE
-	sta $1808                   ; $8CD1
-	sta $1809                   ; $8CD4
-	sta $180A                   ; $8CD7
-	sta $180B                   ; $8CDA
-	sta $180C                   ; $8CDD
+	sta snd_ch1_sound           ; $8CD1
+	sta snd_ch2_sound           ; $8CD4
+	sta snd_ch3_sound           ; $8CD7
+	sta snd_ch4_sound           ; $8CDA
+	sta snd_ch5_sound           ; $8CDD
 	jsr SilenceApu              ; $8CE0
 	jsr TickChannels            ; $8CE3
 	lda #$FF                    ; $8CE6
