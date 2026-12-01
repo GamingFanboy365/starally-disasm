@@ -59,6 +59,10 @@ def scenarios(game):
     # 2P game: second pad weaves too
     p2 = ';'.join('%s:p2:%s' % tuple(x.split(':', 1)) for x in weave(320, 20000, 301).split(';') if x)
     S.append(('p2', [], 20000, t + '300-303:Down;340-345:Start;' + weave(420, 20000, 300) + ';' + p2))
+    # game over -> ranking -> leave it with Start: covers the 2P hand-over and the return to the title
+    starts = ';'.join('%d-%d:Start' % (f, f + 4) for f in range(6000, 40000, 400))
+    S.append(('p2_handover', [], 40000, t + '300-303:Down;340-345:Start;' + starts))
+    S.append(('p1_gameover_title', [], 30000, go + starts))
     # pause / unpause during play, reset
     S.append(('pause', [], 4000, go + weave(320, 4000, 400) + ';1000-1004:Start;1300-1304:Start;1400-1404:Select;2000-2004:Start;2005-2200:Select;2300-2304:Start;3000:cmd:reset'))
     return [s for s in S if all(p in PATCHES[game] for p in s[1])]
