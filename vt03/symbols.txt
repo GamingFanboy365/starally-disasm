@@ -41,3 +41,37 @@ lab F997     CopyBytesAddBrightness; ($1A) -> ($1C), $1E/$1F+1 bytes, + $0991 ea
 lab C281     ReadStageMapHeader    
 lab CB90     ScriptTick            ; stage script: runs one command when the wait counter expires
 lab CBA5     ScriptStep            ; fetch opcode at ($84), dispatch through ScriptOpTable
+
+# carried over from um6578 by tools/match.py
+lab 1C:887A  UpdateObjects         ; walk the 32 object slots, starting at $91, run each active one
+lab C40A     CheckNewColumn        
+lab C40A     CheckNewRow           
+lab C44F     BuildNewColumn        ; (never used)
+lab C44F     BuildNewRow           
+lab C462     BuildRowBelow         
+lab C685     CheckPause            ; Start toggles 'paused'; unpausing restores scroll speed
+lab C6A1     HandlePause           
+lab CA16     UpdateRandom          ; rng_a/rng_b, also counts frame_tick
+lab CEA9     SpawnByMask           ; script: 16-bit mask of slots/positions, one object per set bit
+lab CECB     SpawnFormation        ; common tail of the spawn opcodes ($2D/$2E = parameter block)
+lab CF12     CopyObjectTemplate    
+lab D0AF     CountObjectsByGroup   
+lab D104     FindFreeEnemySlot     
+lab D23C     ListFreeObjectSlots   ; -> $0970 list
+lab D408     AngleToVelocity       ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
+lab D46C     AddVelocityPair       
+lab D4DB     SetObjectVelocityFromAngle
+lab D7EC     CheckObjectAgainstList
+lab D806     TestOverlap           ; |dx| < w and |dy| < h on half-resolution coordinates
+lab D831     GetObjectHitbox       ; size from the per-type table at $DD09
+lab DBC8     AddScoreDigits        ; BCD-style add into the 7 score digits, with carry
+lab DD72     ListFreeShotSlots     
+lab DDA1     SetShotPositionFromObject
+lab DDAD     InitShot              
+lab F8C7     ReadJoypads           ; joy_held, joy_pressed, joy_prev for both pads
+lab F924     ReadJoypad            
+lab F943     WaitVBlank            ; polls PPUSTATUS (used while the NMI is off)
+lab FBF7     Multiply8x8           ; $70 * $74 -> $78/$79
+
+# carried over from um6578 by tools/match.py
+lab C3E4     UpdateScroll          ; per frame: advance scroll by scroll_speed, build new rows/columns

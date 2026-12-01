@@ -129,3 +129,137 @@ code 05150
 rom 05150 Unref_D150
 code 07AD6
 rom 07AD6 Unref_FAD6
+
+# ---- background scrolling engine (fixed bank) ----
+lab C1B8 FillStageScreen        ; draws the whole first screen of a stage, row by row
+lab C22A LookupMetatile         ; metatile number -> its 4 entries ($04 table, 8 bytes per metatile)
+lab C263 CalcColumnVRAMAddr     ; (horizontal scrolling only -- never used)
+lab C28F ReadMapCell            ; map position ($0400-$0403) -> metatile number
+lab C2CE SetFillCursorToScreen
+lab C2E8 UpdateScroll           ; per frame: advance scroll by scroll_speed, build new rows/columns
+lab C32D CheckNewRowColumn
+lab C334 CheckNewColumn
+lab C340 CheckNewRow
+lab C34C ScrollHorizontal       ; sign of $0421 picks right/left (never used: the game only scrolls vertically)
+lab C359 ScrollVertical
+lab C366 ScrollRight
+lab C37C ScrollLeft
+lab C392 ScrollDown
+lab C3A8 ScrollUp
+lab C3BE BuildNewColumn         ; (never used)
+lab C3D1 BuildColumnRight
+lab C3E3 BuildColumnLeft
+lab C42D PickMetatileQuarter    ; bits 3 of x/y select one of the metatile's four 8x8 entries
+lab C451 StoreColumnEntry       ; (never used)
+lab C472 NMI_UploadRow          ; DMA the 64-byte row buffer $0440 to the nametable
+lab C4A4 BuildNewRow
+lab C4B7 BuildRowBelow
+lab C4C9 BuildRowAbove
+lab C4E7 BuildRowBuffer         ; 32 entries -> $0440
+lab C514 SetRowDMATarget
+lab C530 StoreRowEntry
+lab C545 SelectMapBank
+lab C54A ApplyPaletteAndPPUCtrl
+lab C551 CopyPaletteToBuffer    ; palette_src -> palette_buf
+lab C55D CheckPause             ; Start toggles 'paused'; unpausing restores scroll speed
+lab C578 HandlePause
+lab C586 WaitForNMI             ; spin until the NMI has consumed the frame
+lab C58C RunPaletteEffect
+lab C5EB DrawPauseText
+lab C63D PutSprite              ; one OAM entry: A=tile, X=attr, $25=y, $26=x
+lab C673 StartObjectGfxDMA
+lab C6C3 JumpVia25              ; jmp ($0025) trampoline
+lab C6C6 JumpVia12              ; jmp ($0012) trampoline
+lab C6C9 EnablePPUNMI           ; PPUCTRL |= NMI | 8x16 sprites
+lab C721 InitStage
+lab C747 StubRts1
+lab C748 StubRts2
+lab C749 RunStageScript
+lab C74D UpdateRandom           ; rng_a/rng_b, also counts frame_tick
+lab C766 InitStageScript        ; script_ptr = StageScriptTable[stage]
+lab C7C1 InitStatusPalette
+lab C816 LoadCommonSpriteGfx
+lab C829 RunDMAListPtr16
+lab CE46 SpawnByMask            ; script: 16-bit mask of slots/positions, one object per set bit
+lab CE68 SpawnFormation         ; common tail of the spawn opcodes ($2D/$2E = parameter block)
+lab CEA9 InitObjectFromBlock
+lab CEAF CopyObjectTemplate
+lab CEF1 SpawnObjectFromBlock
+lab CF7C AllocateObjects
+lab D018 FindFreeSlots
+lab C7D7 StageScriptTable
+
+ram 0032 paused
+ram 0037 rng_a
+ram 0038 rng_b
+ram 0039 frame_tick
+ram 0047 joy_held               ; per player (x = player)
+ram 0049 joy_pressed            ; newly pressed this frame, per player
+ram 004B joy_prev
+ram 008D stage_bank
+ram 0400 fill_x                 ; 16-bit map cursor for row/column building
+ram 0402 fill_y                 ; 16-bit
+ram 0424 scroll_speed
+ram 0440 row_buffer             ; 64 bytes: one nametable row (32 two-byte entries)
+ram 099E cur_player
+
+# ---- objects, shots, collisions (fixed bank) ----
+lab D07C CountObjectsByGroup
+lab D09E PaletteMatches         ; compare 3 palette bytes of a parameter block with palette_buf
+lab D0B9 FindFreeEnemySlot
+lab D1EE ListFreeObjectSlots    ; -> $0970 list
+lab D26B RunObjectPhase         ; bank 0 in, then one of 4 jobs depending on frame_tick & 3
+lab D2BF AngleToVelocity        ; A = direction -> 16-bit dx/dy from the tables at $D526/$D566
+lab D323 AddVelocityPair
+lab D392 SetObjectVelocityFromAngle
+lab D6A0 CheckObjectAgainstList
+lab D6BA TestOverlap            ; |dx| < w and |dy| < h on half-resolution coordinates
+lab D6E5 GetObjectHitbox        ; size from the per-type table at $DD09
+lab DAB4 AwardPoints            ; score value from the object's $0750 nibbles
+lab DAF9 AddScoreDigits         ; BCD-style add into the 7 score digits, with carry
+lab DCA8 FindFreeShotSlot
+lab DCB7 ListFreeShotSlots
+lab DCD1 SetShotVelocity
+lab DCE6 SetShotPositionFromObject
+lab DCF2 InitShot
+
+# ---- status bar / HUD ----
+lab E000 UpdateStatusBar        ; alternates the score line and the lives line each frame
+lab E00E RunDMADescriptor
+lab E041 UploadScoreLine
+lab E04D BuildStatusBar
+lab E054 BuildScore
+lab E063 BuildScoreP1
+lab E087 BuildScoreP2           ; (two-player only)
+lab E0FF DigitToTiles
+lab E16B ClearLivesDisplay
+lab E183 UploadLivesLine
+lab E18F BuildPlayerLabel       ; "1P" / "2P"
+lab E1C6 BuildPlayer2Label
+lab E1EF LoadHUDGfx
+lab E1F3 LoadGameGfx
+lab E1FF LoadHUDGfxFor1Or2P
+
+# ---- modules, title, ranking ----
+lab E5D6 CallSoundDriver        ; page in bank 1 (sound), jsr $8CB5, restore bank
+lab E639 ModuleInitDispatch
+lab E78A ModuleMainDispatch
+lab E7BC ModuleExtraDispatch
+lab ED2A HandleTitleChoice      ; $07B0 = menu item: one player / two players / top score / exit
+lab ED68 ClearScores
+lab EF94 CompareScoreWithRanking
+
+# ---- low level ----
+lab F8B5 ReadJoypads            ; joy_held, joy_pressed, joy_prev for both pads
+lab F8F8 ReadJoypad
+lab F914 WaitVBlank             ; polls PPUSTATUS (used while the NMI is off)
+lab F91F FadeIn                 ; steps palette_buf towards palette_src, $0380 frames per step
+lab F982 FadeOut                ; steps palette_buf towards black
+lab F9DA MaybeUploadPalette
+lab F9E3 UploadPaletteDirect
+lab FA11 IncPtr1A
+lab FA18 IncPtr1C
+lab FCDC Multiply8x8            ; $70 * $74 -> $78/$79
+
+ram 1200 score_p1               ; 8 decimal digits, one per byte
+ram 1208 score_p2

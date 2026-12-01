@@ -55,15 +55,32 @@ def main():
             if sg:
                 idx[sg].append(o)
     have = set(t.sym.rom.values())
+    # fallback index: 10-instruction prefixes, accepted only when unique in both versions
+    pidx = defaultdict(list)
+    for sg, offs in idx.items():
+        pidx[sg[:10]] += offs
+    sidx = defaultdict(int)
+    for o in range(s.n):
+        if s.is_code[o] == 1 and o in s.labels:
+            sg = signature(s, o)
+            if sg:
+                sidx[sg[:10]] += 1
     out = []
     for spec, name, comment in s.sym.labs:
         if name in have:
             continue
         o = s.addr_to_off(spec)
         sg = signature(s, o)
-        if not sg or len(idx.get(sg, [])) != 1:
+        if not sg:
             continue
-        to = idx[sg][0]
+        if len(idx.get(sg, [])) == 1:
+            to = idx[sg][0]
+        elif len(sg) >= 10 and len(pidx.get(sg[:10], [])) == 1 and sidx[sg[:10]] == 1:
+            to = pidx[sg[:10]][0]
+        else:
+            continue
+        if to in t.sym.rom:
+            continue
         c = t.chunk_of(to)
         addr = t.cpu_of(to)
         tspec = '%04X' % addr if c in t.g.FIXED else '%02X:%04X' % (c, addr)
