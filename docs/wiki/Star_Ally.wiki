@@ -17,8 +17,9 @@ in their graphics and hardware code (see [[Star Ally version differences]]).
 == Gameplay ==
 The player pilots a small blue fighter up through four stages of space and alien
 landscapes, shooting formations of enemy craft that are spawned by a per-stage script.
-Capsules marked with a letter (for example '''H''') appear during play; what each
-one does is documented in [[Star Ally items]] as the disassembly progresses.
+Blue diamond capsules marked '''L''', '''V''', '''F''', '''H''' or '''B''' appear during play, as does a
+'''1UP'''; the player's ship has five weapon types with power levels (see [[Star Ally items]]).
+Each stage ends with a boss, and the stage only continues once it is destroyed.
 
 The status line at the bottom of the screen shows the player number, the remaining lives
 as ship icons, and an eight-digit score.

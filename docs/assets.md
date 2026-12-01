@@ -46,3 +46,18 @@ implement the OneBus CHR mapping (bank registers `$2012-$2017`, outer bits `$201
 
 `tools/find_unused.py` renders every graphics bank with tiles that were never displayed tinted
 red (`build/unused/<version>/gfxmap_*.png`); see `docs/unused.md`.
+
+## Results
+
+UM6578, 187 metasprites captured from play (all four bosses, every enemy animation frame,
+shots, explosions, item capsules, stage banners):
+
+![UM6578 metasprites](images/um6578_metasprites.png)
+
+VT03, 129 metasprites (including the GAME OVER banner and the name-entry letters):
+
+![VT03 metasprites](images/vt03_metasprites.png)
+
+Module screens rebuilt from ROM tables alone (title, ranking template, ending):
+
+![UM6578 modules](images/um6578_modules.png)

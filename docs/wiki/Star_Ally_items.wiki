@@ -1,0 +1,30 @@
+{{Main|Star Ally}}
+Items in '''''[[Star Ally]]''''' appear as blue diamond-shaped capsules marked with a letter.
+
+== Capsules ==
+[[File:Star Ally items (UM6578).png|frame|The five lettered capsules and the 1UP, as stored in the game]]
+{| class="wikitable"
+! Capsule !! Notes
+|-
+| '''L''' || weapon capsule
+|-
+| '''V''' || weapon capsule
+|-
+| '''F''' || weapon capsule
+|-
+| '''H''' || weapon capsule
+|-
+| '''B''' || capsule
+|-
+| '''1UP''' || presumably an extra life (not yet confirmed in the code)
+|}
+
+== Weapons ==
+The player's firing routine has '''five weapon types''', each with power levels; the default
+weapon fires a single straight shot at the lowest level and a three-way spread when powered up.
+Which capsule selects which weapon is still being traced in the disassembly.
+
+== See also ==
+* [[Star Ally]]
+
+[[Category:Star Ally]]
